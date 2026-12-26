@@ -15,26 +15,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
-
-CTR_THRESHOLD = Decimal("10000.00")
-TRANSACTION_FIELDS = (
-    "transaction_id",
-    "transaction_date",
-    "business_date",
-    "transaction_time",
-    "account_id",
-    "branch_id",
-    "channel",
-    "transaction_type",
-    "direction",
-    "transaction_amount",
-    "currency_amount",
-    "currency",
-    "currency_involved",
-    "conductor_party_id",
-    "transaction_status",
-    "exemption_status",
-)
+from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry, RuleSet, RuleSetNotFoundError
 
 
 @dataclass(frozen=True)
@@ -63,6 +44,7 @@ class GroupDecision:
     total_cash_out: Decimal
     transaction_ids: list[str]
     parties: list[PartyRoleTotal]
+    rule_set_version: str
     case_id: str | None = None
 
 
@@ -85,6 +67,7 @@ class AgentResult:
                 "incomplete_transaction_count": sum(
                     status == "INCOMPLETE" for status in self.transaction_statuses.values()
                 ),
+                "rule_set_versions": sorted({item.rule_set_version for item in self.decisions}),
             },
             "decisions": [_decision_to_dict(item) for item in self.decisions],
             "validationIssues": [asdict(issue) for issue in self.validation_issues],
@@ -114,6 +97,7 @@ def _decision_to_dict(decision: GroupDecision) -> dict[str, Any]:
     return {
         "caseId": decision.case_id,
         "businessDate": decision.business_date,
+        "ruleSetVersion": decision.rule_set_version,
         "applicablePartyId": decision.applicable_party_id,
         "ctrRequired": decision.ctr_required,
         "triggerReasons": decision.trigger_reasons,
@@ -138,9 +122,9 @@ def _decision_to_dict(decision: GroupDecision) -> dict[str, Any]:
 class CTRAgent:
     """Load synthetic CSV inputs and screen currency activity deterministically."""
 
-    def __init__(self, data_dir: str | Path, threshold: Decimal = CTR_THRESHOLD):
+    def __init__(self, data_dir: str | Path, rules_path: str | Path = DEFAULT_RULES_PATH):
         self.data_dir = Path(data_dir)
-        self.threshold = threshold
+        self.rule_registry = RuleRegistry(rules_path)
 
     def run(self) -> AgentResult:
         transactions = _read_csv(self.data_dir / "transactions.csv")
@@ -159,7 +143,26 @@ class CTRAgent:
         groups: dict[tuple[str, str], dict[str, Any]] = {}
         for row in transactions:
             transaction_id = row.get("transaction_id", "")
-            row_issues = self._validate(row, parties, accounts, branches, relationship_map)
+            business_date_value = row.get("business_date", "").strip()
+            try:
+                parsed_business_date = date.fromisoformat(business_date_value)
+                ruleset = self.rule_registry.for_date(parsed_business_date)
+            except ValueError:
+                issues.append(
+                    ValidationIssue(
+                        transaction_id,
+                        "INVALID_BUSINESS_DATE",
+                        business_date_value or "business_date is required",
+                    )
+                )
+                transaction_statuses[transaction_id] = "INCOMPLETE"
+                continue
+            except RuleSetNotFoundError as error:
+                issues.append(ValidationIssue(transaction_id, "RULE_SET_NOT_FOUND", str(error)))
+                transaction_statuses[transaction_id] = "INCOMPLETE"
+                continue
+
+            row_issues = self._validate(row, parties, accounts, branches, relationship_map, ruleset)
             if row_issues:
                 issues.extend(row_issues)
                 transaction_statuses[transaction_id] = "INCOMPLETE"
@@ -174,9 +177,10 @@ class CTRAgent:
             if row["currency_involved"].strip().lower() not in {"true", "yes", "1"}:
                 transaction_statuses[transaction_id] = "NON_CURRENCY"
                 continue
+
             direction = row["direction"].strip().lower()
-            if direction not in {"cash-in", "cash-out"}:
-                issues.append(ValidationIssue(transaction_id, "INVALID_DIRECTION", "Expected cash-in or cash-out"))
+            if direction not in ruleset.valid_directions:
+                issues.append(ValidationIssue(transaction_id, "INVALID_DIRECTION", "Expected a configured cash direction"))
                 transaction_statuses[transaction_id] = "INCOMPLETE"
                 continue
             transaction_statuses[transaction_id] = "CLASSIFIED"
@@ -191,7 +195,14 @@ class CTRAgent:
             primary_owner = accounts[account_id]["primary_owner_party_id"]
             applicable_party = row["on_behalf_of_party_id"].strip() or primary_owner
             if not applicable_party:
-                issues.append(ValidationIssue(transaction_id, "MISSING_APPLICABLE_PARTY", "No owner or on-behalf-of party is resolvable"))
+                issues.append(
+                    ValidationIssue(
+                        transaction_id,
+                        "MISSING_APPLICABLE_PARTY",
+                        "No owner or on-behalf-of party is resolvable",
+                    )
+                )
+                transaction_statuses[transaction_id] = "INCOMPLETE"
                 continue
 
             key = (row["business_date"], applicable_party)
@@ -202,6 +213,7 @@ class CTRAgent:
                     "cash_out": Decimal("0.00"),
                     "transaction_ids": set(),
                     "roles": {},
+                    "rule_set_version": ruleset.version,
                 },
             )
             group["transaction_ids"].add(transaction_id)
@@ -221,6 +233,18 @@ class CTRAgent:
                 for owner in owners:
                     role_parties.add((owner, "2a"))
 
+            unsupported_roles = {role for _, role in role_parties} - ruleset.valid_party_roles
+            if unsupported_roles:
+                issues.append(
+                    ValidationIssue(
+                        transaction_id,
+                        "UNSUPPORTED_PARTY_ROLE",
+                        f"Roles not enabled by {ruleset.version}: {sorted(unsupported_roles)}",
+                    )
+                )
+                transaction_statuses[transaction_id] = "INCOMPLETE"
+                continue
+
             for party_id, role in role_parties:
                 role_key = (party_id, role)
                 role_total = group["roles"].setdefault(
@@ -232,10 +256,11 @@ class CTRAgent:
 
         decisions: list[GroupDecision] = []
         for (business_date, applicable_party), group in sorted(groups.items()):
+            ruleset = self.rule_registry.for_date(date.fromisoformat(business_date))
             trigger_reasons: list[str] = []
-            if group["cash_in"] > self.threshold:
+            if group["cash_in"] > ruleset.threshold:
                 trigger_reasons.append("CASH_IN_THRESHOLD_EXCEEDED")
-            if group["cash_out"] > self.threshold:
+            if group["cash_out"] > ruleset.threshold:
                 trigger_reasons.append("CASH_OUT_THRESHOLD_EXCEEDED")
             ctr_required = bool(trigger_reasons)
             decisions.append(
@@ -248,7 +273,7 @@ class CTRAgent:
                     total_cash_out=group["cash_out"],
                     transaction_ids=sorted(group["transaction_ids"]),
                     parties=sorted(group["roles"].values(), key=lambda item: (item.party_id, item.role)),
-                    case_id=None,
+                    rule_set_version=ruleset.version,
                 )
             )
 
@@ -270,10 +295,11 @@ class CTRAgent:
         accounts: dict[str, dict[str, str]],
         branches: set[str],
         relationship_map: dict[str, list[tuple[str, str]]],
+        ruleset: RuleSet,
     ) -> list[ValidationIssue]:
         transaction_id = row.get("transaction_id", "")
         issues: list[ValidationIssue] = []
-        for name in TRANSACTION_FIELDS:
+        for name in ruleset.transaction_required_fields:
             if not row.get(name, "").strip():
                 issues.append(ValidationIssue(transaction_id, "MISSING_FIELD", f"{name} is required"))
         if issues:
@@ -291,16 +317,59 @@ class CTRAgent:
             issues.append(ValidationIssue(transaction_id, "UNKNOWN_ACCOUNT", row["account_id"]))
         if row["branch_id"] not in branches:
             issues.append(ValidationIssue(transaction_id, "UNKNOWN_BRANCH", row["branch_id"]))
+        if row["currency"].upper() != ruleset.currency:
+            issues.append(
+                ValidationIssue(
+                    transaction_id,
+                    "UNSUPPORTED_CURRENCY",
+                    f"Prototype only accepts {ruleset.currency}",
+                )
+            )
+        if row["exemption_status"].upper() not in ruleset.valid_exemption_statuses:
+            issues.append(
+                ValidationIssue(
+                    transaction_id,
+                    "INVALID_EXEMPTION_STATUS",
+                    row["exemption_status"],
+                )
+            )
+        if row["exemption_status"].upper() == "INVALID":
+            issues.append(
+                ValidationIssue(
+                    transaction_id,
+                    "EXEMPTION_REVIEW",
+                    "Claimed exemption is not validated",
+                )
+            )
+        if row["direction"].strip().lower() not in ruleset.valid_directions:
+            issues.append(
+                ValidationIssue(
+                    transaction_id,
+                    "INVALID_DIRECTION",
+                    "Expected a configured cash direction",
+                )
+            )
+
         for party_field in ("conductor_party_id", "on_behalf_of_party_id"):
             party_id = row[party_field].strip()
             if party_id and party_id not in parties:
-                issues.append(ValidationIssue(transaction_id, "UNKNOWN_PARTY", f"{party_field}: {party_id}"))
+                issues.append(
+                    ValidationIssue(transaction_id, "UNKNOWN_PARTY", f"{party_field}: {party_id}")
+                )
         if row["account_id"] in accounts:
             owner_id = accounts[row["account_id"]]["primary_owner_party_id"].strip()
             if not owner_id or owner_id not in parties:
-                issues.append(ValidationIssue(transaction_id, "UNKNOWN_ACCOUNT_OWNER", owner_id or "primary owner is blank"))
-            elif owner_id:
-                issues.extend(CTRAgent._validate_party(transaction_id, owner_id, parties[owner_id]))
+                issues.append(
+                    ValidationIssue(
+                        transaction_id,
+                        "UNKNOWN_ACCOUNT_OWNER",
+                        owner_id or "primary owner is blank",
+                    )
+                )
+            else:
+                issues.extend(
+                    CTRAgent._validate_party(transaction_id, owner_id, parties[owner_id], ruleset)
+                )
             for related_party_id, relation_type in relationship_map.get(row["account_id"], []):
                 if related_party_id not in parties:
                     issues.append(
@@ -316,18 +385,15 @@ class CTRAgent:
                             transaction_id,
                             related_party_id,
                             parties[related_party_id],
+                            ruleset,
                         )
                     )
         for party_field in ("conductor_party_id", "on_behalf_of_party_id"):
             party_id = row[party_field].strip()
-            if party_id in parties:
-                issues.extend(CTRAgent._validate_party(transaction_id, party_id, parties[party_id]))
-        if row["currency"].upper() != "USD":
-            issues.append(ValidationIssue(transaction_id, "UNSUPPORTED_CURRENCY", "Prototype only accepts USD"))
-        if row["exemption_status"].upper() not in {"NONE", "VALID", "INVALID"}:
-            issues.append(ValidationIssue(transaction_id, "INVALID_EXEMPTION_STATUS", row["exemption_status"]))
-        if row["exemption_status"].upper() == "INVALID":
-            issues.append(ValidationIssue(transaction_id, "EXEMPTION_REVIEW", "Claimed exemption is not validated"))
+            if party_id and party_id in parties:
+                issues.extend(
+                    CTRAgent._validate_party(transaction_id, party_id, parties[party_id], ruleset)
+                )
         return issues
 
     @staticmethod
@@ -335,29 +401,11 @@ class CTRAgent:
         transaction_id: str,
         party_id: str,
         party: dict[str, str],
+        ruleset: RuleSet,
     ) -> list[ValidationIssue]:
-        required_fields = [
-            "party_type",
-            "legal_name",
-            "tin_type",
-            "tin",
-            "address",
-            "city",
-            "state",
-            "zip",
-            "country",
-        ]
+        required_fields = list(ruleset.party_required_fields)
         if party.get("party_type", "").strip().lower() == "individual":
-            required_fields.extend(
-                [
-                    "first_name",
-                    "last_name",
-                    "date_of_birth",
-                    "identification_type",
-                    "identification_number",
-                    "identification_issuing_state",
-                ]
-            )
+            required_fields.extend(ruleset.individual_required_fields)
         return [
             ValidationIssue(
                 transaction_id,
@@ -374,9 +422,10 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Screen synthetic transactions for potential CTR cases")
     parser.add_argument("--data", type=Path, default=Path(__file__).parent / "data")
+    parser.add_argument("--rules", type=Path, default=DEFAULT_RULES_PATH)
     parser.add_argument("--output", type=Path, help="Optional path for JSON results")
     args = parser.parse_args()
-    result = CTRAgent(args.data).run()
+    result = CTRAgent(args.data, args.rules).run()
     rendered = json.dumps(result.to_dict(), indent=2)
     if args.output:
         args.output.write_text(rendered + "\n", encoding="utf-8")

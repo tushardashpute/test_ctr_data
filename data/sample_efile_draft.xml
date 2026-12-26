@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <CTRBatch format="CTR-POC-v1" officialSubmission="false">
-  <CTR caseId="CTR-20261221-0001" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0001" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P01A" role="2a">
         <EntityType>Individual</EntityType>
@@ -107,7 +107,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0002" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0002" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P03A" role="2a">
         <EntityType>Individual</EntityType>
@@ -214,7 +214,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0003" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0003" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P04A" role="2a">
         <EntityType>Individual</EntityType>
@@ -321,7 +321,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0004" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0004" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P05A" role="2a">
         <EntityType>Individual</EntityType>
@@ -428,7 +428,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0005" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0005" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P06A" role="2a">
         <EntityType>Individual</EntityType>
@@ -535,7 +535,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0006" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0006" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P08A" role="2a">
         <EntityType>Individual</EntityType>
@@ -642,7 +642,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0007" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0007" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P09A" role="2a">
         <EntityType>Individual</EntityType>
@@ -779,7 +779,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0008" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0008" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P10A" role="2a">
         <EntityType>Individual</EntityType>
@@ -886,7 +886,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0009" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0009" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P11A" role="2a">
         <EntityType>Individual</EntityType>
@@ -993,7 +993,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0010" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0010" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P13A" role="2b">
         <EntityType>Individual</EntityType>
@@ -1128,7 +1128,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0011" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0011" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P14A" role="2b">
         <EntityType>Individual</EntityType>
@@ -1287,7 +1287,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0012" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0012" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P15A" role="2b">
         <EntityType>Individual</EntityType>
@@ -1394,7 +1394,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0013" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0013" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P16A" role="2a">
         <EntityType>Individual</EntityType>
@@ -1462,7 +1462,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0014" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0014" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P17A" role="2a">
         <EntityType>Individual</EntityType>
@@ -1597,7 +1597,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0015" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0015" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P18A" role="2b">
         <EntityType>Individual</EntityType>
@@ -1732,7 +1732,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0016" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0016" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P19A" role="2b">
         <EntityType>Individual</EntityType>
@@ -1867,7 +1867,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0017" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0017" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P22A" role="2a">
         <EntityType>Individual</EntityType>
@@ -1974,7 +1974,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0018" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0018" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P23A" role="2a">
         <EntityType>Individual</EntityType>
@@ -2081,7 +2081,7 @@
       <FilingDate>2026-12-26</FilingDate>
     </PartIV>
   </CTR>
-  <CTR caseId="CTR-20261221-0019" businessDate="2026-12-21">
+  <CTR caseId="CTR-20261221-0019" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
     <PartI>
       <Party partyId="P24A" role="2a">
         <EntityType>Individual</EntityType>

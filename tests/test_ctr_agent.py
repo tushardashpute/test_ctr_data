@@ -1,4 +1,5 @@
 import csv
+import json
 import shutil
 import sys
 from collections import defaultdict
@@ -12,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from ctr_agent import CTRAgent
 from ctr_efile import generate_efile, validate_efile
+from ctr_rules import RuleConfigurationError, RuleRegistry, RuleSetNotFoundError
 
 
 def load_rows(path: Path) -> list[dict[str, str]]:
@@ -227,3 +229,82 @@ def test_incomplete_party_blocks_efile_generation(tmp_path):
     validation = generate_efile(copied_data, xml_path)
     assert validation["validationStatus"] == "BLOCKED_INCOMPLETE_INPUT"
     assert not xml_path.exists()
+
+
+def test_effective_rule_version_controls_threshold_and_is_audited(tmp_path):
+    rules = json.loads((ROOT / "rules" / "ctr_rules.json").read_text(encoding="utf-8"))
+    first = rules["ruleSets"][0]
+    first["effectiveTo"] = "2026-12-20"
+    second = json.loads(json.dumps(first))
+    second["version"] = "CTR-POC-1.1.0"
+    second["effectiveFrom"] = "2026-12-21"
+    second["effectiveTo"] = None
+    second["thresholdAmount"] = "11000.00"
+    rules["ruleSets"].append(second)
+    rules_path = tmp_path / "versioned_rules.json"
+    rules_path.write_text(json.dumps(rules), encoding="utf-8")
+
+    result = CTRAgent(DATA, rules_path).run()
+    scenario_three = decisions_for_scenario(result, "S03")
+    assert len(scenario_three) == 1
+    assert scenario_three[0].total_cash_in == 11000
+    assert not scenario_three[0].ctr_required  # strict GT: equal to configured threshold
+    assert scenario_three[0].rule_set_version == "CTR-POC-1.1.0"
+    assert result.to_dict()["decisions"]
+    assert all(
+        item["ruleSetVersion"] == "CTR-POC-1.1.0"
+        for item in result.to_dict()["decisions"]
+    )
+    assert result.to_dict()["summary"]["rule_set_versions"] == ["CTR-POC-1.1.0"]
+
+    xml_path = tmp_path / "versioned_sample.xml"
+    validation = generate_efile(DATA, xml_path, rules_path)
+    assert validation["validationStatus"] == "VALID_POC"
+    assert validation["ruleSetVersions"] == ["CTR-POC-1.1.0"]
+    xml_root = etree.parse(str(xml_path)).getroot()
+    assert all(
+        ctr.get("ruleSetVersion") == "CTR-POC-1.1.0"
+        for ctr in xml_root.findall("CTR")
+    )
+
+
+def test_rule_configuration_rejects_overlapping_effective_periods(tmp_path):
+    rules = json.loads((ROOT / "rules" / "ctr_rules.json").read_text(encoding="utf-8"))
+    second = json.loads(json.dumps(rules["ruleSets"][0]))
+    second["version"] = "CTR-POC-1.1.0"
+    second["effectiveFrom"] = "2026-12-20"
+    rules["ruleSets"].append(second)
+    rules_path = tmp_path / "overlapping_rules.json"
+    rules_path.write_text(json.dumps(rules), encoding="utf-8")
+
+    try:
+        RuleRegistry(rules_path)
+    except RuleConfigurationError as error:
+        assert "overlap" in str(error)
+    else:
+        raise AssertionError("Overlapping effective periods should be rejected")
+
+
+def test_rule_configuration_requires_explicit_nonempty_fields(tmp_path):
+    rules = json.loads((ROOT / "rules" / "ctr_rules.json").read_text(encoding="utf-8"))
+    rules["ruleSets"][0]["validPartyRoles"] = []
+    rules_path = tmp_path / "incomplete_rules.json"
+    rules_path.write_text(json.dumps(rules), encoding="utf-8")
+
+    try:
+        RuleRegistry(rules_path)
+    except RuleConfigurationError as error:
+        assert "validPartyRoles" in str(error)
+    else:
+        raise AssertionError("Missing rule configuration should be rejected")
+
+
+def test_missing_effective_ruleset_marks_transactions_incomplete(tmp_path):
+    rules = json.loads((ROOT / "rules" / "ctr_rules.json").read_text(encoding="utf-8"))
+    rules["ruleSets"][0]["effectiveFrom"] = "2027-01-01"
+    rules_path = tmp_path / "future_rules.json"
+    rules_path.write_text(json.dumps(rules), encoding="utf-8")
+
+    result = CTRAgent(DATA, rules_path).run()
+    assert result.transaction_statuses["T001"] == "INCOMPLETE"
+    assert any(issue.code == "RULE_SET_NOT_FOUND" for issue in result.validation_issues)

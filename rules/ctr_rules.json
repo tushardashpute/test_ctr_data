@@ -1,0 +1,52 @@
+{
+  "ruleSets": [
+    {
+      "version": "CTR-POC-1.0.0",
+      "effectiveFrom": "2026-01-01",
+      "effectiveTo": null,
+      "thresholdAmount": "10000.00",
+      "thresholdOperator": "GT",
+      "currency": "USD",
+      "transactionRequiredFields": [
+        "transaction_id",
+        "transaction_date",
+        "business_date",
+        "transaction_time",
+        "account_id",
+        "branch_id",
+        "channel",
+        "transaction_type",
+        "direction",
+        "transaction_amount",
+        "currency_amount",
+        "currency",
+        "currency_involved",
+        "conductor_party_id",
+        "transaction_status",
+        "exemption_status"
+      ],
+      "partyRequiredFields": [
+        "party_type",
+        "legal_name",
+        "tin_type",
+        "tin",
+        "address",
+        "city",
+        "state",
+        "zip",
+        "country"
+      ],
+      "individualRequiredFields": [
+        "first_name",
+        "last_name",
+        "date_of_birth",
+        "identification_type",
+        "identification_number",
+        "identification_issuing_state"
+      ],
+      "validDirections": ["cash-in", "cash-out"],
+      "validExemptionStatuses": ["NONE", "VALID", "INVALID"],
+      "validPartyRoles": ["2a", "2b", "2c"]
+    }
+  ]
+}

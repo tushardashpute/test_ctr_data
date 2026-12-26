@@ -3,12 +3,16 @@
     "transaction_groups": 29,
     "ctr_cases": 19,
     "validation_issue_count": 0,
-    "incomplete_transaction_count": 0
+    "incomplete_transaction_count": 0,
+    "rule_set_versions": [
+      "CTR-POC-1.0.0"
+    ]
   },
   "decisions": [
     {
       "caseId": "CTR-20261221-0001",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P01A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -42,6 +46,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P02A",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -73,6 +78,7 @@
     {
       "caseId": "CTR-20261221-0002",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P03A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -106,6 +112,7 @@
     {
       "caseId": "CTR-20261221-0003",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P04A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -139,6 +146,7 @@
     {
       "caseId": "CTR-20261221-0004",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P05A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -173,6 +181,7 @@
     {
       "caseId": "CTR-20261221-0005",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P06A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -206,6 +215,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P07A",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -237,6 +247,7 @@
     {
       "caseId": "CTR-20261221-0006",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P08A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -270,6 +281,7 @@
     {
       "caseId": "CTR-20261221-0007",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P09A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -303,6 +315,7 @@
     {
       "caseId": "CTR-20261221-0008",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P10A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -336,6 +349,7 @@
     {
       "caseId": "CTR-20261221-0009",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P11A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -369,6 +383,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P12A",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -394,6 +409,7 @@
     {
       "caseId": "CTR-20261221-0010",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P13C",
       "ctrRequired": true,
       "triggerReasons": [
@@ -439,6 +455,7 @@
     {
       "caseId": "CTR-20261221-0011",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P14C",
       "ctrRequired": true,
       "triggerReasons": [
@@ -492,6 +509,7 @@
     {
       "caseId": "CTR-20261221-0012",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P15B",
       "ctrRequired": true,
       "triggerReasons": [
@@ -531,6 +549,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P15C",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -568,6 +587,7 @@
     {
       "caseId": "CTR-20261221-0013",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P16A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -595,6 +615,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P16C",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -635,6 +656,7 @@
     {
       "caseId": "CTR-20261221-0014",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P17A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -680,6 +702,7 @@
     {
       "caseId": "CTR-20261221-0015",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P18B",
       "ctrRequired": true,
       "triggerReasons": [
@@ -725,6 +748,7 @@
     {
       "caseId": "CTR-20261221-0016",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P19B",
       "ctrRequired": true,
       "triggerReasons": [
@@ -770,6 +794,7 @@
     {
       "caseId": "CTR-20261221-0017",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P22A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -803,6 +828,7 @@
     {
       "caseId": "CTR-20261221-0018",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P23A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -836,6 +862,7 @@
     {
       "caseId": "CTR-20261221-0019",
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P24A",
       "ctrRequired": true,
       "triggerReasons": [
@@ -869,6 +896,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P25B",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -906,6 +934,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-21",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P25C",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -943,6 +972,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-22",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P12A",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -968,6 +998,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-23",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P12A",
       "ctrRequired": false,
       "triggerReasons": [],
@@ -993,6 +1024,7 @@
     {
       "caseId": null,
       "businessDate": "2026-12-24",
+      "ruleSetVersion": "CTR-POC-1.0.0",
       "applicablePartyId": "P12A",
       "ctrRequired": false,
       "triggerReasons": [],

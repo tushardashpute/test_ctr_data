@@ -18,6 +18,7 @@ from typing import Any
 from lxml import etree
 
 from ctr_agent import CTRAgent, GroupDecision
+from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 
 
 PROJECT_DIR = Path(__file__).parent
@@ -59,6 +60,7 @@ def _build_xml(data_dir: Path, decisions: list[GroupDecision]) -> etree._Element
             "CTR",
             caseId=decision.case_id or "",
             businessDate=decision.business_date,
+            ruleSetVersion=decision.rule_set_version,
         )
 
         part_i = etree.SubElement(ctr, "PartI")
@@ -141,6 +143,7 @@ def validate_efile(
     xml_path: str | Path,
     data_dir: str | Path,
     schema_path: str | Path = POC_SCHEMA_PATH,
+    rules_path: str | Path = DEFAULT_RULES_PATH,
 ) -> dict[str, Any]:
     """Validate local POC XSD structure and fixture-specific business rules."""
     xml_path = Path(xml_path)
@@ -151,7 +154,7 @@ def validate_efile(
     document = etree.parse(str(xml_path), parser)
     schema_valid = schema.validate(document)
     schema_errors = [str(error) for error in schema.error_log] if not schema_valid else []
-    business_errors = _business_errors(document, data_dir)
+    business_errors = _business_errors(document, data_dir, rules_path)
     warnings = [
         "Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.",
         "Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow.",
@@ -167,8 +170,13 @@ def validate_efile(
     }
 
 
-def _business_errors(document: etree._ElementTree, data_dir: Path) -> list[str]:
+def _business_errors(
+    document: etree._ElementTree,
+    data_dir: Path,
+    rules_path: str | Path = DEFAULT_RULES_PATH,
+) -> list[str]:
     errors: list[str] = []
+    rule_registry = RuleRegistry(rules_path)
     parties = {row["party_id"] for row in _read_csv(data_dir / "parties.csv")}
     transactions = {row["transaction_id"]: row for row in _read_csv(data_dir / "transactions.csv")}
     seen_case_ids: set[str] = set()
@@ -178,14 +186,20 @@ def _business_errors(document: etree._ElementTree, data_dir: Path) -> list[str]:
         if not case_id or case_id in seen_case_ids:
             errors.append(f"CTR caseId is blank or duplicated: {case_id!r}")
         seen_case_ids.add(case_id)
+        business_date = date.fromisoformat(ctr.get("businessDate", ""))
+        ruleset = rule_registry.for_date(business_date)
+        if ctr.get("ruleSetVersion") != ruleset.version:
+            errors.append(f"{case_id}: rule-set version does not match effective version {ruleset.version}")
         part_ii = ctr.find("PartII")
         if part_ii is None:
             errors.append(f"{case_id}: PartII is missing")
             continue
         cash_in = Decimal(part_ii.findtext("TotalCashIn", "0"))
         cash_out = Decimal(part_ii.findtext("TotalCashOut", "0"))
-        if cash_in <= Decimal("10000") and cash_out <= Decimal("10000"):
-            errors.append(f"{case_id}: neither cash direction exceeds $10,000")
+        if cash_in <= ruleset.threshold and cash_out <= ruleset.threshold:
+            errors.append(
+                f"{case_id}: neither cash direction exceeds configured threshold {ruleset.threshold}"
+            )
 
         tx_elements = part_ii.findall("./Transactions/Transaction")
         summed_in = Decimal("0.00")
@@ -221,7 +235,7 @@ def _business_errors(document: etree._ElementTree, data_dir: Path) -> list[str]:
                 party_id = party.get("partyId", "")
                 if party_id not in parties:
                     errors.append(f"{case_id}: unknown PartI party {party_id!r}")
-                if party.get("role") not in {"2a", "2b", "2c"}:
+                if party.get("role") not in ruleset.valid_party_roles:
                     errors.append(f"{case_id}: unsupported prototype role {party.get('role')!r}")
                 required_party_fields = [
                     "EntityType",
@@ -259,10 +273,14 @@ def _business_errors(document: etree._ElementTree, data_dir: Path) -> list[str]:
     return errors
 
 
-def generate_efile(data_dir: str | Path, xml_path: str | Path) -> dict[str, Any]:
+def generate_efile(
+    data_dir: str | Path,
+    xml_path: str | Path,
+    rules_path: str | Path = DEFAULT_RULES_PATH,
+) -> dict[str, Any]:
     data_dir = Path(data_dir)
     xml_path = Path(xml_path)
-    result = CTRAgent(data_dir).run()
+    result = CTRAgent(data_dir, rules_path).run()
     if result.validation_issues:
         return {
             "validationStatus": "BLOCKED_INCOMPLETE_INPUT",
@@ -276,8 +294,9 @@ def generate_efile(data_dir: str | Path, xml_path: str | Path) -> dict[str, Any]
     xml_path.parent.mkdir(parents=True, exist_ok=True)
     document = _build_xml(data_dir, result.cases)
     document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
-    validation = validate_efile(xml_path, data_dir)
+    validation = validate_efile(xml_path, data_dir, rules_path=rules_path)
     validation["caseCount"] = len(result.cases)
+    validation["ruleSetVersions"] = sorted({case.rule_set_version for case in result.cases})
     validation["xmlPath"] = str(xml_path)
     return validation
 
@@ -285,10 +304,11 @@ def generate_efile(data_dir: str | Path, xml_path: str | Path) -> dict[str, Any]
 def main() -> None:
     parser = argparse.ArgumentParser(description="Generate a synthetic CTR XML draft (not for FinCEN submission)")
     parser.add_argument("--data", type=Path, default=PROJECT_DIR / "data")
+    parser.add_argument("--rules", type=Path, default=DEFAULT_RULES_PATH)
     parser.add_argument("--xml", type=Path, default=PROJECT_DIR / "data" / "sample_efile_draft.xml")
     parser.add_argument("--validation-output", type=Path, default=PROJECT_DIR / "data" / "sample_efile_validation.json")
     args = parser.parse_args()
-    result = generate_efile(args.data, args.xml)
+    result = generate_efile(args.data, args.xml, args.rules)
     args.validation_output.parent.mkdir(parents=True, exist_ok=True)
     args.validation_output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))

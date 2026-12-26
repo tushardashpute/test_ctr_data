@@ -10,5 +10,8 @@
     "Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow."
   ],
   "caseCount": 19,
-  "xmlPath": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\sample_efile_draft.xml"
+  "ruleSetVersions": [
+    "CTR-POC-1.0.0"
+  ],
+  "xmlPath": "c:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\sample_efile_draft.xml"
 }
