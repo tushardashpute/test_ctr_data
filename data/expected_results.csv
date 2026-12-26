@@ -1,0 +1,26 @@
+scenario_id,scenario_name,expected_ctr_required,expected_reportable_case_count,scenario_cash_in_total,scenario_cash_out_total
+S01,Single large cash deposit,true,1,12003.00,0.00
+S02,"Exactly $10,000",false,0,10000.00,0.00
+S03,Multiple cash deposits,true,1,11000.00,0.00
+S04,Multiple cash withdrawals,true,1,0.00,11000.00
+S05,Both directions exceed threshold,true,1,11000.00,11000.00
+S06,"Cash-in exceeds threshold, cash-out does not",true,1,12001.00,5000.00
+S07,Both directions below threshold,false,0,6000.00,6000.00
+S08,"Same customer, multiple accounts",true,1,11000.00,0.00
+S09,"Same customer, multiple branches",true,1,11000.00,0.00
+S10,ATM and teller transactions,true,1,11000.00,0.00
+S11,Weekend and Monday aggregation,true,1,11000.00,0.00
+S12,Transactions on different business days,false,0,12000.00,0.00
+S13,Employee deposits for company,true,1,11000.00,0.00
+S14,Multiple employees deposit for same company,true,1,11000.00,0.00
+S15,"Same conductor, different companies",true,1,17000.00,0.00
+S16,Personal and employer cash deposits,true,1,14000.00,0.00
+S17,Joint account deposits,true,1,11000.00,0.00
+S18,Power of Attorney deposits,true,1,11000.00,0.00
+S19,Authorized signer deposits,true,1,11000.00,0.00
+S20,Non-cash check deposits,false,0,0.00,0.00
+S21,Non-cash wire transfers,false,0,0.00,0.00
+S22,Cash loan payments,true,1,11000.00,0.00
+S23,Cash purchase of cashier's checks,true,1,11000.00,0.00
+S24,Check cashing - cash received,true,1,0.00,11000.00
+S25,Independent companies with common owner,false,0,12000.00,0.00
