@@ -70,6 +70,7 @@ class GroupDecision:
 class AgentResult:
     decisions: list[GroupDecision]
     validation_issues: list[ValidationIssue]
+    transaction_statuses: dict[str, str]
 
     @property
     def cases(self) -> list[GroupDecision]:
@@ -81,9 +82,13 @@ class AgentResult:
                 "transaction_groups": len(self.decisions),
                 "ctr_cases": len(self.cases),
                 "validation_issue_count": len(self.validation_issues),
+                "incomplete_transaction_count": sum(
+                    status == "INCOMPLETE" for status in self.transaction_statuses.values()
+                ),
             },
             "decisions": [_decision_to_dict(item) for item in self.decisions],
             "validationIssues": [asdict(issue) for issue in self.validation_issues],
+            "transactionStatuses": self.transaction_statuses,
         }
 
 
@@ -150,24 +155,31 @@ class CTRAgent:
             )
 
         issues: list[ValidationIssue] = []
+        transaction_statuses: dict[str, str] = {}
         groups: dict[tuple[str, str], dict[str, Any]] = {}
         for row in transactions:
             transaction_id = row.get("transaction_id", "")
-            row_issues = self._validate(row, parties, accounts, branches)
+            row_issues = self._validate(row, parties, accounts, branches, relationship_map)
             if row_issues:
                 issues.extend(row_issues)
+                transaction_statuses[transaction_id] = "INCOMPLETE"
                 continue
 
             if row["transaction_status"].upper() != "POSTED":
+                transaction_statuses[transaction_id] = "EXCLUDED"
                 continue
             if row["exemption_status"].upper() == "VALID":
+                transaction_statuses[transaction_id] = "EXEMPT"
                 continue
             if row["currency_involved"].strip().lower() not in {"true", "yes", "1"}:
+                transaction_statuses[transaction_id] = "NON_CURRENCY"
                 continue
             direction = row["direction"].strip().lower()
             if direction not in {"cash-in", "cash-out"}:
                 issues.append(ValidationIssue(transaction_id, "INVALID_DIRECTION", "Expected cash-in or cash-out"))
+                transaction_statuses[transaction_id] = "INCOMPLETE"
                 continue
+            transaction_statuses[transaction_id] = "CLASSIFIED"
 
             amount = _money(row["currency_amount"], "currency_amount", transaction_id)
             account_id = row["account_id"]
@@ -245,7 +257,11 @@ class CTRAgent:
             if decision.ctr_required:
                 reportable_number += 1
                 decision.case_id = f"CTR-{decision.business_date.replace('-', '')}-{reportable_number:04d}"
-        return AgentResult(decisions=decisions, validation_issues=issues)
+        return AgentResult(
+            decisions=decisions,
+            validation_issues=issues,
+            transaction_statuses=transaction_statuses,
+        )
 
     @staticmethod
     def _validate(
@@ -253,6 +269,7 @@ class CTRAgent:
         parties: dict[str, dict[str, str]],
         accounts: dict[str, dict[str, str]],
         branches: set[str],
+        relationship_map: dict[str, list[tuple[str, str]]],
     ) -> list[ValidationIssue]:
         transaction_id = row.get("transaction_id", "")
         issues: list[ValidationIssue] = []
@@ -278,6 +295,33 @@ class CTRAgent:
             party_id = row[party_field].strip()
             if party_id and party_id not in parties:
                 issues.append(ValidationIssue(transaction_id, "UNKNOWN_PARTY", f"{party_field}: {party_id}"))
+        if row["account_id"] in accounts:
+            owner_id = accounts[row["account_id"]]["primary_owner_party_id"].strip()
+            if not owner_id or owner_id not in parties:
+                issues.append(ValidationIssue(transaction_id, "UNKNOWN_ACCOUNT_OWNER", owner_id or "primary owner is blank"))
+            elif owner_id:
+                issues.extend(CTRAgent._validate_party(transaction_id, owner_id, parties[owner_id]))
+            for related_party_id, relation_type in relationship_map.get(row["account_id"], []):
+                if related_party_id not in parties:
+                    issues.append(
+                        ValidationIssue(
+                            transaction_id,
+                            "UNKNOWN_RELATIONSHIP_PARTY",
+                            f"{relation_type} relationship references {related_party_id}",
+                        )
+                    )
+                elif relation_type.upper() in {"OWNER", "JOINT_OWNER"}:
+                    issues.extend(
+                        CTRAgent._validate_party(
+                            transaction_id,
+                            related_party_id,
+                            parties[related_party_id],
+                        )
+                    )
+        for party_field in ("conductor_party_id", "on_behalf_of_party_id"):
+            party_id = row[party_field].strip()
+            if party_id in parties:
+                issues.extend(CTRAgent._validate_party(transaction_id, party_id, parties[party_id]))
         if row["currency"].upper() != "USD":
             issues.append(ValidationIssue(transaction_id, "UNSUPPORTED_CURRENCY", "Prototype only accepts USD"))
         if row["exemption_status"].upper() not in {"NONE", "VALID", "INVALID"}:
@@ -285,6 +329,44 @@ class CTRAgent:
         if row["exemption_status"].upper() == "INVALID":
             issues.append(ValidationIssue(transaction_id, "EXEMPTION_REVIEW", "Claimed exemption is not validated"))
         return issues
+
+    @staticmethod
+    def _validate_party(
+        transaction_id: str,
+        party_id: str,
+        party: dict[str, str],
+    ) -> list[ValidationIssue]:
+        required_fields = [
+            "party_type",
+            "legal_name",
+            "tin_type",
+            "tin",
+            "address",
+            "city",
+            "state",
+            "zip",
+            "country",
+        ]
+        if party.get("party_type", "").strip().lower() == "individual":
+            required_fields.extend(
+                [
+                    "first_name",
+                    "last_name",
+                    "date_of_birth",
+                    "identification_type",
+                    "identification_number",
+                    "identification_issuing_state",
+                ]
+            )
+        return [
+            ValidationIssue(
+                transaction_id,
+                "INCOMPLETE_PARTY",
+                f"party {party_id} is missing required field {field_name}",
+            )
+            for field_name in required_fields
+            if not party.get(field_name, "").strip()
+        ]
 
 
 def main() -> None:

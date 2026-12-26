@@ -4,12 +4,14 @@ import sys
 from collections import defaultdict
 from decimal import Decimal
 from pathlib import Path
+from lxml import etree
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 sys.path.insert(0, str(ROOT))
 
 from ctr_agent import CTRAgent
+from ctr_efile import generate_efile, validate_efile
 
 
 def load_rows(path: Path) -> list[dict[str, str]]:
@@ -143,3 +145,85 @@ def test_invalid_branch_is_reported_and_transaction_is_skipped(tmp_path):
     result = CTRAgent(copied_data).run()
     assert any(issue.code == "UNKNOWN_BRANCH" and issue.transaction_id == "T001" for issue in result.validation_issues)
     assert not any("T001" in decision.transaction_ids for decision in result.decisions)
+
+
+def test_efile_draft_generates_and_passes_poc_validation(tmp_path):
+    xml_path = tmp_path / "sample_efile_draft.xml"
+    validation = generate_efile(DATA, xml_path)
+
+    assert validation["validationStatus"] == "VALID_POC"
+    assert validation["pocSchemaValid"]
+    assert validation["businessRulesValid"]
+    assert validation["officialFinCENSchemaValidated"] is False
+    assert validation["submissionReady"] is False
+    assert validation["caseCount"] == 19
+    root = etree.parse(str(xml_path)).getroot()
+    assert root.get("format") == "CTR-POC-v1"
+    assert root.get("officialSubmission") == "false"
+    assert len(root.findall("CTR")) == 19
+
+
+def test_efile_validation_rejects_nonreportable_totals(tmp_path):
+    xml_path = tmp_path / "sample_efile_draft.xml"
+    generate_efile(DATA, xml_path)
+    document = etree.parse(str(xml_path))
+    document.getroot().find("CTR/PartII/TotalCashIn").text = "10000.00"
+    document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+
+    validation = validate_efile(xml_path, DATA)
+    assert validation["pocSchemaValid"]
+    assert not validation["businessRulesValid"]
+    assert validation["validationStatus"] == "INVALID_POC"
+    assert any("neither cash direction exceeds" in error for error in validation["errors"])
+
+
+def test_transaction_statuses_distinguish_incomplete_and_excluded():
+    result = CTRAgent(DATA).run()
+
+    assert result.transaction_statuses["T001"] == "CLASSIFIED"
+    assert result.transaction_statuses["T077"] == "NON_CURRENCY"
+    assert result.transaction_statuses["T001"] != "INCOMPLETE"
+
+
+def test_incomplete_transaction_blocks_efile_generation(tmp_path):
+    copied_data = tmp_path / "data"
+    shutil.copytree(DATA, copied_data)
+    transaction_path = copied_data / "transactions.csv"
+    rows = load_rows(transaction_path)
+    rows[0]["transaction_time"] = ""
+    with transaction_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = CTRAgent(copied_data).run()
+    assert result.transaction_statuses["T001"] == "INCOMPLETE"
+    assert result.to_dict()["summary"]["incomplete_transaction_count"] == 1
+
+    xml_path = tmp_path / "blocked.xml"
+    validation = generate_efile(copied_data, xml_path)
+    assert validation["validationStatus"] == "BLOCKED_INCOMPLETE_INPUT"
+    assert validation["incompleteTransactionCount"] == 1
+    assert not xml_path.exists()
+
+
+def test_incomplete_party_blocks_efile_generation(tmp_path):
+    copied_data = tmp_path / "data"
+    shutil.copytree(DATA, copied_data)
+    party_path = copied_data / "parties.csv"
+    rows = load_rows(party_path)
+    for row in rows:
+        if row["party_id"] == "P01A":
+            row["tin"] = ""
+    with party_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
+
+    result = CTRAgent(copied_data).run()
+    assert result.transaction_statuses["T001"] == "INCOMPLETE"
+    assert any(issue.code == "INCOMPLETE_PARTY" for issue in result.validation_issues)
+    xml_path = tmp_path / "blocked.xml"
+    validation = generate_efile(copied_data, xml_path)
+    assert validation["validationStatus"] == "BLOCKED_INCOMPLETE_INPUT"
+    assert not xml_path.exists()

@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema">
+  <xs:simpleType name="Money">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0.00"/>
+      <xs:fractionDigits value="2"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="AddressType">
+    <xs:sequence>
+      <xs:element name="Street" type="xs:string"/>
+      <xs:element name="City" type="xs:string"/>
+      <xs:element name="State" type="xs:string"/>
+      <xs:element name="ZIP" type="xs:string"/>
+      <xs:element name="Country" type="xs:string"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="PartyType">
+    <xs:sequence>
+      <xs:element name="EntityType" type="xs:string"/>
+      <xs:element name="LegalName" type="xs:string"/>
+      <xs:element name="FirstName" type="xs:string"/>
+      <xs:element name="LastName" type="xs:string"/>
+      <xs:element name="TINType" type="xs:string"/>
+      <xs:element name="TIN" type="xs:string"/>
+      <xs:element name="DateOfBirth" type="xs:string"/>
+      <xs:element name="Address" type="AddressType"/>
+      <xs:element name="Occupation" type="xs:string"/>
+      <xs:element name="IdentificationType" type="xs:string"/>
+      <xs:element name="IdentificationNumber" type="xs:string"/>
+      <xs:element name="IdentificationIssuingState" type="xs:string"/>
+      <xs:element name="CashInAmount" type="Money"/>
+      <xs:element name="CashOutAmount" type="Money"/>
+      <xs:element name="TransactionIDs">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="TransactionID" type="xs:string" minOccurs="1" maxOccurs="unbounded"/>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+    <xs:attribute name="partyId" type="xs:string" use="required"/>
+    <xs:attribute name="role" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:complexType name="TransactionType">
+    <xs:sequence>
+      <xs:element name="TransactionDate" type="xs:date"/>
+      <xs:element name="BusinessDate" type="xs:date"/>
+      <xs:element name="TransactionTime" type="xs:time"/>
+      <xs:element name="AccountID" type="xs:string"/>
+      <xs:element name="BranchID" type="xs:string"/>
+      <xs:element name="Channel" type="xs:string"/>
+      <xs:element name="TransactionType" type="xs:string"/>
+      <xs:element name="Direction" type="xs:string"/>
+      <xs:element name="CashAmount" type="Money"/>
+      <xs:element name="Currency" type="xs:string"/>
+    </xs:sequence>
+    <xs:attribute name="transactionId" type="xs:string" use="required"/>
+  </xs:complexType>
+
+  <xs:element name="CTRBatch">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="CTR" minOccurs="1" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="PartI">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="Party" type="PartyType" minOccurs="1" maxOccurs="unbounded"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="PartII">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="TotalCashIn" type="Money"/>
+                    <xs:element name="TotalCashOut" type="Money"/>
+                    <xs:element name="Transactions">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="Transaction" type="TransactionType" minOccurs="1" maxOccurs="unbounded"/>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="PartIII">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="FinancialInstitutionID" type="xs:string"/>
+                    <xs:element name="Branches">
+                      <xs:complexType>
+                        <xs:sequence>
+                          <xs:element name="Branch" minOccurs="1" maxOccurs="unbounded">
+                            <xs:complexType>
+                              <xs:sequence>
+                                <xs:element name="Name" type="xs:string"/>
+                                <xs:element name="Address" type="AddressType"/>
+                              </xs:sequence>
+                              <xs:attribute name="branchId" type="xs:string" use="required"/>
+                            </xs:complexType>
+                          </xs:element>
+                        </xs:sequence>
+                      </xs:complexType>
+                    </xs:element>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+              <xs:element name="PartIV">
+                <xs:complexType>
+                  <xs:sequence>
+                    <xs:element name="FilingInstitutionID" type="xs:string"/>
+                    <xs:element name="FilingContactName" type="xs:string"/>
+                    <xs:element name="FilingContactPhone" type="xs:string"/>
+                    <xs:element name="FilingDate" type="xs:date"/>
+                  </xs:sequence>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="caseId" type="xs:string" use="required"/>
+            <xs:attribute name="businessDate" type="xs:date" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+      <xs:attribute name="format" type="xs:string" use="required" fixed="CTR-POC-v1"/>
+      <xs:attribute name="officialSubmission" type="xs:boolean" use="required" fixed="false"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

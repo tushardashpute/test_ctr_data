@@ -1,0 +1,14 @@
+{
+  "validationStatus": "VALID_POC",
+  "pocSchemaValid": true,
+  "businessRulesValid": true,
+  "officialFinCENSchemaValidated": false,
+  "submissionReady": false,
+  "errors": [],
+  "warnings": [
+    "Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.",
+    "Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow."
+  ],
+  "caseCount": 19,
+  "xmlPath": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\sample_efile_draft.xml"
+}
