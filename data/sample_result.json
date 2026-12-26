@@ -1,0 +1,1019 @@
+{
+  "summary": {
+    "transaction_groups": 29,
+    "ctr_cases": 19,
+    "validation_issue_count": 0
+  },
+  "decisions": [
+    {
+      "caseId": "CTR-20261221-0001",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P01A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 12003,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T001",
+        "T002",
+        "T003",
+        "T004"
+      ],
+      "parties": [
+        {
+          "partyId": "P01A",
+          "role": "2a",
+          "cashIn": 12003,
+          "cashOut": 0,
+          "transactionIds": [
+            "T001",
+            "T002",
+            "T003",
+            "T004"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P02A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 10000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T005",
+        "T006",
+        "T007",
+        "T008"
+      ],
+      "parties": [
+        {
+          "partyId": "P02A",
+          "role": "2a",
+          "cashIn": 10000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T005",
+            "T006",
+            "T007",
+            "T008"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0002",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P03A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T009",
+        "T010",
+        "T011",
+        "T012"
+      ],
+      "parties": [
+        {
+          "partyId": "P03A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T009",
+            "T010",
+            "T011",
+            "T012"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0003",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P04A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_OUT_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 0,
+      "totalCashOut": 11000,
+      "transactionIds": [
+        "T013",
+        "T014",
+        "T015",
+        "T016"
+      ],
+      "parties": [
+        {
+          "partyId": "P04A",
+          "role": "2a",
+          "cashIn": 0,
+          "cashOut": 11000,
+          "transactionIds": [
+            "T013",
+            "T014",
+            "T015",
+            "T016"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0004",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P05A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED",
+        "CASH_OUT_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 11000,
+      "transactionIds": [
+        "T017",
+        "T018",
+        "T019",
+        "T020"
+      ],
+      "parties": [
+        {
+          "partyId": "P05A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 11000,
+          "transactionIds": [
+            "T017",
+            "T018",
+            "T019",
+            "T020"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0005",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P06A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 12001,
+      "totalCashOut": 5000,
+      "transactionIds": [
+        "T021",
+        "T022",
+        "T023",
+        "T024"
+      ],
+      "parties": [
+        {
+          "partyId": "P06A",
+          "role": "2a",
+          "cashIn": 12001,
+          "cashOut": 5000,
+          "transactionIds": [
+            "T021",
+            "T022",
+            "T023",
+            "T024"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P07A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 6000,
+      "totalCashOut": 6000,
+      "transactionIds": [
+        "T025",
+        "T026",
+        "T027",
+        "T028"
+      ],
+      "parties": [
+        {
+          "partyId": "P07A",
+          "role": "2a",
+          "cashIn": 6000,
+          "cashOut": 6000,
+          "transactionIds": [
+            "T025",
+            "T026",
+            "T027",
+            "T028"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0006",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P08A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T029",
+        "T030",
+        "T031",
+        "T032"
+      ],
+      "parties": [
+        {
+          "partyId": "P08A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T029",
+            "T030",
+            "T031",
+            "T032"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0007",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P09A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T033",
+        "T034",
+        "T035",
+        "T036"
+      ],
+      "parties": [
+        {
+          "partyId": "P09A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T033",
+            "T034",
+            "T035",
+            "T036"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0008",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P10A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T037",
+        "T038",
+        "T039",
+        "T040"
+      ],
+      "parties": [
+        {
+          "partyId": "P10A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T037",
+            "T038",
+            "T039",
+            "T040"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0009",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P11A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T041",
+        "T042",
+        "T043",
+        "T044"
+      ],
+      "parties": [
+        {
+          "partyId": "P11A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T041",
+            "T042",
+            "T043",
+            "T044"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P12A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 3000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T045"
+      ],
+      "parties": [
+        {
+          "partyId": "P12A",
+          "role": "2a",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T045"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0010",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P13C",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T049",
+        "T050",
+        "T051",
+        "T052"
+      ],
+      "parties": [
+        {
+          "partyId": "P13A",
+          "role": "2b",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T049",
+            "T050",
+            "T051",
+            "T052"
+          ]
+        },
+        {
+          "partyId": "P13C",
+          "role": "2c",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T049",
+            "T050",
+            "T051",
+            "T052"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0011",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P14C",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T053",
+        "T054",
+        "T055",
+        "T056"
+      ],
+      "parties": [
+        {
+          "partyId": "P14A",
+          "role": "2b",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T053",
+            "T055"
+          ]
+        },
+        {
+          "partyId": "P14B",
+          "role": "2b",
+          "cashIn": 5000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T054",
+            "T056"
+          ]
+        },
+        {
+          "partyId": "P14C",
+          "role": "2c",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T053",
+            "T054",
+            "T055",
+            "T056"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0012",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P15B",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T057",
+        "T058"
+      ],
+      "parties": [
+        {
+          "partyId": "P15A",
+          "role": "2b",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T057",
+            "T058"
+          ]
+        },
+        {
+          "partyId": "P15B",
+          "role": "2c",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T057",
+            "T058"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P15C",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 6000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T059",
+        "T060"
+      ],
+      "parties": [
+        {
+          "partyId": "P15A",
+          "role": "2b",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T059",
+            "T060"
+          ]
+        },
+        {
+          "partyId": "P15C",
+          "role": "2c",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T059",
+            "T060"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0013",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P16A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T061"
+      ],
+      "parties": [
+        {
+          "partyId": "P16A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T061"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P16C",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 3000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T062",
+        "T063",
+        "T064"
+      ],
+      "parties": [
+        {
+          "partyId": "P16A",
+          "role": "2b",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T062",
+            "T063",
+            "T064"
+          ]
+        },
+        {
+          "partyId": "P16C",
+          "role": "2c",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T062",
+            "T063",
+            "T064"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0014",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P17A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T065",
+        "T066",
+        "T067",
+        "T068"
+      ],
+      "parties": [
+        {
+          "partyId": "P17A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T065",
+            "T066",
+            "T067",
+            "T068"
+          ]
+        },
+        {
+          "partyId": "P17B",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T065",
+            "T066",
+            "T067",
+            "T068"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0015",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P18B",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T069",
+        "T070",
+        "T071",
+        "T072"
+      ],
+      "parties": [
+        {
+          "partyId": "P18A",
+          "role": "2b",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T069",
+            "T070",
+            "T071",
+            "T072"
+          ]
+        },
+        {
+          "partyId": "P18B",
+          "role": "2c",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T069",
+            "T070",
+            "T071",
+            "T072"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0016",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P19B",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T073",
+        "T074",
+        "T075",
+        "T076"
+      ],
+      "parties": [
+        {
+          "partyId": "P19A",
+          "role": "2b",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T073",
+            "T074",
+            "T075",
+            "T076"
+          ]
+        },
+        {
+          "partyId": "P19B",
+          "role": "2c",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T073",
+            "T074",
+            "T075",
+            "T076"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0017",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P22A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T085",
+        "T086",
+        "T087",
+        "T088"
+      ],
+      "parties": [
+        {
+          "partyId": "P22A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T085",
+            "T086",
+            "T087",
+            "T088"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0018",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P23A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_IN_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 11000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T089",
+        "T090",
+        "T091",
+        "T092"
+      ],
+      "parties": [
+        {
+          "partyId": "P23A",
+          "role": "2a",
+          "cashIn": 11000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T089",
+            "T090",
+            "T091",
+            "T092"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": "CTR-20261221-0019",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P24A",
+      "ctrRequired": true,
+      "triggerReasons": [
+        "CASH_OUT_THRESHOLD_EXCEEDED"
+      ],
+      "totalCashIn": 0,
+      "totalCashOut": 11000,
+      "transactionIds": [
+        "T093",
+        "T094",
+        "T095",
+        "T096"
+      ],
+      "parties": [
+        {
+          "partyId": "P24A",
+          "role": "2a",
+          "cashIn": 0,
+          "cashOut": 11000,
+          "transactionIds": [
+            "T093",
+            "T094",
+            "T095",
+            "T096"
+          ]
+        }
+      ],
+      "validationStatus": "PENDING",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P25B",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 6000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T097",
+        "T098"
+      ],
+      "parties": [
+        {
+          "partyId": "P25A",
+          "role": "2b",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T097",
+            "T098"
+          ]
+        },
+        {
+          "partyId": "P25B",
+          "role": "2a",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T097",
+            "T098"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P25C",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 6000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T099",
+        "T100"
+      ],
+      "parties": [
+        {
+          "partyId": "P25A",
+          "role": "2b",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T099",
+            "T100"
+          ]
+        },
+        {
+          "partyId": "P25C",
+          "role": "2a",
+          "cashIn": 6000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T099",
+            "T100"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-22",
+      "applicablePartyId": "P12A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 3000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T046"
+      ],
+      "parties": [
+        {
+          "partyId": "P12A",
+          "role": "2a",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T046"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-23",
+      "applicablePartyId": "P12A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 3000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T047"
+      ],
+      "parties": [
+        {
+          "partyId": "P12A",
+          "role": "2a",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T047"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    },
+    {
+      "caseId": null,
+      "businessDate": "2026-12-24",
+      "applicablePartyId": "P12A",
+      "ctrRequired": false,
+      "triggerReasons": [],
+      "totalCashIn": 3000,
+      "totalCashOut": 0,
+      "transactionIds": [
+        "T048"
+      ],
+      "parties": [
+        {
+          "partyId": "P12A",
+          "role": "2a",
+          "cashIn": 3000,
+          "cashOut": 0,
+          "transactionIds": [
+            "T048"
+          ]
+        }
+      ],
+      "validationStatus": "NOT_APPLICABLE",
+      "filingStatus": "NOT_SUBMITTED"
+    }
+  ],
+  "validationIssues": []
+}
