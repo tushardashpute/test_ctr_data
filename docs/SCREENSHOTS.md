@@ -53,3 +53,18 @@ Each rule linked to its source document, with SHA-256 verified document hashes.
 Rules whose source document has not been provided are shown as unverifiable.
 
 ![Traceability](screenshots/08-traceability.png)
+
+## Paging and search
+Page size up to 50,000 CTRs, Previous / Next and the page number above the
+table, and a full-text search box (ID, party, date, amount, transaction) backed
+by the search index that is written when each alert is created. The queue also
+has a **Validation errors** count next to the missing fields.
+
+![Search and paging](screenshots/09-search-and-paging.png)
+
+## Missed CTRs
+Compliance tab. Lists business days where a party's cash was over $10,000 but
+no CTR alert exists, with the reason. The current synthetic ledger has none, so
+this is the empty state.
+
+![Missed CTRs](screenshots/10-missed-ctrs.png)

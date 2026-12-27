@@ -276,7 +276,7 @@ with filter_status:
     st.session_state["status_sel"] = [s for s in st.session_state.get("status_sel", status_choices) if s in status_choices] or status_choices
     selected_statuses = st.multiselect("Filing status", status_choices, key="status_sel")
 with filter_right:
-    st.caption("Ledger: PostgreSQL 19 `ctr_poc` on `127.0.0.1:5434`")
+    st.caption("Ledger: PostgreSQL `ctr_poc` on `127.0.0.1:5434`")
     st.caption("Filter the queue, then open one CTR alert.")
 
 
