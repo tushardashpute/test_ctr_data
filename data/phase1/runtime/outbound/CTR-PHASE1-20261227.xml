@@ -1,0 +1,2848 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<CTRBatch format="CTR-POC-v1" officialSubmission="false">
+  <CTR caseId="CTR-20261221-0004" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P004" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P004</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P004</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P004</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P004</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T010</TransactionID>
+          <TransactionID>T011</TransactionID>
+          <TransactionID>T012</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T010">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C004</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T011">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C004</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T012">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>11:00:00</TransactionTime>
+          <AccountID>A-C004</AccountID>
+          <BranchID>B03</BranchID>
+          <Channel>NightDeposit</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B03">
+          <Name>Synthetic Phase 1 Branch 03</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0009" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P009" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P009</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P009</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P009</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P009</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T022</TransactionID>
+          <TransactionID>T023</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T022">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C009</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T023">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C009</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0017" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P017" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P017</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P017</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P017</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P017</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T038</TransactionID>
+          <TransactionID>T039</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T038">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C017</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T039">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C017</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0029" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P029" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P029</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P029</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P029</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P029</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T062</TransactionID>
+          <TransactionID>T063</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T062">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C029</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T063">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C029</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0002" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P002" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P002</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P002</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P002</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P002</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T004</TransactionID>
+          <TransactionID>T005</TransactionID>
+          <TransactionID>T006</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T004">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C002</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T005">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C002</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T006">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>11:00:00</TransactionTime>
+          <AccountID>A-C002</AccountID>
+          <BranchID>B03</BranchID>
+          <Channel>NightDeposit</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B03">
+          <Name>Synthetic Phase 1 Branch 03</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0007" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P007" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P007</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P007</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P007</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P007</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T018</TransactionID>
+          <TransactionID>T019</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T018">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C007</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T019">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C007</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0023" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P023" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P023</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P023</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P023</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P023</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T050</TransactionID>
+          <TransactionID>T051</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T050">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C023</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T051">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C023</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0001" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P001" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P001</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P001</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P001</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P001</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T001</TransactionID>
+          <TransactionID>T002</TransactionID>
+          <TransactionID>T003</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T001">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C001</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T002">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C001</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T003">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>11:00:00</TransactionTime>
+          <AccountID>A-C001</AccountID>
+          <BranchID>B03</BranchID>
+          <Channel>NightDeposit</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B03">
+          <Name>Synthetic Phase 1 Branch 03</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0020" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P020" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P020</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P020</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P020</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P020</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T044</TransactionID>
+          <TransactionID>T045</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T044">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C020</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T045">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C020</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0015" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P015" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P015</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P015</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P015</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P015</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T034</TransactionID>
+          <TransactionID>T035</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T034">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C015</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T035">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C015</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0027" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P027" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P027</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P027</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P027</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P027</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T058</TransactionID>
+          <TransactionID>T059</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T058">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C027</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T059">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C027</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0021" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P021" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P021</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P021</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P021</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P021</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T046</TransactionID>
+          <TransactionID>T047</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T046">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C021</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T047">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C021</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0013" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P013" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P013</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P013</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P013</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P013</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T030</TransactionID>
+          <TransactionID>T031</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T030">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C013</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T031">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C013</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0003" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P003" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P003</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P003</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P003</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P003</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T007</TransactionID>
+          <TransactionID>T008</TransactionID>
+          <TransactionID>T009</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T007">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C003</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T008">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C003</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T009">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>11:00:00</TransactionTime>
+          <AccountID>A-C003</AccountID>
+          <BranchID>B03</BranchID>
+          <Channel>NightDeposit</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B03">
+          <Name>Synthetic Phase 1 Branch 03</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0012" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P012" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P012</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P012</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P012</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P012</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T028</TransactionID>
+          <TransactionID>T029</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T028">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C012</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T029">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C012</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0022" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P022" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P022</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P022</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P022</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P022</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T048</TransactionID>
+          <TransactionID>T049</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T048">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C022</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T049">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C022</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0006" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P006" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P006</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P006</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P006</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P006</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T016</TransactionID>
+          <TransactionID>T017</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T016">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C006</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T017">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C006</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0026" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P026" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P026</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P026</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P026</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P026</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T056</TransactionID>
+          <TransactionID>T057</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T056">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C026</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T057">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C026</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0018" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P018" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P018</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P018</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P018</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P018</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T040</TransactionID>
+          <TransactionID>T041</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T040">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C018</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T041">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C018</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0024" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P024" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P024</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P024</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P024</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P024</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T052</TransactionID>
+          <TransactionID>T053</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T052">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C024</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T053">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C024</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0008" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P008" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P008</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P008</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P008</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P008</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T020</TransactionID>
+          <TransactionID>T021</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T020">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C008</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T021">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C008</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0010" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P010" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P010</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P010</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P010</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P010</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T024</TransactionID>
+          <TransactionID>T025</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T024">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C010</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T025">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C010</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0028" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P028" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P028</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P028</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P028</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P028</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T060</TransactionID>
+          <TransactionID>T061</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T060">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C028</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T061">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C028</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0025" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P025" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P025</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P025</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P025</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P025</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T054</TransactionID>
+          <TransactionID>T055</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T054">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C025</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T055">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C025</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0030" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P030" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P030</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P030</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P030</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P030</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T064</TransactionID>
+          <TransactionID>T065</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T064">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C030</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T065">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C030</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0005" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P005" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P005</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P005</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P005</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P005</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T013</TransactionID>
+          <TransactionID>T014</TransactionID>
+          <TransactionID>T015</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T013">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C005</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T014">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C005</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T015">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>11:00:00</TransactionTime>
+          <AccountID>A-C005</AccountID>
+          <BranchID>B03</BranchID>
+          <Channel>NightDeposit</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>4000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B03">
+          <Name>Synthetic Phase 1 Branch 03</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0014" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P014" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P014</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P014</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P014</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P014</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T032</TransactionID>
+          <TransactionID>T033</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T032">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C014</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T033">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C014</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0016" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P016" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P016</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P016</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P016</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P016</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T036</TransactionID>
+          <TransactionID>T037</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T036">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C016</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T037">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C016</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0019" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P019" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P019</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P019</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P019</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P019</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T042</TransactionID>
+          <TransactionID>T043</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T042">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C019</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T043">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C019</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+  <CTR caseId="CTR-20261221-0011" businessDate="2026-12-21" ruleSetVersion="CTR-POC-1.0.0">
+    <PartI>
+      <Party partyId="P011" role="2a">
+        <EntityType>Individual</EntityType>
+        <LegalName>Synthetic Person P011</LegalName>
+        <FirstName>Synthetic</FirstName>
+        <LastName>P011</LastName>
+        <TINType>SSN</TINType>
+        <TIN>TEST-ONLY-P011</TIN>
+        <DateOfBirth>1980-01-01</DateOfBirth>
+        <Address>
+          <Street>100 Synthetic Test Street</Street>
+          <City>Atlanta</City>
+          <State>GA</State>
+          <ZIP>30301</ZIP>
+          <Country>US</Country>
+        </Address>
+        <Occupation>Synthetic test fixture</Occupation>
+        <IdentificationType>Synthetic test ID</IdentificationType>
+        <IdentificationNumber>TEST-P011</IdentificationNumber>
+        <IdentificationIssuingState>GA</IdentificationIssuingState>
+        <CashInAmount>12000</CashInAmount>
+        <CashOutAmount>0</CashOutAmount>
+        <TransactionIDs>
+          <TransactionID>T026</TransactionID>
+          <TransactionID>T027</TransactionID>
+        </TransactionIDs>
+      </Party>
+    </PartI>
+    <PartII>
+      <TotalCashIn>12000</TotalCashIn>
+      <TotalCashOut>0</TotalCashOut>
+      <Transactions>
+        <Transaction transactionId="T026">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>09:00:00</TransactionTime>
+          <AccountID>A-C011</AccountID>
+          <BranchID>B01</BranchID>
+          <Channel>Teller</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+        <Transaction transactionId="T027">
+          <TransactionDate>2026-12-21</TransactionDate>
+          <BusinessDate>2026-12-21</BusinessDate>
+          <TransactionTime>10:00:00</TransactionTime>
+          <AccountID>A-C011</AccountID>
+          <BranchID>B02</BranchID>
+          <Channel>ATM</Channel>
+          <TransactionType>Deposit</TransactionType>
+          <Direction>cash-in</Direction>
+          <CashAmount>6000.00</CashAmount>
+          <Currency>USD</Currency>
+        </Transaction>
+      </Transactions>
+    </PartII>
+    <PartIII>
+      <FinancialInstitutionID>TEST-FI-PHASE1</FinancialInstitutionID>
+      <Branches>
+        <Branch branchId="B01">
+          <Name>Synthetic Phase 1 Branch 01</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+        <Branch branchId="B02">
+          <Name>Synthetic Phase 1 Branch 02</Name>
+          <Address>
+            <Street>100 Synthetic Test Street</Street>
+            <City>Atlanta</City>
+            <State>GA</State>
+            <ZIP>30301</ZIP>
+            <Country>US</Country>
+          </Address>
+        </Branch>
+      </Branches>
+    </PartIII>
+    <PartIV>
+      <FilingInstitutionID>TEST-FI-PHASE1</FilingInstitutionID>
+      <FilingContactName>NOT_CONFIGURED_TEST_ONLY</FilingContactName>
+      <FilingContactPhone>NOT_CONFIGURED_TEST_ONLY</FilingContactPhone>
+      <FilingDate>2026-12-27</FilingDate>
+    </PartIV>
+  </CTR>
+</CTRBatch>

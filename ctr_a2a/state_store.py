@@ -94,6 +94,8 @@ class StateStore:
                     batch_id TEXT NOT NULL,
                     candidate_id TEXT NOT NULL UNIQUE,
                     status TEXT NOT NULL,
+                    completeness_status TEXT NOT NULL DEFAULT 'COMPLETE',
+                    missing_fields_json TEXT NOT NULL DEFAULT '[]',
                     created_at TEXT NOT NULL,
                     FOREIGN KEY(candidate_id) REFERENCES ctr_candidate(candidate_id)
                 );
@@ -140,6 +142,11 @@ class StateStore:
             a2a_columns = {row["name"] for row in db.execute("PRAGMA table_info(a2a_task)")}
             if "retry_count" not in a2a_columns:
                 db.execute("ALTER TABLE a2a_task ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0")
+            alert_columns = {row["name"] for row in db.execute("PRAGMA table_info(ctr_alert)")}
+            if "completeness_status" not in alert_columns:
+                db.execute("ALTER TABLE ctr_alert ADD COLUMN completeness_status TEXT NOT NULL DEFAULT 'COMPLETE'")
+            if "missing_fields_json" not in alert_columns:
+                db.execute("ALTER TABLE ctr_alert ADD COLUMN missing_fields_json TEXT NOT NULL DEFAULT '[]'")
 
     def heartbeat(self, agent_name: str, status: str = "RUNNING", details: dict[str, Any] | None = None) -> None:
         with self.connect() as db:
@@ -248,12 +255,23 @@ class StateStore:
                 (candidate_id, batch_id, aggregation_key, "READY", json.dumps(payload, sort_keys=True), now, now),
             )
 
-    def create_alert_once(self, batch_id: str, candidate_id: str, alert_id: str) -> bool:
+    def create_alert_once(
+        self,
+        batch_id: str,
+        candidate_id: str,
+        alert_id: str,
+        status: str = "CREATED",
+        completeness_status: str = "COMPLETE",
+        missing_fields: list[str] | None = None,
+    ) -> bool:
         try:
             with self.connect() as db:
                 db.execute(
-                    "INSERT INTO ctr_alert(alert_id,batch_id,candidate_id,status,created_at) VALUES(?,?,?,?,?)",
-                    (alert_id, batch_id, candidate_id, "CREATED", utc_now()),
+                          """INSERT INTO ctr_alert
+                              (alert_id,batch_id,candidate_id,status,completeness_status,missing_fields_json,created_at)
+                              VALUES(?,?,?,?,?,?,?)""",
+                          (alert_id, batch_id, candidate_id, status, completeness_status,
+                            json.dumps(missing_fields or []), utc_now()),
                 )
             return True
         except sqlite3.IntegrityError:
@@ -262,7 +280,7 @@ class StateStore:
     def list_candidates(
         self,
         batch_id: str,
-        statuses: tuple[str, ...] = ("READY", "ALERT_CREATED", "ALERT_FAILED"),
+        statuses: tuple[str, ...] = ("READY", "ALERT_CREATED", "ALERT_FAILED", "MANUAL_REVIEW"),
     ) -> list[sqlite3.Row]:
         placeholders = ",".join("?" for _ in statuses)
         with self.connect() as db:
@@ -306,12 +324,24 @@ class StateStore:
             )
             return len(candidate_ids)
 
-    def set_alert_status(self, candidate_id: str, status: str) -> None:
+    def set_alert_status(
+        self,
+        candidate_id: str,
+        status: str,
+        completeness_status: str | None = None,
+        missing_fields: list[str] | None = None,
+    ) -> None:
         with self.connect() as db:
-            db.execute(
-                "UPDATE ctr_alert SET status=? WHERE candidate_id=?",
-                (status, candidate_id),
-            )
+            updates = ["status=?"]
+            parameters: list[Any] = [status]
+            if completeness_status is not None:
+                updates.append("completeness_status=?")
+                parameters.append(completeness_status)
+            if missing_fields is not None:
+                updates.append("missing_fields_json=?")
+                parameters.append(json.dumps(missing_fields))
+            parameters.append(candidate_id)
+            db.execute(f"UPDATE ctr_alert SET {','.join(updates)} WHERE candidate_id=?", parameters)
 
     def start_a2a_task(self, agent_name: str, batch_id: str, idem_key: str, task_id: str) -> tuple[bool, dict[str, Any] | None]:
         with self.connect() as db:
@@ -373,6 +403,10 @@ class StateStore:
             ).fetchall()
             candidate_count = db.execute("SELECT COUNT(*) FROM ctr_candidate WHERE batch_id=?", (batch_id,)).fetchone()[0]
             alert_count = db.execute("SELECT COUNT(*) FROM ctr_alert WHERE batch_id=?", (batch_id,)).fetchone()[0]
+            alert_status_rows = db.execute(
+                "SELECT status,completeness_status,COUNT(*) AS n FROM ctr_alert WHERE batch_id=? GROUP BY status,completeness_status",
+                (batch_id,),
+            ).fetchall()
             agents = db.execute("SELECT * FROM agent_health ORDER BY agent_name").fetchall()
             errors = db.execute("SELECT * FROM processing_error WHERE batch_id=? ORDER BY error_id", (batch_id,)).fetchall()
             checkpoints = db.execute("SELECT * FROM batch_checkpoint WHERE batch_id=? ORDER BY stage,checkpoint_key", (batch_id,)).fetchall()
@@ -404,6 +438,10 @@ class StateStore:
             "aggregationCounts": {row["status"]: row["n"] for row in aggregations},
             "candidateCount": candidate_count,
             "alertCount": alert_count,
+            "alertCounts": {
+                f"{row['status']}:{row['completeness_status']}": row["n"]
+                for row in alert_status_rows
+            },
             "agents": agent_rows,
             "errors": [dict(row) for row in errors],
             "checkpoints": [dict(row) for row in checkpoints],

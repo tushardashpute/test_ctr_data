@@ -73,6 +73,7 @@ st.json({
     "aggregationStatuses": snapshot["aggregationCounts"],
     "candidates": snapshot["candidateCount"],
     "alerts": snapshot["alertCount"],
+    "alertStatuses": snapshot["alertCounts"],
     "efile": snapshot["efile"],
     "submissionCounts": snapshot["submissionCounts"],
     "checkpoints": snapshot["checkpoints"],

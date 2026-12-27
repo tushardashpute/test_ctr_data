@@ -90,6 +90,14 @@ open-source A2A Python SDK (A2A 1.0 JSON-RPC) for batch-reference messages. The
 shared SQLite ledger is the durable work/result store; A2A messages carry a
 batch ID and idempotency key rather than the 100 transaction payloads.
 
+For this five-agent workflow, the default input is the dedicated Phase 1 target
+fixture at `data/phase1/`. Generate it before running:
+
+```powershell
+python generate_phase1_fixture.py
+python -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-001 --simulate-approval
+```
+
 | Agent | Responsibility | Current POC behavior |
 |---|---|---|
 | 1. Detection & Aggregation | Validate, classify, aggregate and create candidate work | Deterministic rules, per-transaction statuses, held aggregation scopes, candidate persistence |
@@ -179,7 +187,49 @@ aggregation behavior, retry after correcting source data, alert-level failure
 and retry, duplicate alert prevention, orphaned A2A task recovery, stale
 heartbeat/offline reporting, a simulated database write outage, and a real
 five-process A2A end-to-end run repeated with the same idempotency keys. The
-complete local test command is `python -m pytest`.
+complete local test command is `python -m pytest`. A dedicated Phase 1 A2A test
+also verifies the 75/25 transaction split, 35 alerts, 5 manual-review alerts,
+30 XML reports, and 30 synthetic acknowledgments.
+
+### Phase 1 Target Dataset
+
+`generate_phase1_fixture.py` creates a **separate** 100-row fixture in
+`data/phase1/`. The earlier `data/` fixture remains unchanged for broad
+25-scenario rule coverage and its sample output still has 19 candidates. The
+five-agent orchestrator defaults to `data/phase1/` so the target flow below is
+what a normal A2A POC run exercises.
+
+| Phase 1 metric | Expected |
+|---|---:|
+| Total transactions | 100 |
+| Transactions contributing to reportable CTR activity | 75 |
+| Non-reportable transactions | 25 |
+| Aggregated CTR candidate alerts | 35 |
+| Alerts complete for POC-required fields | 30 |
+| Alerts missing mandatory party information | 5 |
+| CTR reports in the one generated XML | 30 |
+
+The 75 contributing rows form 35 separate above-threshold cash aggregations.
+The 25 non-reportable rows are below-threshold cash or non-currency checks/wires.
+Five candidate parties intentionally have a missing TIN. Their cash activity
+still contributes to detection and aggregation, so it is not lost or
+under-counted; Agent 2 creates the alert and marks it `PENDING_REVIEW`, and
+Agent 5 routes it for manual review. Only the 30 complete alerts are authorized
+by the test-only switch and included in the XML. The missing information is
+never filled by a model.
+
+Expected target counts are in
+[data/phase1/expected_phase1_summary.json](data/phase1/expected_phase1_summary.json);
+expected group decisions are in [data/phase1/expected_results.csv](data/phase1/expected_results.csv).
+These are synthetic test targets, not a measured production result or legal
+reportability determination. The “mandatory” fields are the prototype's
+configured completeness rules, not a complete official FinCEN field checklist.
+The recorded local demo run is [CTR-PHASE1-20261227_workflow.json](data/phase1/runtime/CTR-PHASE1-20261227_workflow.json).
+It produced one POC XML containing 30 reports at
+[CTR-PHASE1-20261227.xml](data/phase1/runtime/outbound/CTR-PHASE1-20261227.xml)
+and a mock acknowledgment at
+[CTR-PHASE1-20261227.json](data/phase1/runtime/mock_fincen/acknowledgments/CTR-PHASE1-20261227.json).
+The acknowledgment and BSA IDs are synthetic; the file was not sent to FinCEN.
 
 The user-proposed AI exception-analysis phase is intentionally separate and
 not yet implemented: no official FinCEN PDFs are present in
@@ -350,6 +400,9 @@ Scenario details and assumptions are in `data/README.txt`.
 | `data/branches.csv` | Synthetic branch and institution lookup |
 | `data/expected_results.csv` | Expected reportability and scenario totals |
 | `data/expected_party_transaction_roles.csv` | Expected party-role amount aid; role amounts may overlap |
+| `data/phase1/` | Separate 100-transaction Phase 1 target fixture (75 contributing, 25 non-reportable, 35 alerts, 30 XML reports) |
+| `generate_phase1_fixture.py` | Regenerates the dedicated Phase 1 target fixture |
+| `data/phase1/runtime/CTR-PHASE1-20261227_workflow.json` | Actual local five-agent A2A demo run summary |
 | `rules/ctr_rules.json` | Versioned POC rule values and effective dates |
 | `data/sample_result.json` | Latest screening summary and per-group decisions |
 | `data/sample_efile_draft.xml` | Synthetic XML draft, explicitly not an official filing |

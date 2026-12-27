@@ -1,0 +1,17 @@
+{
+  "totalTransactions": 100,
+  "transactionsContributingToReportableCtrActivity": 75,
+  "nonReportableTransactions": 25,
+  "ctrAlertsAfterAggregation": 35,
+  "alertsWithAllMandatoryInformation": 30,
+  "alertsWithMissingMandatoryInformation": 5,
+  "ctrReportsGeneratedInEFile": 30,
+  "expectedManualReviewPartyIds": [
+    "P031",
+    "P032",
+    "P033",
+    "P034",
+    "P035"
+  ],
+  "testOnly": true
+}

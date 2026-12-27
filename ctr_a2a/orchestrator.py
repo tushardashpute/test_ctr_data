@@ -138,15 +138,15 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
             {"action": "DETECT_AND_AGGREGATE", "batchId": batch_id},
             _task_idempotency_key(batch_id, "detection", args.attempt_version),
         )
-        exception_result = await _send_a2a(
-            f"http://127.0.0.1:{ports['exceptions']}",
-            {"action": "REVIEW_HELD_AGGREGATIONS", "batchId": batch_id},
-            _task_idempotency_key(batch_id, "exceptions", args.attempt_version),
-        )
         alerts = await _send_a2a(
             f"http://127.0.0.1:{ports['alerts']}",
             {"action": "CREATE_ALERTS", "batchId": batch_id},
             _task_idempotency_key(batch_id, "alerts", args.attempt_version),
+        )
+        exception_result = await _send_a2a(
+            f"http://127.0.0.1:{ports['exceptions']}",
+            {"action": "REVIEW_HELD_AGGREGATIONS", "batchId": batch_id},
+            _task_idempotency_key(batch_id, "exceptions", args.attempt_version),
         )
 
         approval_status = "WAITING_FOR_AUTHORIZATION"
@@ -233,7 +233,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the local five-agent CTR A2A POC")
     parser.add_argument("--batch-id")
     parser.add_argument("--attempt-version", default="v1", help="Use a new version only for an intentional reprocess after corrected source data")
-    parser.add_argument("--data", type=Path, default=PROJECT_DIR / "data")
+    parser.add_argument("--data", type=Path, default=PROJECT_DIR / "data" / "phase1")
     parser.add_argument("--db", type=Path, default=PROJECT_DIR / "data" / "runtime" / "ctr_poc.sqlite")
     parser.add_argument("--output", type=Path, default=PROJECT_DIR / "data" / "runtime")
     parser.add_argument("--rules", type=Path, default=PROJECT_DIR / "rules" / "ctr_rules.json")

@@ -209,7 +209,7 @@ def test_incomplete_transaction_blocks_efile_generation(tmp_path):
     assert not xml_path.exists()
 
 
-def test_incomplete_party_blocks_efile_generation(tmp_path):
+def test_incomplete_party_does_not_erase_eligible_cash_aggregation(tmp_path):
     copied_data = tmp_path / "data"
     shutil.copytree(DATA, copied_data)
     party_path = copied_data / "parties.csv"
@@ -223,12 +223,14 @@ def test_incomplete_party_blocks_efile_generation(tmp_path):
         writer.writerows(rows)
 
     result = CTRAgent(copied_data).run()
-    assert result.transaction_statuses["T001"] == "INCOMPLETE"
-    assert any(issue.code == "INCOMPLETE_PARTY" for issue in result.validation_issues)
+    assert result.transaction_statuses["T001"] == "CLASSIFIED"
+    assert not result.validation_issues
+    case = next(case for case in result.cases if "T001" in case.transaction_ids)
+    assert case.total_cash_in == Decimal("12003.00")
     xml_path = tmp_path / "blocked.xml"
     validation = generate_efile(copied_data, xml_path)
-    assert validation["validationStatus"] == "BLOCKED_INCOMPLETE_INPUT"
-    assert not xml_path.exists()
+    assert validation["validationStatus"] == "INVALID_POC"
+    assert not validation["submissionReady"]
 
 
 def test_effective_rule_version_controls_threshold_and_is_audited(tmp_path):

@@ -1,0 +1,156 @@
+{
+  "batchId": "CTR-PHASE1-20261227",
+  "mock": true,
+  "reports": [
+    {
+      "caseId": "CTR-20261221-0004",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-10567538aa84663e"
+    },
+    {
+      "caseId": "CTR-20261221-0009",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-a2aabc48953ec3a4"
+    },
+    {
+      "caseId": "CTR-20261221-0017",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-560cbf74c213cb1c"
+    },
+    {
+      "caseId": "CTR-20261221-0029",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-79e609e094063638"
+    },
+    {
+      "caseId": "CTR-20261221-0002",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-a7c8229ed97522ba"
+    },
+    {
+      "caseId": "CTR-20261221-0007",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-17e339fb742263c2"
+    },
+    {
+      "caseId": "CTR-20261221-0023",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-9366bef62f1268f6"
+    },
+    {
+      "caseId": "CTR-20261221-0001",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-0f539ebda6627336"
+    },
+    {
+      "caseId": "CTR-20261221-0020",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-b38c64c9ef864bfd"
+    },
+    {
+      "caseId": "CTR-20261221-0015",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-f2eeba2307348c47"
+    },
+    {
+      "caseId": "CTR-20261221-0027",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-dbe78eae335b0a1d"
+    },
+    {
+      "caseId": "CTR-20261221-0021",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-c43db229f9c8e874"
+    },
+    {
+      "caseId": "CTR-20261221-0013",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-8183595cd47b58c2"
+    },
+    {
+      "caseId": "CTR-20261221-0003",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-19a4f9a64427d4f4"
+    },
+    {
+      "caseId": "CTR-20261221-0012",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-d32c09ccd9cb13fe"
+    },
+    {
+      "caseId": "CTR-20261221-0022",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-a197991376a508ec"
+    },
+    {
+      "caseId": "CTR-20261221-0006",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-ae255c5104a7e5fa"
+    },
+    {
+      "caseId": "CTR-20261221-0026",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-0f2cadceabd6bccc"
+    },
+    {
+      "caseId": "CTR-20261221-0018",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-d34833bad34f473e"
+    },
+    {
+      "caseId": "CTR-20261221-0024",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-2ee25dd0e431c483"
+    },
+    {
+      "caseId": "CTR-20261221-0008",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-6b619727a9e03947"
+    },
+    {
+      "caseId": "CTR-20261221-0010",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-c3dd553a3568f32f"
+    },
+    {
+      "caseId": "CTR-20261221-0028",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-8c138b193abde97a"
+    },
+    {
+      "caseId": "CTR-20261221-0025",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-7f07ae1785b925cc"
+    },
+    {
+      "caseId": "CTR-20261221-0030",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-a3a26700d065f305"
+    },
+    {
+      "caseId": "CTR-20261221-0005",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-d0f3cdf6b0aee304"
+    },
+    {
+      "caseId": "CTR-20261221-0014",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-7270e7c2cd0902c5"
+    },
+    {
+      "caseId": "CTR-20261221-0016",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-5adf865881b80343"
+    },
+    {
+      "caseId": "CTR-20261221-0019",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-e96fdd355f5e5ae9"
+    },
+    {
+      "caseId": "CTR-20261221-0011",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-516dd4417f88ff4f"
+    }
+  ]
+}

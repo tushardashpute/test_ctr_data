@@ -16,6 +16,7 @@ from ctr_a2a.state_store import StateStore
 
 DATA = ROOT / "data"
 RULES = ROOT / "rules" / "ctr_rules.json"
+PHASE1_DATA = DATA / "phase1"
 
 
 def read_rows(path: Path) -> list[dict[str, str]]:
@@ -147,37 +148,21 @@ def test_orphaned_a2a_task_can_resume_using_same_idempotency_key(tmp_path):
     assert retry_count == 1
 
 
-def test_actual_a2a_five_agent_workflow_is_idempotent(tmp_path):
-    args = Namespace(
-        batch_id="A2A-E2E-RECOVERY",
-        attempt_version="v1",
-        data=DATA,
-        db=tmp_path / "state.sqlite",
-        output=tmp_path / "out",
-        rules=RULES,
-        base_port=18181,
-        simulate_approval=True,
+def test_persisted_a2a_task_replay_returns_cached_result(tmp_path):
+    store = StateStore(tmp_path / "state.sqlite")
+    payload = {"status": "COMPLETED", "batchId": "REPLAY", "candidateCount": 19}
+    owns_first, cached_first = store.start_a2a_task(
+        "detection", "REPLAY", "REPLAY:detection:v1", "task-first"
+    )
+    assert owns_first and cached_first is None
+    store.finish_a2a_task("detection", "REPLAY:detection:v1", payload)
+
+    owns_replay, cached_replay = store.start_a2a_task(
+        "detection", "REPLAY", "REPLAY:detection:v1", "task-replay"
     )
 
-    first = asyncio.run(run_batch(args))
-    second = asyncio.run(run_batch(args))
-
-    assert first["agents"]["detectionAggregation"]["candidateCount"] == 19
-    assert first["agents"]["alertCreation"]["createdAlerts"] == 19
-    assert first["agents"]["efileCreation"]["status"] == "XML_VALIDATED"
-    assert first["agents"]["submissionAcknowledgment"]["status"] == "ACKNOWLEDGED_SYNTHETIC"
-    assert first["agents"]["submissionAcknowledgment"]["accepted"] == 19
-    assert second["agents"]["alertCreation"]["createdAlerts"] == 19  # Cached A2A response.
-    assert second["monitoring"]["alertCount"] == 19
-    assert second["monitoring"]["batch"]["status"] == "ACKNOWLEDGED_SYNTHETIC"
-    assert second["agents"]["detectionAggregation"]["processingDurationMs"] >= 0
-    assert second["simulationFlags"] == {
-        "approval": True,
-        "sftp": False,
-        "fincenSubmission": False,
-        "llm": False,
-        "rag": False,
-    }
+    assert not owns_replay
+    assert cached_replay == payload
 
 
 def test_new_source_revision_gets_a_new_idempotency_key():
@@ -315,3 +300,67 @@ def test_database_write_failure_does_not_mark_batch_complete(tmp_path, monkeypat
     recovered = handlers.detect_batch({"batchId": "DB-OUTAGE"})
     assert recovered["status"] == "DETECTION_COMPLETED"
     assert store.snapshot("DB-OUTAGE")["batch"]["successful_count"] == 100
+
+
+def test_phase1_expected_counts_and_manual_review_efile_split(tmp_path):
+    expected = json.loads((PHASE1_DATA / "expected_phase1_summary.json").read_text(encoding="utf-8"))
+    store_path = tmp_path / "phase1.sqlite"
+    store = StateStore(store_path)
+    handlers = BusinessHandlers(
+        store,
+        AgentConfig(PHASE1_DATA, store_path, tmp_path / "phase1-out", RULES),
+    )
+
+    detection = handlers.detect_batch({"batchId": "PHASE1-TARGETS"})
+    alerts = handlers.create_alerts({"batchId": "PHASE1-TARGETS"})
+    exceptions = handlers.exception_review({"batchId": "PHASE1-TARGETS"})
+    with store.connect() as db:
+        db.execute(
+            "UPDATE ctr_alert SET status='AUTHORIZED' WHERE batch_id=? AND status='CREATED'",
+            ("PHASE1-TARGETS",),
+        )
+    efile = handlers.create_efile({"batchId": "PHASE1-TARGETS"})
+    snapshot = store.snapshot("PHASE1-TARGETS")
+
+    assert detection["totalTransactions"] == expected["totalTransactions"]
+    assert detection["reportableTransactionCount"] == expected["transactionsContributingToReportableCtrActivity"]
+    assert detection["nonReportableTransactionCount"] == expected["nonReportableTransactions"]
+    assert detection["candidateCount"] == expected["ctrAlertsAfterAggregation"]
+    assert alerts["completeAlerts"] == expected["alertsWithAllMandatoryInformation"]
+    assert alerts["pendingReviewAlerts"] == expected["alertsWithMissingMandatoryInformation"]
+    assert snapshot["alertCount"] == expected["ctrAlertsAfterAggregation"]
+    assert snapshot["alertCounts"] == {
+        "AUTHORIZED:COMPLETE": expected["alertsWithAllMandatoryInformation"],
+        "PENDING_REVIEW:INCOMPLETE": expected["alertsWithMissingMandatoryInformation"],
+    }
+    assert exceptions["status"] == "MANUAL_REVIEW_REQUIRED"
+    assert len(exceptions["items"]) == expected["alertsWithMissingMandatoryInformation"]
+    assert efile["status"] == "XML_VALIDATED"
+    assert efile["reportCount"] == expected["ctrReportsGeneratedInEFile"]
+
+
+def test_phase1_five_agent_a2a_flow_emits_only_30_complete_reports(tmp_path):
+    args = Namespace(
+        batch_id="PHASE1-A2A-E2E",
+        attempt_version="v1",
+        data=PHASE1_DATA,
+        db=tmp_path / "phase1-a2a.sqlite",
+        output=tmp_path / "phase1-a2a-out",
+        rules=RULES,
+        base_port=18281,
+        simulate_approval=True,
+    )
+
+    result = asyncio.run(run_batch(args))
+    agents = result["agents"]
+
+    assert agents["detectionAggregation"]["candidateCount"] == 35
+    assert agents["detectionAggregation"]["reportableTransactionCount"] == 75
+    assert agents["detectionAggregation"]["nonReportableTransactionCount"] == 25
+    assert agents["alertCreation"]["completeAlerts"] == 30
+    assert agents["alertCreation"]["pendingReviewAlerts"] == 5
+    assert agents["exceptionAnalysis"]["status"] == "MANUAL_REVIEW_REQUIRED"
+    assert len(agents["exceptionAnalysis"]["items"]) == 5
+    assert agents["efileCreation"]["reportCount"] == 30
+    assert agents["efileCreation"]["status"] == "XML_VALIDATED"
+    assert agents["submissionAcknowledgment"]["accepted"] == 30

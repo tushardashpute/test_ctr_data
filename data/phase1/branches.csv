@@ -1,0 +1,5 @@
+branch_id,institution_id,name,address,city,state,zip,country
+B01,TEST-FI-PHASE1,Synthetic Phase 1 Branch 01,100 Synthetic Test Street,Atlanta,GA,30301,US
+B02,TEST-FI-PHASE1,Synthetic Phase 1 Branch 02,100 Synthetic Test Street,Atlanta,GA,30301,US
+B03,TEST-FI-PHASE1,Synthetic Phase 1 Branch 03,100 Synthetic Test Street,Atlanta,GA,30301,US
+B04,TEST-FI-PHASE1,Synthetic Phase 1 Branch 04,100 Synthetic Test Street,Atlanta,GA,30301,US

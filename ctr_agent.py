@@ -366,10 +366,6 @@ class CTRAgent:
                         owner_id or "primary owner is blank",
                     )
                 )
-            else:
-                issues.extend(
-                    CTRAgent._validate_party(transaction_id, owner_id, parties[owner_id], ruleset)
-                )
             for related_party_id, relation_type in relationship_map.get(row["account_id"], []):
                 if related_party_id not in parties:
                     issues.append(
@@ -379,21 +375,6 @@ class CTRAgent:
                             f"{relation_type} relationship references {related_party_id}",
                         )
                     )
-                elif relation_type.upper() in {"OWNER", "JOINT_OWNER"}:
-                    issues.extend(
-                        CTRAgent._validate_party(
-                            transaction_id,
-                            related_party_id,
-                            parties[related_party_id],
-                            ruleset,
-                        )
-                    )
-        for party_field in ("conductor_party_id", "on_behalf_of_party_id"):
-            party_id = row[party_field].strip()
-            if party_id and party_id in parties:
-                issues.extend(
-                    CTRAgent._validate_party(transaction_id, party_id, parties[party_id], ruleset)
-                )
         return issues
 
     @staticmethod

@@ -6,13 +6,14 @@ import hashlib
 import json
 import shutil
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
 from ctr_agent import CTRAgent, GroupDecision, PartyRoleTotal, _decision_to_dict, _read_csv
 from ctr_efile import _build_xml, validate_efile
-from ctr_rules import DEFAULT_RULES_PATH
+from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 from .state_store import StateStore, utc_now
 
 
@@ -71,6 +72,7 @@ class BusinessHandlers:
                 held_dates.add(day)
 
         cases: list[dict[str, Any]] = []
+        reportable_transaction_ids: set[str] = set()
         held_count = 0
         active_candidate_keys: set[str] = set()
         for decision in result.decisions:
@@ -101,6 +103,7 @@ class BusinessHandlers:
             self.store.upsert_candidate(candidate_id, batch_id, agg_key, payload)
             active_candidate_keys.add(agg_key)
             cases.append({"candidateId": candidate_id, **payload})
+            reportable_transaction_ids.update(decision.transaction_ids)
 
         superseded_count = self.store.supersede_candidates_not_in(batch_id, active_candidate_keys)
 
@@ -124,6 +127,8 @@ class BusinessHandlers:
             "failedTransactions": incomplete_count,
             "heldAggregations": held_count,
             "candidateCount": len(cases),
+            "reportableTransactionCount": len(reportable_transaction_ids),
+            "nonReportableTransactionCount": len(transactions) - len(reportable_transaction_ids),
             "supersededCandidates": superseded_count,
             "ruleSetVersions": sorted({case["ruleSetVersion"] for case in cases}),
             "candidateIds": [case["candidateId"] for case in cases],
@@ -133,22 +138,68 @@ class BusinessHandlers:
         batch_id = self._required(request, "batchId")
         candidates = self.store.list_candidates(batch_id)
         created = 0
+        complete_count = 0
         existing = 0
         failed = 0
+        pending_review = 0
         fail_candidate_ids = set(request.get("failCandidateIds", []))
+        party_records = {row["party_id"]: row for row in _read_csv(self.config.data_dir / "parties.csv")}
+        rule_registry = RuleRegistry(self.config.rules_path)
         for candidate in candidates:
             candidate_id = candidate["candidate_id"]
             alert_id = self._stable_id("ALERT", candidate_id)
             try:
                 if candidate_id in fail_candidate_ids:
                     raise RuntimeError("Injected synthetic alert creation failure")
-                if self.store.create_alert_once(batch_id, candidate_id, alert_id):
-                    created += 1
+                payload = json.loads(candidate["payload_json"])
+                ruleset = rule_registry.for_date(date.fromisoformat(payload["businessDate"]))
+                missing_fields = sorted({
+                    f"{item['partyId']}.{issue.message.rsplit('field ', 1)[-1]}"
+                    for item in payload["parties"]
+                    for issue in CTRAgent._validate_party(
+                        payload["transactionIds"][0],
+                        item["partyId"],
+                        party_records.get(item["partyId"], {}),
+                        ruleset,
+                    )
+                })
+                completeness_status = "INCOMPLETE" if missing_fields else "COMPLETE"
+                alert_status = "PENDING_REVIEW" if missing_fields else "CREATED"
+                if self.store.create_alert_once(
+                    batch_id,
+                    candidate_id,
+                    alert_id,
+                    alert_status,
+                    completeness_status,
+                    missing_fields,
+                ):
+                    if missing_fields:
+                        pending_review += 1
+                    else:
+                        created += 1
+                        complete_count += 1
                 else:
                     existing += 1
-                    self.store.set_alert_status(candidate_id, "CREATED")
-                self.store.update_candidate_status(candidate_id, "ALERT_CREATED")
-                self.store.set_checkpoint(batch_id, "ALERT", candidate_id, "COMMITTED")
+                    if missing_fields:
+                        pending_review += 1
+                    else:
+                        complete_count += 1
+                    self.store.set_alert_status(
+                        candidate_id,
+                        alert_status,
+                        completeness_status,
+                        missing_fields,
+                    )
+                self.store.update_candidate_status(
+                    candidate_id,
+                    "MANUAL_REVIEW" if missing_fields else "ALERT_CREATED",
+                )
+                self.store.set_checkpoint(
+                    batch_id,
+                    "ALERT",
+                    candidate_id,
+                    "MANUAL_REVIEW" if missing_fields else "COMMITTED",
+                )
             except Exception as error:
                 failed += 1
                 self.store.update_candidate_status(candidate_id, "ALERT_FAILED")
@@ -162,6 +213,8 @@ class BusinessHandlers:
             "status": batch_status,
             "candidateCount": len(candidates),
             "createdAlerts": created,
+            "completeAlerts": complete_count,
+            "pendingReviewAlerts": pending_review,
             "alreadyCreated": existing,
             "failedAlerts": failed,
         }
@@ -246,27 +299,47 @@ class BusinessHandlers:
     def exception_review(self, request: dict[str, Any]) -> dict[str, Any]:
         batch_id = self._required(request, "batchId")
         with self.store.connect() as db:
-            rows = db.execute(
+            held_rows = db.execute(
                 "SELECT * FROM ctr_aggregation WHERE batch_id=? AND status='HELD_INCOMPLETE_INPUT' ORDER BY aggregation_key",
                 (batch_id,),
             ).fetchall()
+            incomplete_alerts = db.execute(
+                """SELECT a.alert_id,a.missing_fields_json,c.candidate_id,c.aggregation_key,c.payload_json
+                   FROM ctr_alert a JOIN ctr_candidate c ON c.candidate_id=a.candidate_id
+                   WHERE a.batch_id=? AND a.completeness_status='INCOMPLETE' ORDER BY a.alert_id""",
+                (batch_id,),
+            ).fetchall()
+        items = [
+            {"aggregationKey": row["aggregation_key"], "businessDate": row["business_date"], "partyId": row["applicable_party_id"], "status": "MANUAL_REVIEW_REQUIRED", "reason": row["error_reason"], "sources": []}
+            for row in held_rows
+        ]
+        for row in incomplete_alerts:
+            payload = json.loads(row["payload_json"])
+            items.append({
+                "alertId": row["alert_id"],
+                "candidateId": row["candidate_id"],
+                "aggregationKey": row["aggregation_key"],
+                "businessDate": payload["businessDate"],
+                "partyId": payload["applicablePartyId"],
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "missingFields": json.loads(row["missing_fields_json"]),
+                "sources": [],
+            })
         return {
             "batchId": batch_id,
             "agent": "EXCEPTION_ANALYSIS",
-            "status": "MANUAL_REVIEW_REQUIRED" if rows else "NO_EXCEPTIONS",
+            "status": "MANUAL_REVIEW_REQUIRED" if items else "NO_EXCEPTIONS",
             "llmUsed": False,
             "ragUsed": False,
-            "items": [
-                {"aggregationKey": row["aggregation_key"], "businessDate": row["business_date"], "partyId": row["applicable_party_id"], "status": "MANUAL_REVIEW_REQUIRED", "reason": row["error_reason"], "sources": []}
-                for row in rows
-            ],
+            "items": items,
             "note": "POC exception handler only routes and reports; no RAG corpus or model is configured.",
         }
 
     def _alert_rows(self, batch_id: str) -> list[dict[str, Any]]:
         with self.store.connect() as db:
             rows = db.execute(
-                """SELECT a.alert_id,a.status,c.payload_json,c.candidate_id
+                """SELECT a.alert_id,a.status,a.completeness_status,a.missing_fields_json,
+                          c.payload_json,c.candidate_id
                    FROM ctr_alert a JOIN ctr_candidate c ON c.candidate_id=a.candidate_id
                    WHERE a.batch_id=? ORDER BY a.alert_id""",
                 (batch_id,),
