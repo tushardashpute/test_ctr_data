@@ -522,3 +522,18 @@ without an approved control framework and compliance review.
 - **Missed CTRs** (Compliance tab): per business day, totals above $10,000 with no CTR alert, with the reason.
 - **Validation errors** appear as a count column in the CTR queue next to the missing fields.
 - Regulation text (31 CFR 1010.306/.311/.312/.313/.430, 1020.315) and the CTR FAQ are now on file and indexed; the gaps still open are the filing instructions and bank-policy documents.
+
+## Real FinCEN filing (SDTM) - disabled by default
+
+`ctr_sdtm.py` is the real submission path. It does nothing unless **all** of these hold:
+`CTR_SDTM_ENABLED=true`; `CTR_SDTM_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD` (or `_KEY_PATH`),
+`_SUBMIT_DIR`, `_ACK_DIR` and a pinned `CTR_SDTM_HOST_KEY_FINGERPRINT` (`SHA256:...`) are set;
+the run passes `--sdtm --confirm-real-filing`; and the XML already passed XSD validation.
+Host-key verification cannot be turned off, credentials come only from the environment (never the repo,
+logs or ledger), and a real upload is recorded as `SUBMITTED_AWAITING_FINCEN_ACK`, never "accepted":
+acceptance requires FinCEN's own acknowledgement, fetched with `SdtmSubmitter.fetch_acknowledgements`.
+
+Before enabling, confirm with FinCEN's SDTM documentation: the host and directories assigned to your
+account, the acknowledgement file naming, and whether the service accepts the `.part` rename used for atomic
+uploads. The code has been tested only against fakes and the loopback mock, never against FinCEN.
+Use FinCEN's test environment first.

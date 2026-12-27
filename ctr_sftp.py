@@ -24,9 +24,11 @@ class HostKeyMismatch(RuntimeError):
 
 
 class SftpSubmitter:
-    def __init__(self, config: dict[str, Any]) -> None:
+    def __init__(self, config: dict[str, Any], *, loopback_only: bool = True) -> None:
         self.config = config
-        self.host = require_loopback(config["host"])
+        self.host = require_loopback(config["host"]) if loopback_only else str(config["host"])
+        self.submit_dir = str(config.get("submitDir", "/submissions")).rstrip("/")
+        self.ack_dir = str(config.get("ackDir", "/acks")).rstrip("/")
         self.port = int(config["port"])
 
     @classmethod
@@ -40,11 +42,23 @@ class SftpSubmitter:
             actual = host_key_fingerprint(transport.get_remote_server_key())
             if actual != self.config["hostKeyFingerprint"]:
                 raise HostKeyMismatch("Server host key does not match the pinned fingerprint; refusing to authenticate")
-            transport.auth_password(self.config["username"], self.config["password"])
+            if self.config.get("keyPath"):
+                transport.auth_publickey(self.config["username"], self._load_key(self.config["keyPath"], self.config.get("keyPassphrase")))
+            else:
+                transport.auth_password(self.config["username"], self.config["password"])
             return paramiko.SFTPClient.from_transport(transport)
         except BaseException:
             transport.close()
             raise
+
+    @staticmethod
+    def _load_key(path: str, passphrase: str | None) -> paramiko.PKey:
+        for key_class in (paramiko.RSAKey, paramiko.Ed25519Key, paramiko.ECDSAKey):
+            try:
+                return key_class.from_private_key_file(path, password=passphrase)
+            except paramiko.SSHException:
+                continue
+        raise ValueError("Private key could not be loaded (unsupported type or wrong passphrase)")
 
     @staticmethod
     def _sha256(data: bytes) -> str:
@@ -69,7 +83,7 @@ class SftpSubmitter:
         """Upload ``local_path`` into /submissions exactly once. Returns timing and attempt details."""
         local = Path(local_path)
         data = local.read_bytes()
-        remote = f"/submissions/{local.name}"
+        remote = f"{self.submit_dir}/{local.name}"
         started = time.perf_counter_ns()
         last_error: BaseException | None = None
         for attempt in range(retries + 1):
@@ -106,13 +120,13 @@ class SftpSubmitter:
         while time.monotonic() < deadline:
             client = self._connect()
             try:
-                names = client.listdir("/acks")
+                names = client.listdir(self.ack_dir)
                 if f"{stem}.status.json" in names:
                     files = {}
                     for suffix in ("status.json", "ack.xml", "ack.json"):
                         name = f"{stem}.{suffix}"
                         if name in names:
-                            client.get(f"/acks/{name}", str(destination / name))
+                            client.get(f"{self.ack_dir}/{name}", str(destination / name))
                             files[suffix] = destination / name
                     status = json.loads(files["status.json"].read_text(encoding="utf-8"))
                     return {

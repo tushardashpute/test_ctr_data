@@ -395,6 +395,19 @@ class BusinessHandlers:
         submissions_dir.mkdir(parents=True, exist_ok=True)
         acknowledgments_dir.mkdir(parents=True, exist_ok=True)
         transport_detail: dict[str, Any] = {"transport": "LOCAL_COPY"}
+        if request.get("sdtm"):
+            # Real FinCEN filing. Off unless CTR_SDTM_ENABLED=true; never marks anything accepted, because
+            # acceptance only exists once FinCEN's own acknowledgement has been downloaded and reviewed.
+            from ctr_sdtm import SdtmConfigError, SdtmDisabled, SdtmSubmitter
+
+            try:
+                delivery = SdtmSubmitter.from_env().submit(source, confirm_real_filing=bool(request.get("confirmRealFiling")))
+            except (SdtmDisabled, SdtmConfigError) as error:
+                return {"batchId": batch_id, "agent": "SUBMISSION_ACK", "status": "SDTM_NOT_SENT", "accepted": 0, "reason": str(error)}
+            self.store.set_checkpoint(batch_id, "SUBMISSION_UPLOAD", file_hash, "UPLOADED_TO_FINCEN")
+            self.store.set_batch_status(batch_id, "SUBMITTED_AWAITING_FINCEN_ACK")
+            return {"batchId": batch_id, "agent": "SUBMISSION_ACK", "status": "SUBMITTED_AWAITING_FINCEN_ACK", "accepted": 0,
+                    "fileSha256": file_hash, "transport": "SDTM", "remotePath": delivery["remotePath"], "attempts": delivery["attempts"]}
         sftp_config = request.get("sftpConfig")
         if sftp_config:
             # SFTP to the loopback mock: host key pinned, uncertain uploads reconciled, never blindly resent.

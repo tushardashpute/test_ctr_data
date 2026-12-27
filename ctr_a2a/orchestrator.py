@@ -189,6 +189,9 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
                 submit_payload: dict[str, Any] = {"action": "MOCK_SUBMIT_AND_ACK", "batchId": batch_id}
                 if sftp_server is not None:
                     submit_payload["sftpConfig"] = str(sftp_server.root / "client.json")
+                if getattr(args, "sdtm", False):
+                    submit_payload["sdtm"] = True
+                    submit_payload["confirmRealFiling"] = bool(getattr(args, "confirm_real_filing", False))
                 submission = await call("submission", submit_payload)
 
         if submission.get("status") == "ACKNOWLEDGED_SYNTHETIC":
@@ -282,6 +285,8 @@ def main() -> None:
     parser.add_argument("--simulate-approval", action="store_true", help="Test-only synthetic approval; not a real filing authorization")
     parser.add_argument("--sftp", action="store_true", help="Submit to the loopback mock FinCEN SFTP server instead of a local file copy")
     parser.add_argument("--sftp-port", type=int, default=2222)
+    parser.add_argument("--sdtm", action="store_true", help="Submit to real FinCEN over SDTM. Does nothing unless CTR_SDTM_ENABLED=true and all CTR_SDTM_* settings are present")
+    parser.add_argument("--confirm-real-filing", action="store_true", help="Required together with --sdtm for each run")
     parser.add_argument("--ack-delay-ms", type=int, default=500, help="Synthetic mock acknowledgement delay")
     args = parser.parse_args()
     _check_ports_free(args.base_port)
