@@ -23,6 +23,7 @@ from ctr_mvp.engine import (
     run_operations,
 )
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
+from ctr_search import PostgresSearchIndex
 from .state_store import StateStore, utc_now
 
 
@@ -277,6 +278,10 @@ class BusinessHandlers:
                     completeness_status,
                     missing_fields,
                 ):
+                    PostgresSearchIndex(self.store).index_alert({
+                        "alertId": alert_id, "batchId": batch_id, "status": alert_status,
+                        "missingFields": missing_fields, "payload": payload,
+                    })
                     if missing_fields:
                         pending_review += 1
                     else:

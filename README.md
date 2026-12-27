@@ -491,3 +491,11 @@ synthetic User Test placeholders, including TCC `TBSATEST`. There is no
 production authorization, PII protection, or BSA E-Filing connection. Do not
 send real customer data to this fixture or use its output as a filing decision
 without an approved control framework and compliance review.
+## Search, paging and missed CTRs
+
+- **CTR = alert.** Each CTR is one alert; the UI labels both.
+- **Paging:** the queue shows 100 / 500 / 1,000 / 10,000 / 50,000 CTRs per page with Previous / Next above the table; filters sit above the pager.
+- **Search index:** every alert is written to `ctr_search_index` (PostgreSQL full-text, GIN) when it is created; the queue search reads that index. `python ctr_search.py` rebuilds it. `SearchBackend` in `ctr_search.py` is the seam for Elasticsearch/OpenSearch later.
+- **Missed CTRs** (Compliance tab): per business day, totals above $10,000 with no CTR alert, with the reason.
+- **Validation errors** appear as a count column in the CTR queue next to the missing fields.
+- Regulation text (31 CFR 1010.306/.311/.312/.313/.430, 1020.315) and the CTR FAQ are now on file and indexed; the gaps still open are the filing instructions and bank-policy documents.

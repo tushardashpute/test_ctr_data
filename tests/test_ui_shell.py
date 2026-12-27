@@ -68,7 +68,8 @@ def test_traceability_panel_available_to_viewer_and_flags_missing_sources():
     at.segmented_control(key="nav_group").set_value("Compliance").run()
     assert not at.exception
     assert "Traceability" in [tab.label for tab in at.tabs]
-    assert any("cannot be verified" in str(m.value) or "not on file" in str(m.value) for m in at.warning)
+    metrics = {m.label: m.value for m in at.metric}
+    assert str(metrics.get("Source not on file")) == "0"
 
 
 def _alert_with_open_validations():

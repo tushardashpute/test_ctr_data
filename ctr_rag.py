@@ -45,6 +45,80 @@ OFFICIAL_SOURCES = [
     },
 ]
 
+# Official regulation text from the eCFR versioner API, stored byte-for-byte as served.
+ECFR_VERSION = "eCFR as of 2026-12-22 (title last amended 2026-12-18)"
+REG_DIR = RAG_ROOT / "regulations"
+for _section, _topic in (
+    ("1010.306", "Filing of reports"),
+    ("1010.311", "Filing obligations for reports of transactions in currency"),
+    ("1010.312", "Identification required"),
+    ("1010.313", "Aggregation"),
+    ("1010.430", "Nature of records and retention period"),
+    ("1020.315", "Transactions of exempt persons"),
+):
+    OFFICIAL_SOURCES.append({
+        "path": REG_DIR / f"31_cfr_{_section.replace('.', '_')}.xml",
+        "title": f"31 CFR {_section} ({_topic})",
+        "sourceUrl": f"https://www.ecfr.gov/api/versioner/v1/full/2026-12-22/title-31.xml?section={_section}",
+        "version": ECFR_VERSION,
+        "kind": "ecfr_xml",
+        "section": _section,
+    })
+OFFICIAL_SOURCES.append({
+    "path": CTR_DOC_DIR / "ctr_faqs.html",
+    "title": "FinCEN Currency Transaction Report (CTR) FAQs",
+    "sourceUrl": "https://www.fincen.gov/resources/frequently-asked-questions-regarding-fincen-currency-transaction-report-ctr",
+    "version": "FAQs effective October 3, 2019",
+    "kind": "html",
+})
+
+_LABEL = re.compile(r"^\(([A-Za-z0-9]+)\)")
+_ROMAN = {"i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi", "xii"}
+
+
+def _label_level(label: str, depth: int) -> int:
+    """Nesting level of a paragraph label such as (a), (1) or (i)."""
+    if label.isdigit():
+        return 2
+    if label.lower() in _ROMAN and (depth >= 2 or label.lower() not in {"i", "v", "x"}):
+        return 3
+    return 1
+
+
+def _extract_ecfr_units(path: Path, section: str) -> list[tuple[str, str]]:
+    """One unit per regulation paragraph, located like ``§ 1010.313(b)`` or ``§ 1020.315(b)(1)``."""
+    from lxml import etree
+
+    root = etree.fromstring(path.read_bytes(), etree.XMLParser(resolve_entities=False, no_network=True))
+    units: list[tuple[str, str]] = []
+    stack: list[str] = []
+    for node in root.iter("P"):
+        text = re.sub(r"\s+", " ", "".join(node.itertext())).strip()
+        if not text:
+            continue
+        match = _LABEL.match(text)
+        if match:
+            level = _label_level(match.group(1), len(stack))
+            stack = stack[: level - 1] + [match.group(1)]
+        locator = f"§ {section}" + "".join(f"({label})" for label in stack)
+        units.append((locator, text))
+    return units
+
+
+def _extract_html_units(path: Path) -> list[tuple[str, str]]:
+    """Visible text of the FAQ page, one unit per block element."""
+    from lxml import html as lxml_html
+
+    tree = lxml_html.fromstring(path.read_bytes())
+    for bad in tree.xpath("//script|//style|//nav|//header|//footer"):
+        bad.getparent().remove(bad)
+    units = []
+    for node in tree.xpath("//p|//li|//h2|//h3|//h4"):
+        text = re.sub(r"\s+", " ", node.text_content()).strip()
+        if len(text) > 25:
+            units.append(("FAQ page", text))
+    return units
+
 
 def _tokenize(text: str) -> list[str]:
     return [token.lower() for token in TOKEN_RE.findall(text)]
@@ -98,16 +172,29 @@ def build_index(force: bool = False) -> dict[str, Any]:
             "sha256": _file_sha256(path),
             "retrievedDate": date.today().isoformat(),
         })
-        for page_number, page_text in _extract_pdf_pages(path):
-            for chunk_text in _chunk_page(page_text):
+        kind = source.get("kind", "pdf")
+        if kind == "pdf":
+            units = [(f"page {number}", number, text) for number, text in _extract_pdf_pages(path)]
+        elif kind == "ecfr_xml":
+            units = [(loc, None, text) for loc, text in _extract_ecfr_units(path, source["section"])]
+        else:
+            joined = "\n\n".join(text for _, text in _extract_html_units(path))
+            units = [("FAQ page", None, piece) for piece in _chunk_page(joined)]
+        for locator, page_number, unit_text in units:
+            pieces = _chunk_page(unit_text) if kind == "pdf" else [unit_text]
+            for chunk_text in pieces:
+                searchable = f"{locator} {chunk_text}" if kind == "ecfr_xml" else chunk_text
                 chunks.append({
-                    "id": f"{path.stem}-p{page_number}-{len(chunks)+1}",
+                    "id": f"{path.stem}-{len(chunks)+1}",
+                    "documentId": path.stem.upper(),
                     "title": source["title"],
                     "sourceUrl": source["sourceUrl"],
                     "version": source["version"],
+                    "documentHash": source_meta[-1]["sha256"],
                     "page": page_number,
+                    "locator": locator,
                     "text": chunk_text,
-                    "tokens": _tokenize(chunk_text),
+                    "tokens": _tokenize(searchable),
                 })
     document_frequency: Counter[str] = Counter()
     for chunk in chunks:
@@ -163,8 +250,11 @@ def retrieve(query: str, limit: int = 4) -> list[dict[str, Any]]:
             "title": chunk["title"],
             "sourceUrl": chunk["sourceUrl"],
             "version": chunk["version"],
-            "page": chunk["page"],
-            "citation": f"{chunk['title']} ({chunk['version']}), page {chunk['page']}",
+            "page": chunk.get("page"),
+            "locator": chunk.get("locator") or f"page {chunk.get('page')}",
+            "chunkId": chunk["id"],
+            "documentId": chunk.get("documentId", ""),
+            "citation": f"{chunk['title']} ({chunk['version']}), {chunk.get('locator') or 'page ' + str(chunk.get('page'))}",
             "excerpt": chunk["text"][:500],
         })
     return results

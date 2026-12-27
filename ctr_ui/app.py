@@ -36,6 +36,7 @@ from ctr_ui.mvp_views import (
     render_qa,
     render_performance,
     render_queue,
+    render_missed,
     render_reconciliation,
     render_reports,
     render_retention,
@@ -165,6 +166,10 @@ def _field(label: str, value: object, required: bool = False) -> None:
     )
 
 
+PAGE_SIZES = [100, 500, 1000, 10000, 50000]
+DEFAULT_PAGE_SIZE = 100
+
+
 def _negate_date(value: object) -> tuple:
     """Sort key that puts newer ISO dates first inside an ascending sort."""
     return tuple(-ord(ch) for ch in str(value or ""))
@@ -264,7 +269,7 @@ filter_left, filter_mid, filter_status, filter_right = st.columns([2, 2, 3, 2])
 with filter_left:
     selected_date = st.selectbox("Business date", ["All dates", *view["dates"]])
 with filter_mid:
-    alert_query = st.text_input("Search alert ID", placeholder="ALERT-...")
+    alert_query = st.text_input("Search CTRs (ID, party, date, amount, transaction)", placeholder="e.g. ALERT-, PARTY-001, 2025-01-15")
 with filter_status:
     status_choices = sorted({row["Filing status"] for row in view["alerts"]})
     # Seeded before the widget so the KPI tiles below can set it from a callback.
@@ -275,11 +280,31 @@ with filter_right:
     st.caption("Filter the queue, then open one CTR alert.")
 
 
+@st.cache_data(show_spinner=False, ttl=30)
+def _search_ids(ledger_path: str, query: str, alert_count: int) -> frozenset[str] | None:
+    """Alert ids matching the full-text index; None if the index is unavailable (caller falls back)."""
+    try:
+        from ctr_a2a.state_store import StateStore
+        from ctr_search import PostgresSearchIndex
+
+        index = PostgresSearchIndex(StateStore(ledger_path))
+        if index.count() < alert_count:  # alerts created before the index existed
+            index.reindex_all()
+        return frozenset(index.search(query))
+    except Exception:  # noqa: BLE001 - search must never break the queue
+        return None
+
+
+_indexed_ids = _search_ids(str(ledger), alert_query.strip(), len(view["alerts"])) if alert_query.strip() else None
+
+
 def _matches_alert(row: dict, date_value: str, query: str) -> bool:
     if date_value != "All dates" and row.get("Business date") != date_value:
         return False
-    if query and query.lower() not in str(row.get("Alert ID", "")).lower():
-        return False
+    if query:
+        if _indexed_ids is not None:
+            return row.get("Alert ID") in _indexed_ids
+        return query.lower() in str(row.get("Alert ID", "")).lower()
     return True
 
 
@@ -304,7 +329,7 @@ def _set_status_filter(statuses: list[str]) -> None:
 # Tile counts ignore the status filter (so they stay stable while you click) but respect date and search.
 _base_alerts = [row for row in view["alerts"] if _matches_alert(row, selected_date, alert_query.strip())]
 KPI_TILES = (
-    ("Alerts created", None, "#1d6a8a"),
+    ("CTRs / alerts", None, "#1d6a8a"),
     ("CTR created", "CTR created", "#1e40af"),
     ("Ready to e-file", "Ready to e-file", "#115e59"),
     ("Submitted", "Submitted to FinCEN", "#9a3412"),
@@ -348,6 +373,7 @@ NAV_GROUPS = (
     (
         "Compliance",
         (
+            ("Missed CTRs", "missed"),
             ("MVP coverage", "coverage"),
             ("Traceability", "traceability"),
             ("MIL", "mil"),
@@ -677,17 +703,47 @@ def _render_institution_tab(detail: dict) -> None:
 
 def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
     if not rows:
-        st.info("No alerts match the selected date, alert ID, or filing status.")
+        st.info("No CTRs match the selected date, ID, or filing status.")
         return
 
     queue_columns = [
         column
-        for column in ("Alert ID", "Business date", "Party", "Filing status", "Missing fields", "Cash in", "Cash out", "BSA ID")
+        for column in ("Alert ID", "Business date", "Party", "Filing status", "Validation errors", "Missing fields", "Cash in", "Cash out", "BSA ID")
         if column in rows[0]
     ]
     # Work that needs attention first: holds, then each later filing step, newest business date first within a step.
     attention = {status: rank for rank, status in enumerate(("Validation hold", "CTR created", "Ready to e-file", "Submitted to FinCEN", "FinCEN accepted"))}
     rows = sorted(rows, key=lambda r: (attention.get(r.get("Filing status"), 99), _negate_date(r.get("Business date")), str(r.get("Alert ID"))))
+    # Pager sits on top of the table: Previous / Next, page size, and the range being shown.
+    all_rows = rows
+    total = len(all_rows)
+    size_col, prev_col, page_col, next_col, range_col = st.columns([2, 1, 2, 1, 3])
+    with size_col:
+        page_size = st.selectbox("CTRs per page", PAGE_SIZES, index=PAGE_SIZES.index(DEFAULT_PAGE_SIZE), key="queue_page_size")
+    page_count = max(1, -(-total // page_size))
+    signature = (page_size, total, all_rows[0]["Alert ID"], all_rows[-1]["Alert ID"])
+    if st.session_state.get("queue_signature") != signature:
+        st.session_state["queue_signature"] = signature
+        st.session_state["queue_page"] = 1
+    page = min(max(1, st.session_state.get("queue_page", 1)), page_count)
+    with prev_col:
+        st.write("")
+        if st.button("◀ Previous", key="queue_prev", disabled=page <= 1, width="stretch"):
+            st.session_state["queue_page"] = page - 1
+            st.rerun()
+    with page_col:
+        page = st.number_input("Page", min_value=1, max_value=page_count, value=page, step=1, key="queue_page")
+    with next_col:
+        st.write("")
+        if st.button("Next ▶", key="queue_next", disabled=page >= page_count, width="stretch"):
+            st.session_state["queue_page"] = page + 1
+            st.rerun()
+    start = (page - 1) * page_size
+    rows = all_rows[start:start + page_size]
+    with range_col:
+        st.write("")
+        st.caption(f"Showing {start + 1:,}–{start + len(rows):,} of {total:,} CTRs · page {page} of {page_count}")
+
     queue_frame = pd.DataFrame(rows)[queue_columns]
     for money_column in ("Cash in", "Cash out"):
         if money_column in queue_frame:
@@ -696,7 +752,7 @@ def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
         queue_frame["Filing status"] = queue_frame["Filing status"].map(
             lambda status: f"{STATUS_ICON.get(status, '⚪')} {status}"
         )
-    st.caption("Select a row to open that alert.")
+    st.caption("Select a row to open that CTR (each CTR is one alert).")
     picked = st.dataframe(
         queue_frame,
         width="stretch",
@@ -729,7 +785,7 @@ def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
             st.session_state["selected_alert_id"] = alert_ids[current_index - 1]
             st.rerun()
     with nav_select:
-        selected_alert_id = st.selectbox("Open CTR alert", alert_ids, index=current_index, key="alert_select_box")
+        selected_alert_id = st.selectbox("Open CTR (alert)", alert_ids, index=current_index, key="alert_select_box")
         st.session_state["selected_alert_id"] = selected_alert_id
     with nav_next:
         if st.button("Next", disabled=current_index >= len(alert_ids) - 1):
@@ -1050,3 +1106,7 @@ if "reports" in tab_map:
 if "retention" in tab_map:
     with tab_map["retention"]:
         render_retention(ledger, role, username, latest_batch)
+
+if "missed" in tab_map:
+    with tab_map["missed"]:
+        render_missed(ledger)

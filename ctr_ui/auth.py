@@ -19,9 +19,9 @@ ROLE_LABELS = {
 }
 ROLE_PERMISSIONS = {
     "viewer": {"alerts", "coverage", "mil", "doep", "reports", "traceability"},
-    "analyst": {"alerts", "validation", "held", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "reconciliation", "performance", "traceability"},
-    "filer": {"alerts", "efile", "ack", "coverage", "doep", "amendments", "reports", "autofile", "reconciliation", "performance", "traceability"},
-    "admin": {"alerts", "validation", "efile", "ack", "held", "users", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "purge", "autofile", "reconciliation", "performance", "traceability"},
+    "analyst": {"alerts", "validation", "held", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "reconciliation", "performance", "traceability", "missed"},
+    "filer": {"alerts", "efile", "ack", "coverage", "doep", "amendments", "reports", "autofile", "reconciliation", "performance", "traceability", "missed"},
+    "admin": {"alerts", "validation", "efile", "ack", "held", "users", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "purge", "autofile", "reconciliation", "performance", "traceability", "missed"},
 }
 DEMO_USERS = (
     {

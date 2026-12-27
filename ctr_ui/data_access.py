@@ -210,6 +210,7 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
             "Business date": business_date,
             "Party": payload.get("applicablePartyId", ""),
             "Filing status": filing_status,
+            "Validation errors": len(missing_field_labels),
             "Missing fields": "; ".join(missing_field_labels) if missing_field_labels else "",
             "Completeness": row["completeness_status"],
             "Alert status": row["alert_status"],

@@ -461,3 +461,30 @@ def render_retention(ledger, role: str, username: str, batch_id: str | None) -> 
     if view["queue"]:
         st.subheader("Automated filing queue")
         st.dataframe(pd.DataFrame(view["queue"]), width="stretch", hide_index=True)
+
+
+def render_missed(ledger) -> None:
+    """Business days where a party's cash exceeded the threshold but no CTR alert exists."""
+    from ctr_a2a.state_store import StateStore
+    from ctr_missed import by_day, find_missed
+
+    rows = find_missed(StateStore(ledger))
+    if not rows:
+        st.success("No over-threshold totals are missing a CTR alert.")
+        return
+    days = by_day(rows)
+    st.error(f"{len(rows):,} over-threshold total(s) across {len(days)} business day(s) have no CTR alert.")
+    left, right = st.columns([2, 3])
+    with left:
+        st.markdown("**Missed per business day**")
+        st.dataframe(
+            pd.DataFrame(days), width="stretch", hide_index=True,
+            column_config={"Largest": st.column_config.NumberColumn("Largest", format="dollar")},
+        )
+    with right:
+        day = st.selectbox("Business day", ["All days", *[d["Business date"] for d in days]], key="missed_day")
+        shown = [r for r in rows if day == "All days" or r["Business date"] == day]
+        st.dataframe(
+            pd.DataFrame(shown), width="stretch", hide_index=True,
+            column_config={c: st.column_config.NumberColumn(c, format="dollar") for c in ("Cash in", "Cash out", "Over by")},
+        )
