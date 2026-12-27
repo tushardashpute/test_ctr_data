@@ -264,8 +264,10 @@ returns those citations for manual review. No LLM fills missing filing data.
 | End-to-end reconciliation (Step 24) | Done | `ctr_reconciliation.py`, UI Reconciliation |
 | Performance metrics and benchmark (Steps 20-22) | Done for configs A and C | `ctr_perf.py`, `benchmark.py`, UI Performance |
 | PII-safe structured logging (Step 19) | Done | `ctr_logging.py`, `logs/` |
-| Document registry and rule traceability (Steps 3, 5) | Registry done; 9 of 15 rule sources not on file | `ctr_registry.py`, UI Traceability |
-| Official document download, ChromaDB embeddings | Not done | see below |
+| Document registry and rule traceability (Steps 3, 5) | Done; all rule sources on file except filing instructions and bank policies | `ctr_registry.py`, UI Traceability |
+| Official document download | Done for CTR guides, XSDs, 31 CFR text and FAQ | `rag-documents/MANIFEST.md` |
+| ChromaDB + MiniLM embeddings | Not done (keyword index with section citations) | see below |
+| CTR paging, full-text search, missed-CTR view | Done | `ctr_search.py`, `ctr_missed.py`, UI |
 
 Run the new pieces from the project root with `.venv/bin/python`:
 
@@ -286,14 +288,21 @@ python ctr_registry.py                                   # reports/regulatory_tr
   schema is not in this repository. A rejected submission is therefore reported
   as a clearly labelled **synthetic** `status.json`, not FinCEN's format.
   Rejection is decided by validating the upload against the official XSD.
-- **Source documents.** The 31 CFR 1010.311, 1010.313 and 1020.315 texts, the
-  CTR FAQs and the filing instructions are not in `rag-documents/`. Nine rules
-  cite them, so the Traceability view shows those rules as implemented but
-  unverifiable. Nothing was generated or substituted.
-- **RAG.** Retrieval is a local keyword index, not the sentence-transformer and
-  ChromaDB design in the spec. It is advisory only.
+- **Source documents.** The official 31 CFR 1010.306, .311, .312, .313, .430 and
+  1020.315 texts (eCFR as of 2026-12-22) and the CTR FAQ are on file and hashed
+  in `rag-documents/MANIFEST.md`. The CTR filing instructions, the aggregation
+  reference and the bank policy documents are still **not provided**, and
+  nothing was generated or substituted. The spec's FAQ URL returns 404; the
+  current FinCEN FAQ page was used instead.
+- **RAG.** Retrieval is a local keyword index (`ctr_rag.py`) with section-level
+  citations such as `§ 1010.313(b)`, not the sentence-transformer and ChromaDB
+  design in the spec. It is advisory only.
+- **Missed CTRs** only covers totals the system already aggregated; a
+  transaction that never reached aggregation is not detected by that view.
 - **ATM and night deposits (CTR011, CTR012).** They aggregate like any cash
   and set the XML indicators, but there is no handling for an unknown conductor.
+  § 1010.313(b) (night deposits count on the next business day) is the cited source.
+- **Open "fix this" link** from a validation row to its field is not built.
 - **Benchmark.** Configurations B and D are not implemented. Defaults are 1
   warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
   `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
@@ -351,6 +360,20 @@ these commands from the project directory:
 ```powershell
 py -3.13 -m pip install -r requirements.txt
 ```
+
+On macOS/Linux use a virtual environment and a local PostgreSQL (the ledger
+connection settings are in `ctr_postgres.py`):
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python -m pytest -q
+.venv/bin/streamlit run ctr_ui/app.py        # http://localhost:8501
+```
+
+The UI needs a processed batch first, e.g.
+`python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate`.
+Demo logins are synthetic local accounts listed under "Demo accounts" on the
+login page. Screenshots are in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
 1. `py -3.13 generate_fixture.py` regenerates the synthetic CSV files in `data/`.
 2. `py -3.13 ctr_agent.py` screens the data with `rules/ctr_rules.json` and prints a JSON result.
