@@ -25,7 +25,9 @@ official XML schema.
   can overlap. Part II transaction totals count each physical transaction once.
 - **Incomplete:** Required facts are absent, malformed, unresolved, or cannot be
   assigned an effective ruleset. An incomplete transaction is excluded from
-  aggregation, recorded in `validationIssues`, and blocks POC XML generation.
+  aggregation, recorded in `validationIssues`, and holds the aggregation it
+  might affect. If the applicable party cannot be resolved, the affected
+  business-date scope is held conservatively.
 - **Rule set:** A versioned configuration with an effective date range. The
   transaction's business date determines which single rule-set version applies.
 - **POC e-file draft:** Internal XML shaped for this demonstration and checked
@@ -36,9 +38,12 @@ official XML schema.
 The agent does **not** use an LLM or RAG. Required transaction and relevant
 party fields are checked deterministically. Rows with missing or invalid required
 information are marked `INCOMPLETE`, appear in `validationIssues`, and are
-excluded from aggregation. The XML draft generator fails closed for the whole
-input batch if any transaction is incomplete; it writes no XML in that case.
-This batch-wide blocking policy is intentionally conservative for the POC.
+excluded from aggregation. The A2A workflow holds the attributable aggregation
+and continues unrelated, validated scopes; if the bad row cannot be assigned a
+safe scope, it holds all potentially affected aggregations for that business
+date. A held aggregation must not become a candidate from partial totals.
+The standalone CSV-to-XML helper remains batch fail-closed if input validation
+finds any issue. The A2A path builds only from persisted, unheld candidate work.
 
 For filing validation, use deterministic controls: required-field and
 conditional-field rules, the official FinCEN XSD for the supported release,
@@ -55,8 +60,9 @@ authoritative source data and audited.
 2. **Select rules:** Parse each transaction's business date and select exactly
    one effective rule-set version. No matching rules means `INCOMPLETE`.
 3. **Validate input:** Check required fields, formats, supported currency,
-   referenced accounts/branches/parties, relevant party completeness, direction,
-   and exemption status. Invalid rows are not aggregated.
+  referenced accounts/branches/parties, relevant party completeness, direction,
+  and exemption status. Invalid rows are not aggregated; the possible affected
+  aggregation is held rather than calculated from a partial set.
 4. **Classify:** Exclude unposted, validly exempt, and non-currency rows; classify
    eligible posted currency rows as cash-in or cash-out.
 5. **Resolve applicable party:** Use the explicit on-behalf-of party when
@@ -76,6 +82,110 @@ authoritative source data and audited.
 10. **Stop before filing:** There is no official FinCEN XSD validation,
     authorized approval, BSA E-Filing transport, acknowledgment handling, or
     BSA ID storage in this prototype.
+
+## Five-agent A2A POC
+
+The local workflow runs five independent Python processes and uses the
+open-source A2A Python SDK (A2A 1.0 JSON-RPC) for batch-reference messages. The
+shared SQLite ledger is the durable work/result store; A2A messages carry a
+batch ID and idempotency key rather than the 100 transaction payloads.
+
+| Agent | Responsibility | Current POC behavior |
+|---|---|---|
+| 1. Detection & Aggregation | Validate, classify, aggregate and create candidate work | Deterministic rules, per-transaction statuses, held aggregation scopes, candidate persistence |
+| 2. Alert Creation | Create candidate alerts idempotently | Unique candidate-to-alert constraint, retries failed candidates, blocks downstream work while alerts are pending |
+| 3. E-File Creation | Create and validate CTR XML draft | Synthetic POC XML plus local XSD/reconciliation only; not official FinCEN XML |
+| 4. Submission & Acknowledgment | Transport a validated file and record response | Copies to a local mock directory and creates synthetic BSA IDs/acknowledgment; no SFTP protocol or government endpoint |
+| 5. Exception Analysis | Review complex or held items | Routes to manual review; no RAG corpus or LLM inference is configured yet |
+
+```mermaid
+flowchart TD
+    S[SQLite ledger and synthetic CSVs] --> A1[Agent 1: Detection and Aggregation]
+    A1 -->|known attributable scope| H[Hold affected aggregation]
+    H --> A5[Agent 5: Exception routing]
+    A1 -->|unaffected candidates| A2[Agent 2: Alert Creation]
+    A2 -->|synthetic authorization only| A3[Agent 3: E-File Draft and POC Validation]
+    A3 -->|valid POC XML only| A4[Agent 4: Local Mock Submission and Ack]
+    A1 -. A2A batch reference .-> A2
+    A2 -. A2A batch reference .-> A3
+    A3 -. A2A batch reference .-> A4
+```
+
+Run the end-to-end local A2A workflow from this project directory:
+
+```powershell
+python -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001
+```
+
+By default, the run stops awaiting authorization. To exercise the entire
+synthetic path, including a **test-only simulated approval** and local mock
+acknowledgment, run:
+
+```powershell
+python -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001 --simulate-approval
+```
+
+This never uses the configured `OPENAI_API_KEY`, does not invoke an LLM, does
+not connect to FinCEN, and does not use SFTP. The mock handoff is a local file
+copy. Run the monitoring UI in another terminal:
+
+```powershell
+python -m streamlit run ctr_a2a/dashboard.py
+```
+
+The default runtime SQLite ledger and mock artifacts are under
+`data/runtime/`. Override them with `--db` and `--output`. The five services
+listen only on loopback ports 8081-8085; provide `--base-port` to choose another
+unused consecutive port range. Set `CTR_HEARTBEAT_SECONDS` to change heartbeat
+frequency (default 5 seconds) and `CTR_HEARTBEAT_TIMEOUT_SECONDS` to change the
+offline threshold (default 20 seconds).
+
+### Failure isolation and recovery
+
+- An invalid transaction is recorded as `INCOMPLETE`; other transactions
+  continue. If its business date and likely applicable party can be resolved,
+  that aggregation is held. If scope cannot be resolved, all aggregations on
+  that potentially affected business date are held to avoid undercounting.
+- Unaffected aggregation candidates can continue to alert creation. An
+  aggregation marked held never becomes a candidate from partial totals.
+- One failed alert is recorded and retried independently. E-file generation is
+  blocked while any alert candidate remains failed or pending.
+- The ledger stores batch status, transaction outcomes, aggregation outcomes,
+  candidates, alerts, checkpoints, A2A task results/retry counts, heartbeats,
+  processing errors, e-file status and synthetic submission/ack status.
+- Stable IDs and SQLite unique constraints prevent duplicate candidates,
+  alerts, and synthetic acknowledgment records. Repeating a completed A2A call
+  with the same idempotency key returns its saved result.
+- The orchestrator uses exponential backoff and reuses the same idempotency key
+  after uncertain A2A responses. For intentionally corrected source data, use a
+  new explicit attempt version, for example
+  `--attempt-version v2`; this is a reprocess, not a blind network retry.
+- If a database write fails, detection does not mark the batch complete. On
+  agent process startup, orphaned persisted `RUNNING` tasks become retryable;
+  caller replays the durable task with its idempotency key.
+- An e-file validation failure blocks the mock submission stage. Incomplete
+  aggregation scopes are not silently omitted as successful work; they remain
+  held and visible for manual review.
+
+These are local POC mechanisms, not a production scheduler or high-availability
+system. SDK task state is in-memory; the business task ledger and results are
+persisted separately in SQLite. Recovery after a crash requires an orchestrator
+or operator to replay pending work. There is no automatic process supervisor.
+
+### Failure tests covered
+
+The suite exercises one and five invalid transactions, held/unaffected
+aggregation behavior, retry after correcting source data, alert-level failure
+and retry, duplicate alert prevention, orphaned A2A task recovery, stale
+heartbeat/offline reporting, a simulated database write outage, and a real
+five-process A2A end-to-end run repeated with the same idempotency keys. The
+complete local test command is `python -m pytest`.
+
+The user-proposed AI exception-analysis phase is intentionally separate and
+not yet implemented: no official FinCEN PDFs are present in
+`rag-documents/`, no RAG index exists, and no Hugging Face model is loaded. Add
+current, approved, provenance-tracked source documents first; then implement
+retrieval with citations and keep model output advisory/manual-review only.
 
 ## Validations currently implemented
 
@@ -203,7 +313,10 @@ prototype-only XSD, with `officialFinCENSchemaValidated: false` and
   unresolved account/branch/party references are reported as validation issues
   and excluded from decisions. A valid exemption is excluded from aggregation.
 - Required transaction and relevant party data must be complete before XML
-  draft generation; any incomplete row blocks draft generation for the batch.
+  draft generation. In the multi-agent workflow, incomplete rows hold their
+  known aggregation while unrelated cases can continue. Unresolved scope holds
+  the potentially affected date; incomplete work is never silently counted as
+  successful.
 - Rule parameters are loaded from `rules/ctr_rules.json`. Each rule set has a
   unique version and non-overlapping effective-date range. Selection uses the
   transaction business date, and each decision/output carries the applied

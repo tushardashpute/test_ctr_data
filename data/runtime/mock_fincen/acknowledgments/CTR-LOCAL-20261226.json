@@ -1,0 +1,101 @@
+{
+  "batchId": "CTR-LOCAL-20261226",
+  "mock": true,
+  "reports": [
+    {
+      "caseId": "CTR-20261221-0009",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-3960168aa34703c0"
+    },
+    {
+      "caseId": "CTR-20261221-0001",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-2bc9d8aa89d63ec0"
+    },
+    {
+      "caseId": "CTR-20261221-0010",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-df632031f1c1e5e3"
+    },
+    {
+      "caseId": "CTR-20261221-0003",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-949d72837e5ecdc5"
+    },
+    {
+      "caseId": "CTR-20261221-0018",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-01ca03851feedc53"
+    },
+    {
+      "caseId": "CTR-20261221-0005",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-81bf2dc73dd7be52"
+    },
+    {
+      "caseId": "CTR-20261221-0011",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-4a95895c3774d285"
+    },
+    {
+      "caseId": "CTR-20261221-0016",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-b7893dfdb9170240"
+    },
+    {
+      "caseId": "CTR-20261221-0006",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-046f9ce5beac8d6e"
+    },
+    {
+      "caseId": "CTR-20261221-0012",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-0ffb82b9254a7c5a"
+    },
+    {
+      "caseId": "CTR-20261221-0019",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-1aed0d81aaf60281"
+    },
+    {
+      "caseId": "CTR-20261221-0014",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-e0270cf0efb7a418"
+    },
+    {
+      "caseId": "CTR-20261221-0015",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-c13ee8a0dee21f5b"
+    },
+    {
+      "caseId": "CTR-20261221-0002",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-46eb034b5656f1d7"
+    },
+    {
+      "caseId": "CTR-20261221-0007",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-834074f63cf4d74f"
+    },
+    {
+      "caseId": "CTR-20261221-0004",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-20398443c07eb74a"
+    },
+    {
+      "caseId": "CTR-20261221-0008",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-b282f7a8879387a3"
+    },
+    {
+      "caseId": "CTR-20261221-0013",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-af065cee6aa3e86b"
+    },
+    {
+      "caseId": "CTR-20261221-0017",
+      "status": "ACCEPTED_SYNTHETIC",
+      "bsaId": "SYNTH-BSA-6b3e6fe15aa7c0a8"
+    }
+  ]
+}

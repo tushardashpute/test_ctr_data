@@ -1,0 +1,600 @@
+{
+  "batchId": "CTR-LOCAL-20261226",
+  "architecture": "5 independent A2A 1.0 JSON-RPC agents",
+  "attemptVersion": "v1",
+  "agents": {
+    "detectionAggregation": {
+      "agent": "DETECTION_AGGREGATION",
+      "batchId": "CTR-LOCAL-20261226",
+      "candidateCount": 19,
+      "candidateIds": [
+        "CAND-fe9e978c1cfd216a",
+        "CAND-9524a4ca6efd105c",
+        "CAND-82e577af0fddab0b",
+        "CAND-b905104d6ebd3e00",
+        "CAND-85c45cd983556b61",
+        "CAND-5cc944e6e971a8f6",
+        "CAND-4dedcbf7c7e5d680",
+        "CAND-626944733bd1f248",
+        "CAND-a22a90f8033f8ba8",
+        "CAND-c4f477c5daaf03a5",
+        "CAND-fdf4f50fd1d7580d",
+        "CAND-7fb256c10c9c5b1e",
+        "CAND-82b254de2ad4ba49",
+        "CAND-5726e4c22e28605b",
+        "CAND-e3677bbfa463c1ba",
+        "CAND-bdace729c45a37a9",
+        "CAND-0fe7d324d8fffd69",
+        "CAND-848818785c705b10",
+        "CAND-a7b822f383a5953a"
+      ],
+      "evaluatedTransactions": 100,
+      "failedTransactions": 0,
+      "heldAggregations": 0,
+      "processingDurationMs": 380.411,
+      "ruleSetVersions": [
+        "CTR-POC-1.0.0"
+      ],
+      "status": "DETECTION_COMPLETED",
+      "totalTransactions": 100
+    },
+    "exceptionAnalysis": {
+      "agent": "EXCEPTION_ANALYSIS",
+      "batchId": "CTR-LOCAL-20261226",
+      "items": [],
+      "llmUsed": false,
+      "note": "POC exception handler only routes and reports; no RAG corpus or model is configured.",
+      "processingDurationMs": 27.407,
+      "ragUsed": false,
+      "status": "NO_EXCEPTIONS"
+    },
+    "alertCreation": {
+      "agent": "ALERT_CREATION",
+      "alreadyCreated": 0,
+      "batchId": "CTR-LOCAL-20261226",
+      "candidateCount": 19,
+      "createdAlerts": 19,
+      "failedAlerts": 0,
+      "processingDurationMs": 150.581,
+      "status": "COMPLETED"
+    },
+    "efileCreation": {
+      "agent": "EFILE_CREATION",
+      "batchId": "CTR-LOCAL-20261226",
+      "efilePath": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\runtime\\outbound\\CTR-LOCAL-20261226.xml",
+      "processingDurationMs": 46.448,
+      "reportCount": 19,
+      "status": "XML_VALIDATED",
+      "validation": {
+        "businessRulesValid": true,
+        "errors": [],
+        "officialFinCENSchemaValidated": false,
+        "pocSchemaValid": true,
+        "submissionReady": false,
+        "validationStatus": "VALID_POC",
+        "warnings": [
+          "Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.",
+          "Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow."
+        ]
+      }
+    },
+    "submissionAcknowledgment": {
+      "accepted": 19,
+      "ackPath": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\runtime\\mock_fincen\\acknowledgments\\CTR-LOCAL-20261226.json",
+      "agent": "SUBMISSION_ACK",
+      "batchId": "CTR-LOCAL-20261226",
+      "fileSha256": "aa2c9a2d8ca3e929e2fba70d95a7f212cafd80ff73a0c153cd93b5bbb1ff291c",
+      "processingDurationMs": 59.951,
+      "status": "ACKNOWLEDGED_SYNTHETIC",
+      "submittedPath": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\runtime\\mock_fincen\\submissions\\CTR-LOCAL-20261226.xml"
+    }
+  },
+  "monitoring": {
+    "batch": {
+      "batch_id": "CTR-LOCAL-20261226",
+      "status": "ACKNOWLEDGED_SYNTHETIC",
+      "input_count": 100,
+      "successful_count": 100,
+      "failed_count": 0,
+      "pending_count": 0,
+      "created_at": "2026-12-26T17:44:19.759+00:00",
+      "updated_at": "2026-12-26T17:44:21.484+00:00",
+      "error_reason": null
+    },
+    "transactionCounts": {
+      "CLASSIFIED": 92,
+      "NON_CURRENCY": 8
+    },
+    "aggregationCounts": {
+      "CANDIDATE": 19,
+      "NOT_REPORTABLE": 10
+    },
+    "candidateCount": 19,
+    "alertCount": 19,
+    "agents": [
+      {
+        "agent_name": "alerts",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-26T17:44:20.830+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.657
+      },
+      {
+        "agent_name": "detection",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-26T17:44:20.112+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 1.375
+      },
+      {
+        "agent_name": "efile",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-26T17:44:21.140+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.347
+      },
+      {
+        "agent_name": "exceptions",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-26T17:44:20.405+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 1.082
+      },
+      {
+        "agent_name": "submission",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-26T17:44:21.479+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.008
+      }
+    ],
+    "errors": [],
+    "checkpoints": [
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P01A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.959+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P02A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.964+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P03A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.968+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P04A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.973+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P05A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.978+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P06A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.983+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P07A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.989+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P08A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.992+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P09A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.997+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P10A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.003+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P11A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.009+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.014+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P13C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.019+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P14C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.026+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P15B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.031+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P15C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.037+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P16A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.040+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P16C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.045+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P17A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.050+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P18B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.056+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P19B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.060+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P22A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.066+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P23A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.072+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P24A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.078+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P25B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.087+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P25C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.090+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-22|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.094+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-23|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.097+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-24|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.102+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "BATCH",
+        "status": "COMPLETED",
+        "updated_at": "2026-12-26T17:44:20.825+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-0fe7d324d8fffd69",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.706+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-4dedcbf7c7e5d680",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.713+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-5726e4c22e28605b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.721+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-5cc944e6e971a8f6",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.727+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-626944733bd1f248",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.735+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-7fb256c10c9c5b1e",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.741+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-82b254de2ad4ba49",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.746+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-82e577af0fddab0b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.752+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-848818785c705b10",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.758+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-85c45cd983556b61",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.763+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-9524a4ca6efd105c",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.770+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a22a90f8033f8ba8",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.776+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a7b822f383a5953a",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.783+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-b905104d6ebd3e00",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.789+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-bdace729c45a37a9",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.795+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-c4f477c5daaf03a5",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.803+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-e3677bbfa463c1ba",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.810+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-fdf4f50fd1d7580d",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.817+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-fe9e978c1cfd216a",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.823+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "DETECTION",
+        "checkpoint_key": "COMPLETE",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:20.108+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "DETECTION",
+        "checkpoint_key": "START",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-26T17:44:19.761+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "EFILE",
+        "checkpoint_key": "BATCH",
+        "status": "XML_VALIDATED",
+        "updated_at": "2026-12-26T17:44:21.136+00:00"
+      },
+      {
+        "batch_id": "CTR-LOCAL-20261226",
+        "stage": "SUBMISSION",
+        "checkpoint_key": "aa2c9a2d8ca3e929e2fba70d95a7f212cafd80ff73a0c153cd93b5bbb1ff291c",
+        "status": "ACKNOWLEDGED_SYNTHETIC",
+        "updated_at": "2026-12-26T17:44:21.469+00:00"
+      }
+    ],
+    "a2aTasks": [
+      {
+        "task_id": "88ef28bf-448d-4a61-b494-7586448e3a7a",
+        "agent_name": "detection",
+        "batch_id": "CTR-LOCAL-20261226",
+        "idempotency_key": "CTR-LOCAL-20261226:detection:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"DETECTION_AGGREGATION\", \"batchId\": \"CTR-LOCAL-20261226\", \"candidateCount\": 19, \"candidateIds\": [\"CAND-fe9e978c1cfd216a\", \"CAND-9524a4ca6efd105c\", \"CAND-82e577af0fddab0b\", \"CAND-b905104d6ebd3e00\", \"CAND-85c45cd983556b61\", \"CAND-5cc944e6e971a8f6\", \"CAND-4dedcbf7c7e5d680\", \"CAND-626944733bd1f248\", \"CAND-a22a90f8033f8ba8\", \"CAND-c4f477c5daaf03a5\", \"CAND-fdf4f50fd1d7580d\", \"CAND-7fb256c10c9c5b1e\", \"CAND-82b254de2ad4ba49\", \"CAND-5726e4c22e28605b\", \"CAND-e3677bbfa463c1ba\", \"CAND-bdace729c45a37a9\", \"CAND-0fe7d324d8fffd69\", \"CAND-848818785c705b10\", \"CAND-a7b822f383a5953a\"], \"evaluatedTransactions\": 100, \"failedTransactions\": 0, \"heldAggregations\": 0, \"processingDurationMs\": 380.411, \"ruleSetVersions\": [\"CTR-POC-1.0.0\"], \"status\": \"DETECTION_COMPLETED\", \"totalTransactions\": 100}",
+        "created_at": "2026-12-26T17:44:19.730+00:00",
+        "updated_at": "2026-12-26T17:44:20.110+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "e2b6f6cb-6872-4965-97f8-18ef37451b92",
+        "agent_name": "exceptions",
+        "batch_id": "CTR-LOCAL-20261226",
+        "idempotency_key": "CTR-LOCAL-20261226:exceptions:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"EXCEPTION_ANALYSIS\", \"batchId\": \"CTR-LOCAL-20261226\", \"items\": [], \"llmUsed\": false, \"note\": \"POC exception handler only routes and reports; no RAG corpus or model is configured.\", \"processingDurationMs\": 27.407, \"ragUsed\": false, \"status\": \"NO_EXCEPTIONS\"}",
+        "created_at": "2026-12-26T17:44:20.376+00:00",
+        "updated_at": "2026-12-26T17:44:20.403+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "ab817736-44b7-4ae8-aa00-bee7e0296e31",
+        "agent_name": "alerts",
+        "batch_id": "CTR-LOCAL-20261226",
+        "idempotency_key": "CTR-LOCAL-20261226:alerts:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"ALERT_CREATION\", \"alreadyCreated\": 0, \"batchId\": \"CTR-LOCAL-20261226\", \"candidateCount\": 19, \"createdAlerts\": 19, \"failedAlerts\": 0, \"processingDurationMs\": 150.581, \"status\": \"COMPLETED\"}",
+        "created_at": "2026-12-26T17:44:20.677+00:00",
+        "updated_at": "2026-12-26T17:44:20.827+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "434c9905-f56f-4c33-b637-dd2656dfd884",
+        "agent_name": "efile",
+        "batch_id": "CTR-LOCAL-20261226",
+        "idempotency_key": "CTR-LOCAL-20261226:efile:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"EFILE_CREATION\", \"batchId\": \"CTR-LOCAL-20261226\", \"efilePath\": \"C:\\\\Users\\\\tushar dashpute\\\\Documents\\\\test_class\\\\CTR_Agent\\\\data\\\\runtime\\\\outbound\\\\CTR-LOCAL-20261226.xml\", \"processingDurationMs\": 46.448, \"reportCount\": 19, \"status\": \"XML_VALIDATED\", \"validation\": {\"businessRulesValid\": true, \"errors\": [], \"officialFinCENSchemaValidated\": false, \"pocSchemaValid\": true, \"submissionReady\": false, \"validationStatus\": \"VALID_POC\", \"warnings\": [\"Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.\", \"Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow.\"]}}",
+        "created_at": "2026-12-26T17:44:21.092+00:00",
+        "updated_at": "2026-12-26T17:44:21.138+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "b1ddc0b2-310e-48de-bed0-4e7a5e3baf9a",
+        "agent_name": "submission",
+        "batch_id": "CTR-LOCAL-20261226",
+        "idempotency_key": "CTR-LOCAL-20261226:submission:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"accepted\": 19, \"ackPath\": \"C:\\\\Users\\\\tushar dashpute\\\\Documents\\\\test_class\\\\CTR_Agent\\\\data\\\\runtime\\\\mock_fincen\\\\acknowledgments\\\\CTR-LOCAL-20261226.json\", \"agent\": \"SUBMISSION_ACK\", \"batchId\": \"CTR-LOCAL-20261226\", \"fileSha256\": \"aa2c9a2d8ca3e929e2fba70d95a7f212cafd80ff73a0c153cd93b5bbb1ff291c\", \"processingDurationMs\": 59.951, \"status\": \"ACKNOWLEDGED_SYNTHETIC\", \"submittedPath\": \"C:\\\\Users\\\\tushar dashpute\\\\Documents\\\\test_class\\\\CTR_Agent\\\\data\\\\runtime\\\\mock_fincen\\\\submissions\\\\CTR-LOCAL-20261226.xml\"}",
+        "created_at": "2026-12-26T17:44:21.418+00:00",
+        "updated_at": "2026-12-26T17:44:21.477+00:00",
+        "retry_count": 0
+      }
+    ],
+    "efile": {
+      "batch_id": "CTR-LOCAL-20261226",
+      "status": "XML_VALIDATED",
+      "xml_path": "C:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\runtime\\outbound\\CTR-LOCAL-20261226.xml",
+      "validation_json": "{\"validationStatus\": \"VALID_POC\", \"pocSchemaValid\": true, \"businessRulesValid\": true, \"officialFinCENSchemaValidated\": false, \"submissionReady\": false, \"errors\": [], \"warnings\": [\"Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.\", \"Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow.\"]}",
+      "updated_at": "2026-12-26T17:44:21.134+00:00"
+    },
+    "submissionCounts": {
+      "ACKNOWLEDGED": 19
+    }
+  },
+  "simulationFlags": {
+    "approval": true,
+    "sftp": false,
+    "fincenSubmission": false,
+    "llm": false,
+    "rag": false
+  }
+}
