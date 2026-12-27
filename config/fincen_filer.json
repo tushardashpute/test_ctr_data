@@ -1,0 +1,33 @@
+{
+  "testOnly": true,
+  "environment": "USER_TEST",
+  "transmitterControlCode": "TBSATEST",
+  "transmitter": {
+    "legalName": "Synthetic CTR Transmitter",
+    "tin": "000000001",
+    "street": "100 Synthetic Test Street",
+    "city": "Atlanta",
+    "state": "GA",
+    "zip": "30301",
+    "country": "US",
+    "phone": "4045550100"
+  },
+  "transmitterContactName": "Synthetic Transmitter Contact",
+  "reportingInstitution": {
+    "legalName": "Synthetic Test Bank",
+    "ein": "000000002",
+    "rssd": "1000001",
+    "primaryRegulatorTypeCode": "2",
+    "organizationTypeId": "2",
+    "street": "100 Synthetic Test Street",
+    "city": "Atlanta",
+    "state": "GA",
+    "zip": "30301",
+    "country": "US"
+  },
+  "contactForAssistance": {
+    "legalName": "Synthetic CTR Contact Office",
+    "phone": "4045550199",
+    "phoneExtension": "100"
+  }
+}

@@ -29,10 +29,6 @@ st.title("CTR Agent Workflow Monitor")
 st.caption("Local synthetic POC · No FinCEN connection · No real customer records")
 
 db_path = Path(os.environ.get("CTR_POC_DB", str(DEFAULT_DB)))
-if not db_path.exists():
-    st.info("No runtime ledger exists yet. Run the local A2A workflow to populate this dashboard.")
-    st.stop()
-
 store = StateStore(db_path)
 batches = load_batches(store)
 if not batches:

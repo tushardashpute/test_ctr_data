@@ -1,7 +1,6 @@
 import asyncio
 import csv
 import json
-import sqlite3
 import sys
 from argparse import Namespace
 from pathlib import Path
@@ -50,10 +49,10 @@ def test_one_transaction_failure_holds_affected_aggregation_and_continues(tmp_pa
     assert detection["evaluatedTransactions"] == 99
     assert detection["failedTransactions"] == 1
     assert detection["heldAggregations"] == 1
-    assert detection["candidateCount"] == 18
+    assert detection["candidateCount"] == 21
     assert snapshot["transactionCounts"]["INCOMPLETE"] == 1
     assert snapshot["aggregationCounts"]["HELD_INCOMPLETE_INPUT"] == 1
-    assert alerts["createdAlerts"] == 18
+    assert alerts["createdAlerts"] == 21
     assert exceptions["status"] == "MANUAL_REVIEW_REQUIRED"
     assert exceptions["items"][0]["partyId"] == "P01A"
 
@@ -77,9 +76,9 @@ def test_five_transaction_failures_hold_scopes_but_unrelated_cases_continue(tmp_
     assert detection["evaluatedTransactions"] == 95
     assert detection["failedTransactions"] == 5
     assert detection["heldAggregations"] == 5
-    assert detection["candidateCount"] == 15
+    assert detection["candidateCount"] == 18
     assert snapshot["transactionCounts"]["INCOMPLETE"] == 5
-    assert alerts["createdAlerts"] == 15
+    assert alerts["createdAlerts"] == 18
 
 
 def test_alert_creation_is_idempotent_after_repeat_or_restart(tmp_path):
@@ -92,10 +91,10 @@ def test_alert_creation_is_idempotent_after_repeat_or_restart(tmp_path):
     second = handlers.create_alerts({"batchId": "IDEMPOTENT"})
     snapshot = store.snapshot("IDEMPOTENT")
 
-    assert first["createdAlerts"] == 19
+    assert first["createdAlerts"] == 22
     assert second["createdAlerts"] == 0
-    assert second["alreadyCreated"] == 19
-    assert snapshot["alertCount"] == 19
+    assert second["alreadyCreated"] == 22
+    assert snapshot["alertCount"] == 22
 
 
 def test_one_alert_failure_does_not_stop_peers_and_can_retry(tmp_path):
@@ -119,13 +118,13 @@ def test_one_alert_failure_does_not_stop_peers_and_can_retry(tmp_path):
     generated = handlers.create_efile({"batchId": "ALERT-FAIL"})
     snapshot = store.snapshot("ALERT-FAIL")
 
-    assert first["createdAlerts"] == 18
+    assert first["createdAlerts"] == 21
     assert first["failedAlerts"] == 1
     assert blocked["status"] == "BLOCKED_PENDING_ALERTS"
     assert retry["createdAlerts"] == 1
     assert generated["status"] == "XML_VALIDATED"
     assert len(snapshot["errors"]) == 1
-    assert snapshot["alertCount"] == 19
+    assert snapshot["alertCount"] == 22
 
 
 def test_orphaned_a2a_task_can_resume_using_same_idempotency_key(tmp_path):
@@ -213,8 +212,8 @@ def test_corrected_failed_transaction_releases_held_aggregation(tmp_path):
 
     assert second["failedTransactions"] == 0
     assert second["heldAggregations"] == 0
-    assert second["candidateCount"] == 19
-    assert alerts["createdAlerts"] == 19
+    assert second["candidateCount"] == 22
+    assert alerts["createdAlerts"] == 22
     assert snapshot["transactionCounts"]["CLASSIFIED"] == 92
     assert "INCOMPLETE" not in snapshot["transactionCounts"]
 
@@ -252,13 +251,13 @@ def test_reprocessed_source_supersedes_stale_candidate_and_authorization(tmp_pat
         ).fetchone()
     efile = handlers.create_efile({"batchId": "STALE-CANDIDATE"})
 
-    assert first["candidateCount"] == 19
-    assert alerts["createdAlerts"] == 19
-    assert second["candidateCount"] == 18
+    assert first["candidateCount"] == 22
+    assert alerts["createdAlerts"] == 22
+    assert second["candidateCount"] == 21
     assert second["supersededCandidates"] == 1
     assert stale_status["candidate_status"] == "SUPERSEDED"
     assert stale_status["alert_status"] == "SUPERSEDED"
-    assert snapshot["alertCount"] == 19
+    assert snapshot["alertCount"] == 22
     assert efile["status"] == "BLOCKED_PENDING_ALERTS"
 
 
@@ -282,12 +281,12 @@ def test_database_write_failure_does_not_mark_batch_complete(tmp_path, monkeypat
     original_set_checkpoint = store.set_checkpoint
 
     def fail_checkpoint(*args, **kwargs):
-        raise sqlite3.OperationalError("synthetic database unavailable")
+        raise RuntimeError("synthetic database unavailable")
 
     monkeypatch.setattr(store, "set_checkpoint", fail_checkpoint)
     try:
         handlers.detect_batch({"batchId": "DB-OUTAGE"})
-    except sqlite3.OperationalError:
+    except RuntimeError:
         pass
     else:
         raise AssertionError("Database outage should pause detection")

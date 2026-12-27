@@ -1,0 +1,8 @@
+data/runtime/pgdata/
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+reports/bench/
+logs/
+schemas/fincen/_local/

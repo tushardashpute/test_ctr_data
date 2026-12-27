@@ -1,0 +1,47 @@
+# CTR Filing Operations UI
+
+This is a separate Streamlit UI for the CTR workflow ledger. It shows one CTR alert work item across all business dates, with date filter and alert ID search. Open an alert to see the filing packet used for e-file generation: header identifiers, validations and acknowledgements, persons involved, financial institution and branch, transactions, and amount and type of transactions. Then change the filing step from the UI. The UI tracks filing work on the alert ID.
+
+Filing steps are Validation hold, CTR created, Ready to e-file, Submitted to FinCEN, and FinCEN accepted. Moving to Ready to e-file stops if that alert still has party, account, relationship, branch, transaction, or FinCEN Item 2a/2b/2c/2d validations. Analyst and admin can use **Edit alert** to correct those fields, save, and recheck the alert.
+
+The Validation errors tab checks the loaded party, account, relationship, branch, and transaction files. It also checks FinCEN CTR Item 2 persons involved in the transaction: 2a own behalf, 2b for another, 2c on whose behalf, and 2d common carrier. Each issue is listed in plain language, for example `Party P033 is missing TIN` or `FinCEN Item 2a party P033 is missing TIN`.
+
+The FinCEN accepted state is a local simulated acknowledgement. The UI does not connect to BSA E-Filing.
+
+MVP coverage tabs show multi-TIN and conductor aggregation, exemptions, MIL, DOEP validation and filing, assignment, GetNext, QA sampling, amendments, audit, retention, purge, internal reporting, and a local automated filing queue.
+
+The page requires login. Demo accounts are stored in PostgreSQL with hashed passwords:
+
+| Username | Password | Role | Access |
+|---|---|---|---|
+| `viewer` | `Viewer123!` | Viewer | View the CTR alert and filing status |
+| `analyst` | `Analyst123!` | Analyst | Review validations, edit an alert to correct them, and move an alert to Ready to e-file |
+| `filer` | `Filer123!` | Filer | Generate the alert e-file and record the acknowledgement |
+| `admin` | `Admin123!` | Admin | Edit alerts, change every filing step, and open the user directory |
+
+Use **Log out** to end the session.
+
+## Run
+
+To load alerts for 2026-12-21 through 2026-12-24:
+
+```powershell
+py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate
+```
+
+From the project root, after a workflow has written the PostgreSQL `ctr_poc` database:
+
+```powershell
+py -3.13 -m streamlit run ctr_ui/app.py
+```
+
+Optional ledger override:
+
+```powershell
+$env:CTR_DATABASE_URL = "postgresql://postgres@127.0.0.1:5434/ctr_poc"
+py -3.13 -m streamlit run ctr_ui/app.py
+```
+
+## Operations views added for the MVP
+
+Operations: Reconciliation (pass/fail checks per batch) and Performance (measured stage timings and the latest benchmark). Compliance: Traceability (rule to source document, with verified SHA-256). Analyst, filer and admin can open Reconciliation and Performance; every role can open Traceability.

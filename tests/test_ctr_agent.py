@@ -153,29 +153,34 @@ def test_efile_draft_generates_and_passes_poc_validation(tmp_path):
     xml_path = tmp_path / "sample_efile_draft.xml"
     validation = generate_efile(DATA, xml_path)
 
-    assert validation["validationStatus"] == "VALID_POC"
-    assert validation["pocSchemaValid"]
+    assert validation["validationStatus"] == "VALID_CTRX"
     assert validation["businessRulesValid"]
-    assert validation["officialFinCENSchemaValidated"] is False
+    assert validation["officialFinCENSchemaValidated"] is True
     assert validation["submissionReady"] is False
     assert validation["caseCount"] == 19
     root = etree.parse(str(xml_path)).getroot()
-    assert root.get("format") == "CTR-POC-v1"
-    assert root.get("officialSubmission") == "false"
-    assert len(root.findall("CTR")) == 19
+    ns = {"fc2": "www.fincen.gov/base"}
+    assert root.find("fc2:FormTypeCode", ns).text == "CTRX"
+    assert root.get("ActivityCount") == "19"
+    assert len(root.findall("fc2:Activity", ns)) == 19
 
 
 def test_efile_validation_rejects_nonreportable_totals(tmp_path):
     xml_path = tmp_path / "sample_efile_draft.xml"
     generate_efile(DATA, xml_path)
     document = etree.parse(str(xml_path))
-    document.getroot().find("CTR/PartII/TotalCashIn").text = "10000.00"
+    ns = {"fc2": "www.fincen.gov/base"}
+    for element in document.xpath("//fc2:TotalCashInReceiveAmountText", namespaces=ns):
+        if element.text:
+            element.text = "10000"
+    for element in document.xpath("//fc2:TotalCashOutAmountText", namespaces=ns):
+        if element.text:
+            element.text = "10000"
     document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
 
     validation = validate_efile(xml_path, DATA)
-    assert validation["pocSchemaValid"]
     assert not validation["businessRulesValid"]
-    assert validation["validationStatus"] == "INVALID_POC"
+    assert validation["validationStatus"] == "INVALID_CTRX"
     assert any("neither cash direction exceeds" in error for error in validation["errors"])
 
 
@@ -229,7 +234,7 @@ def test_incomplete_party_does_not_erase_eligible_cash_aggregation(tmp_path):
     assert case.total_cash_in == Decimal("12003.00")
     xml_path = tmp_path / "blocked.xml"
     validation = generate_efile(copied_data, xml_path)
-    assert validation["validationStatus"] == "INVALID_POC"
+    assert validation["validationStatus"] == "INVALID_CTRX"
     assert not validation["submissionReady"]
 
 
@@ -261,13 +266,13 @@ def test_effective_rule_version_controls_threshold_and_is_audited(tmp_path):
 
     xml_path = tmp_path / "versioned_sample.xml"
     validation = generate_efile(DATA, xml_path, rules_path)
-    assert validation["validationStatus"] == "VALID_POC"
+    assert validation["validationStatus"] == "VALID_CTRX"
     assert validation["ruleSetVersions"] == ["CTR-POC-1.1.0"]
     xml_root = etree.parse(str(xml_path)).getroot()
-    assert all(
-        ctr.get("ruleSetVersion") == "CTR-POC-1.1.0"
-        for ctr in xml_root.findall("CTR")
-    )
+    ns = {"fc2": "www.fincen.gov/base"}
+    assert xml_root.find("fc2:FormTypeCode", ns).text == "CTRX"
+    activity_map = json.loads(xml_path.with_suffix(".activity_map.json").read_text(encoding="utf-8"))
+    assert all(item["ruleSetVersion"] == "CTR-POC-1.1.0" for item in activity_map["activityMap"])
 
 
 def test_rule_configuration_rejects_overlapping_effective_periods(tmp_path):

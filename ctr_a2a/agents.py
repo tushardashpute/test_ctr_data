@@ -11,8 +11,17 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-from ctr_agent import CTRAgent, GroupDecision, PartyRoleTotal, _decision_to_dict, _read_csv
-from ctr_efile import _build_xml, validate_efile
+from ctr_agent import CTRAgent, GroupDecision, PartyRoleTotal, _decision_to_dict
+from ctr_efile import validate_efile
+from ctr_fincen_xml import build_ctrx_xml
+from ctr_ingest import ingest_teller_feed, load_teller_feed, persist_ctr_filing
+from ctr_mvp.engine import (
+    apply_doep_exemptions,
+    identify_conductor_groups,
+    identify_multi_tin_groups,
+    load_designations,
+    run_operations,
+)
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 from .state_store import StateStore, utc_now
 
@@ -32,9 +41,18 @@ class BusinessHandlers:
 
     def detect_batch(self, request: dict[str, Any]) -> dict[str, Any]:
         batch_id = self._required(request, "batchId")
-        result = CTRAgent(self.config.data_dir, self.config.rules_path).run()
-        transactions = _read_csv(self.config.data_dir / "transactions.csv")
-        accounts = {row["account_id"]: row for row in _read_csv(self.config.data_dir / "accounts.csv")}
+        ingest_teller_feed(self.store, self.config.data_dir)
+        feed = load_teller_feed(self.store, self.config.data_dir)
+        accounts = {row["account_id"]: row for row in feed["accounts"]}
+        designations = load_designations(self.config.data_dir)
+        transactions = apply_doep_exemptions(feed["transactions"], accounts, designations)
+        result = CTRAgent(self.config.data_dir, self.config.rules_path).screen(
+            transactions,
+            {row["party_id"]: row for row in feed["parties"]},
+            accounts,
+            {row["branch_id"] for row in feed["branches"]},
+            feed["relationships"],
+        )
         by_id = {row["transaction_id"]: row for row in transactions}
         self.store.begin_batch(batch_id, len(transactions))
         self.store.set_checkpoint(batch_id, "DETECTION", "START", "COMMITTED")
@@ -75,8 +93,10 @@ class BusinessHandlers:
         reportable_transaction_ids: set[str] = set()
         held_count = 0
         active_candidate_keys: set[str] = set()
+        current_aggregation_keys: set[str] = set()
         for decision in result.decisions:
             agg_key = self._aggregation_key(decision.business_date, decision.applicable_party_id, decision.rule_set_version)
+            current_aggregation_keys.add(agg_key)
             is_held = (decision.business_date, decision.applicable_party_id) in held_keys or decision.business_date in held_dates
             state = "HELD_INCOMPLETE_INPUT" if is_held else ("CANDIDATE" if decision.ctr_required else "NOT_REPORTABLE")
             self.store.upsert_aggregation({
@@ -105,7 +125,87 @@ class BusinessHandlers:
             cases.append({"candidateId": candidate_id, **payload})
             reportable_transaction_ids.update(decision.transaction_ids)
 
+        threshold = RuleRegistry(self.config.rules_path).for_date(
+            date.fromisoformat(transactions[0]["business_date"])
+        ).threshold if transactions else None
+        if threshold is not None:
+            parties = feed["parties"]
+            incomplete_ids = {
+                tx_id
+                for tx_id, status in result.transaction_statuses.items()
+                if status == "INCOMPLETE"
+            }
+            multi_tin = identify_multi_tin_groups(
+                transactions, accounts, parties, threshold, incomplete_ids
+            )
+            conductor = identify_conductor_groups(
+                transactions, accounts, threshold, reportable_transaction_ids, incomplete_ids
+            )
+            for group in multi_tin + conductor:
+                if not group.get("ctrRequired"):
+                    continue
+                rule_version = result.decisions[0].rule_set_version if result.decisions else "CTR-POC-1.0.0"
+                agg_key = (
+                    f"{group['businessDate']}|{group['aggregationKind']}|"
+                    f"{group.get('tin') or group['applicablePartyId']}|{rule_version}"
+                )
+                reasons = []
+                if group["cashIn"] > threshold:
+                    reasons.append(f"{group['aggregationKind']}_CASH_IN_THRESHOLD_EXCEEDED")
+                if group["cashOut"] > threshold:
+                    reasons.append(f"{group['aggregationKind']}_CASH_OUT_THRESHOLD_EXCEEDED")
+                payload = {
+                    "caseId": None,
+                    "businessDate": group["businessDate"],
+                    "ruleSetVersion": rule_version,
+                    "applicablePartyId": group["applicablePartyId"],
+                    "ctrRequired": True,
+                    "triggerReasons": reasons,
+                    "totalCashIn": float(group["cashIn"]),
+                    "totalCashOut": float(group["cashOut"]),
+                    "transactionIds": group["transactionIds"],
+                    "parties": [
+                        {
+                            "partyId": party_id,
+                            "role": (
+                                ("2b" if group["aggregationKind"] == "CONDUCTOR" and any(
+                                    other != group["applicablePartyId"] for other in group.get("partyIds") or []
+                                ) else "2a")
+                                if party_id == group["applicablePartyId"]
+                                else "2c"
+                            ),
+                            "cashIn": float(group["cashIn"]),
+                            "cashOut": float(group["cashOut"]),
+                            "transactionIds": group["transactionIds"],
+                        }
+                        for party_id in group.get("partyIds") or [group["applicablePartyId"]]
+                    ],
+                    "validationStatus": "PENDING",
+                    "filingStatus": "NOT_SUBMITTED",
+                    "aggregationKind": group["aggregationKind"],
+                    "partyIds": group.get("partyIds") or [group["applicablePartyId"]],
+                }
+                current_aggregation_keys.add(agg_key)
+                self.store.upsert_aggregation({
+                    "batch_id": batch_id,
+                    "aggregation_key": agg_key,
+                    "business_date": group["businessDate"],
+                    "applicable_party_id": group["applicablePartyId"],
+                    "status": "CANDIDATE",
+                    "cash_in": group["cashIn"],
+                    "cash_out": group["cashOut"],
+                    "transaction_ids": group["transactionIds"],
+                    "rule_set_version": rule_version,
+                    "error_reason": None,
+                })
+                candidate_id = self._stable_id("CAND", batch_id, agg_key)
+                self.store.upsert_candidate(candidate_id, batch_id, agg_key, payload)
+                active_candidate_keys.add(agg_key)
+                cases.append({"candidateId": candidate_id, **payload})
+                reportable_transaction_ids.update(group["transactionIds"])
+
         superseded_count = self.store.supersede_candidates_not_in(batch_id, active_candidate_keys)
+        self.store.supersede_aggregations_not_in(batch_id, current_aggregation_keys)
 
         incomplete_count = sum(status == "INCOMPLETE" for status in result.transaction_statuses.values())
         evaluated_count = len(transactions) - incomplete_count
@@ -143,7 +243,11 @@ class BusinessHandlers:
         failed = 0
         pending_review = 0
         fail_candidate_ids = set(request.get("failCandidateIds", []))
-        party_records = {row["party_id"]: row for row in _read_csv(self.config.data_dir / "parties.csv")}
+        feed = load_teller_feed(self.store, self.config.data_dir)
+        if not feed["parties"]:
+            ingest_teller_feed(self.store, self.config.data_dir)
+            feed = load_teller_feed(self.store, self.config.data_dir)
+        party_records = {row["party_id"]: row for row in feed["parties"]}
         rule_registry = RuleRegistry(self.config.rules_path)
         for candidate in candidates:
             candidate_id = candidate["candidate_id"]
@@ -190,6 +294,15 @@ class BusinessHandlers:
                         completeness_status,
                         missing_fields,
                     )
+                persist_ctr_filing(
+                    self.store,
+                    batch_id,
+                    alert_id,
+                    payload,
+                    "Validation hold" if missing_fields else "CTR created",
+                    completeness_status,
+                    self.config.data_dir,
+                )
                 self.store.update_candidate_status(
                     candidate_id,
                     "MANUAL_REVIEW" if missing_fields else "ALERT_CREATED",
@@ -240,10 +353,11 @@ class BusinessHandlers:
         decisions = [self._decision_from_payload(json.loads(row["payload_json"])) for row in authorized]
         xml_path = self.config.output_dir / "outbound" / f"{batch_id}.xml"
         xml_path.parent.mkdir(parents=True, exist_ok=True)
-        document = _build_xml(self.config.data_dir, decisions)
+        document, metadata = build_ctrx_xml(self.config.data_dir, decisions)
         document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+        xml_path.with_suffix(".activity_map.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         validation = validate_efile(xml_path, self.config.data_dir, rules_path=self.config.rules_path)
-        status = "XML_VALIDATED" if validation["validationStatus"] == "VALID_POC" else "VALIDATION_FAILED"
+        status = "XML_VALIDATED" if validation["validationStatus"] == "VALID_CTRX" else "VALIDATION_FAILED"
         with self.store.connect() as db:
             db.execute(
                 """INSERT INTO efile_batch(batch_id,status,xml_path,validation_json,updated_at)
@@ -252,6 +366,11 @@ class BusinessHandlers:
                    validation_json=excluded.validation_json,updated_at=excluded.updated_at""",
                 (batch_id, status, str(xml_path), json.dumps(validation), utc_now()),
             )
+            if status == "XML_VALIDATED":
+                db.execute(
+                    "UPDATE filing_packet SET filing_status=?, updated_at=? WHERE batch_id=?",
+                    ("Ready to e-file", utc_now(), batch_id),
+                )
         self.store.set_checkpoint(batch_id, "EFILE", "BATCH", status)
         if status != "XML_VALIDATED":
             self.store.record_error(batch_id, "EFILE", batch_id, "EFILE_VALIDATION_FAILED", "; ".join(validation.get("errors", [])))
@@ -270,31 +389,94 @@ class BusinessHandlers:
         acknowledgments_dir = mock_root / "acknowledgments"
         submissions_dir.mkdir(parents=True, exist_ok=True)
         acknowledgments_dir.mkdir(parents=True, exist_ok=True)
-        remote_copy = submissions_dir / source.name
-        if not remote_copy.exists():
-            shutil.copy2(source, remote_copy)
-        from lxml import etree
-        xml_root = etree.parse(str(remote_copy)).getroot()
-        ack_records = []
+        transport_detail: dict[str, Any] = {"transport": "LOCAL_COPY"}
+        sftp_config = request.get("sftpConfig")
+        if sftp_config:
+            # SFTP to the loopback mock: host key pinned, uncertain uploads reconciled, never blindly resent.
+            from ctr_sftp import SftpSubmitter
+
+            client = SftpSubmitter.from_file(sftp_config)
+            upload = client.upload(source)
+            fetched = client.fetch_status(source.name, acknowledgments_dir / "sftp")
+            submission_status = fetched["status"]
+            transport_detail = {
+                "transport": "SFTP_MOCK",
+                "sftpUploadMs": upload["uploadMs"],
+                "sftpAttempts": upload["attempts"],
+                "uploadAlreadyPresent": upload["alreadyPresent"],
+                "ackWaitMs": fetched["ackWaitMs"],
+                "submissionStatus": submission_status["status"],
+            }
+            self.store.set_checkpoint(batch_id, "SUBMISSION_UPLOAD", file_hash, "UPLOADED")
+            if submission_status["status"] == "REJECTED":
+                reason = "; ".join(submission_status.get("errors", []))[:500] or "Rejected by mock FinCEN"
+                self.store.record_error(batch_id, "SUBMISSION", file_hash, "SUBMISSION_REJECTED", reason)
+                self.store.set_batch_status(batch_id, "SUBMISSION_REJECTED", reason)
+                return {
+                    "batchId": batch_id,
+                    "agent": "SUBMISSION_ACK",
+                    "status": "REJECTED_BY_MOCK_FINCEN",
+                    "accepted": 0,
+                    "rejectionErrors": submission_status.get("errors", [])[:10],
+                    "fileSha256": file_hash,
+                    **transport_detail,
+                }
+            ack_review = json.loads(Path(fetched["files"]["ack.json"]).read_text(encoding="utf-8"))
+            ack_path = Path(fetched["files"]["ack.xml"])
+            remote_copy = upload["remotePath"]
+        else:
+            remote_copy = submissions_dir / source.name
+            if not remote_copy.exists():
+                shutil.copy2(source, remote_copy)
+            from ctr_fincen_ack import write_acknowledgement
+            ack_path = acknowledgments_dir / f"{batch_id}.xml"
+            ack_review = write_acknowledgement(remote_copy, ack_path, batch_id)
         now = utc_now()
-        for ctr in xml_root.findall("CTR"):
-            case_id = ctr.get("caseId", "")
-            bsa_id = self._stable_id("SYNTH-BSA", batch_id, case_id)
+        activity_map_path = source.with_suffix(".activity_map.json")
+        activity_map = {}
+        if activity_map_path.exists():
+            activity_map = {
+                str(item["activitySeqNum"]): item
+                for item in json.loads(activity_map_path.read_text(encoding="utf-8")).get("activityMap", [])
+            }
+        for record in ack_review["reports"]:
+            mapped = activity_map.get(str(record["activitySeqNum"]), {})
+            case_id = mapped.get("caseId") or f"ACTIVITY-{record['activitySeqNum']}"
             with self.store.connect() as db:
                 db.execute(
                     """INSERT INTO fincen_submission(batch_id,case_id,status,bsa_id,file_hash,updated_at)
                        VALUES(?,?,?,?,?,?) ON CONFLICT(batch_id,case_id) DO UPDATE SET
                        status=excluded.status,bsa_id=excluded.bsa_id,file_hash=excluded.file_hash,
                        updated_at=excluded.updated_at""",
-                    (batch_id, case_id, "ACKNOWLEDGED", bsa_id, file_hash, now),
+                    (batch_id, case_id, "ACKNOWLEDGED", record["bsaId"], file_hash, now),
                 )
-            ack_records.append({"caseId": case_id, "status": "ACCEPTED_SYNTHETIC", "bsaId": bsa_id})
-        ack_path = acknowledgments_dir / f"{batch_id}.json"
-        if not ack_path.exists():
-            ack_path.write_text(json.dumps({"batchId": batch_id, "mock": True, "reports": ack_records}, indent=2) + "\n", encoding="utf-8")
+                db.execute(
+                    """UPDATE filing_packet SET filing_status=?, bsa_id=?, updated_at=?
+                       WHERE batch_id=? AND subject_customer_id=? AND business_date=?""",
+                    (
+                        "FinCEN accepted",
+                        record["bsaId"],
+                        now,
+                        batch_id,
+                        mapped.get("applicablePartyId") or mapped.get("partyId") or "",
+                        mapped.get("businessDate") or "",
+                    ),
+                )
         self.store.set_checkpoint(batch_id, "SUBMISSION", file_hash, "ACKNOWLEDGED_SYNTHETIC")
         self.store.set_batch_status(batch_id, "ACKNOWLEDGED_SYNTHETIC")
-        return {"batchId": batch_id, "agent": "SUBMISSION_ACK", "status": "ACKNOWLEDGED_SYNTHETIC", "submittedPath": str(remote_copy), "ackPath": str(ack_path), "accepted": len(ack_records), "fileSha256": file_hash}
+        return {
+            "batchId": batch_id,
+            "agent": "SUBMISSION_ACK",
+            "status": "ACKNOWLEDGED_SYNTHETIC",
+            "submittedPath": str(remote_copy),
+            "ackPath": str(ack_path),
+            "ackReviewPath": ack_review.get("ackReviewPath"),
+            "accepted": ack_review["accepted"],
+            "warningCount": ack_review["warningCount"],
+            "officialAckSchemaValidated": ack_review["officialAckSchemaValidated"],
+            "fileSha256": file_hash,
+            **transport_detail,
+        }
 
     def exception_review(self, request: dict[str, Any]) -> dict[str, Any]:
         batch_id = self._required(request, "batchId")
@@ -309,12 +491,22 @@ class BusinessHandlers:
                    WHERE a.batch_id=? AND a.completeness_status='INCOMPLETE' ORDER BY a.alert_id""",
                 (batch_id,),
             ).fetchall()
+        from ctr_rag import retrieve
         items = [
-            {"aggregationKey": row["aggregation_key"], "businessDate": row["business_date"], "partyId": row["applicable_party_id"], "status": "MANUAL_REVIEW_REQUIRED", "reason": row["error_reason"], "sources": []}
+            {
+                "aggregationKey": row["aggregation_key"],
+                "businessDate": row["business_date"],
+                "partyId": row["applicable_party_id"],
+                "status": "MANUAL_REVIEW_REQUIRED",
+                "reason": row["error_reason"],
+                "sources": retrieve("incomplete transaction aggregation CTR reporting FinCEN"),
+            }
             for row in held_rows
         ]
         for row in incomplete_alerts:
             payload = json.loads(row["payload_json"])
+            missing_fields = json.loads(row["missing_fields_json"])
+            query = " ".join(missing_fields) + " TIN PartyIdentification Person involved in the transaction FinCEN CTR"
             items.append({
                 "alertId": row["alert_id"],
                 "candidateId": row["candidate_id"],
@@ -322,17 +514,17 @@ class BusinessHandlers:
                 "businessDate": payload["businessDate"],
                 "partyId": payload["applicablePartyId"],
                 "status": "MANUAL_REVIEW_REQUIRED",
-                "missingFields": json.loads(row["missing_fields_json"]),
-                "sources": [],
+                "missingFields": missing_fields,
+                "sources": retrieve(query),
             })
         return {
             "batchId": batch_id,
             "agent": "EXCEPTION_ANALYSIS",
             "status": "MANUAL_REVIEW_REQUIRED" if items else "NO_EXCEPTIONS",
             "llmUsed": False,
-            "ragUsed": False,
+            "ragUsed": True,
             "items": items,
-            "note": "POC exception handler only routes and reports; no RAG corpus or model is configured.",
+            "note": "RAG citations from official FinCEN CTR XML documents are advisory for manual review and do not fill missing filing data.",
         }
 
     def _alert_rows(self, batch_id: str) -> list[dict[str, Any]]:
@@ -370,6 +562,9 @@ class BusinessHandlers:
             rule_set_version=payload["ruleSetVersion"],
             case_id=payload.get("caseId"),
         )
+
+    def run_mvp_operations(self, request: dict[str, Any]) -> dict[str, Any]:
+        return run_operations(request, self.store, self.config.data_dir)
 
     @staticmethod
     def _aggregation_key(business_date: str, party_id: str, rule_version: str) -> str:

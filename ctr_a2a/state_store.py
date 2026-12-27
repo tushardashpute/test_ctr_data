@@ -1,152 +1,427 @@
-"""SQLite processing ledger for idempotent local agent workflows."""
+"""PostgreSQL processing ledger for idempotent local agent workflows."""
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import psycopg
+
+from ctr_mvp.schema import MVP_SCHEMA_SQL
+from ctr_postgres import CompatConnection, connect
 
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
+def schema_for(path: str | Path | None) -> str:
+    if path is None:
+        return "public"
+    resolved = Path(path)
+    if resolved.name in {"ctr_poc.sqlite", "ctr_poc"} and "runtime" in resolved.parts:
+        return "public"
+    digest = hashlib.sha1(str(resolved.resolve()).encode("utf-8")).hexdigest()[:16]
+    return f"t_{digest}"
+
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS agent_health (
+    agent_name TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    last_heartbeat TEXT NOT NULL,
+    details_json TEXT NOT NULL DEFAULT '{}'
+);
+CREATE TABLE IF NOT EXISTS batch_execution (
+    batch_id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    input_count INTEGER NOT NULL DEFAULT 0,
+    successful_count INTEGER NOT NULL DEFAULT 0,
+    failed_count INTEGER NOT NULL DEFAULT 0,
+    pending_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    error_reason TEXT
+);
+CREATE TABLE IF NOT EXISTS batch_checkpoint (
+    batch_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    checkpoint_key TEXT NOT NULL,
+    status TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (batch_id, stage, checkpoint_key)
+);
+CREATE TABLE IF NOT EXISTS transaction_processing_status (
+    batch_id TEXT NOT NULL,
+    transaction_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    error_code TEXT,
+    error_reason TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (batch_id, transaction_id)
+);
+CREATE TABLE IF NOT EXISTS ctr_aggregation (
+    batch_id TEXT NOT NULL,
+    aggregation_key TEXT NOT NULL,
+    business_date TEXT NOT NULL,
+    applicable_party_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    cash_in TEXT NOT NULL,
+    cash_out TEXT NOT NULL,
+    transaction_ids_json TEXT NOT NULL,
+    rule_set_version TEXT NOT NULL,
+    error_reason TEXT,
+    PRIMARY KEY (batch_id, aggregation_key)
+);
+CREATE TABLE IF NOT EXISTS ctr_candidate (
+    candidate_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    aggregation_key TEXT NOT NULL,
+    status TEXT NOT NULL,
+    payload_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (batch_id, aggregation_key)
+);
+CREATE TABLE IF NOT EXISTS ctr_alert (
+    alert_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    candidate_id TEXT NOT NULL UNIQUE,
+    status TEXT NOT NULL,
+    completeness_status TEXT NOT NULL DEFAULT 'COMPLETE',
+    missing_fields_json TEXT NOT NULL DEFAULT '[]',
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(candidate_id) REFERENCES ctr_candidate(candidate_id)
+);
+CREATE TABLE IF NOT EXISTS a2a_task (
+    task_id TEXT PRIMARY KEY,
+    agent_name TEXT NOT NULL,
+    batch_id TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    status TEXT NOT NULL,
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    result_json TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE(agent_name, idempotency_key)
+);
+CREATE TABLE IF NOT EXISTS processing_error (
+    error_id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    stage TEXT NOT NULL,
+    work_item_id TEXT NOT NULL,
+    error_code TEXT NOT NULL,
+    error_reason TEXT NOT NULL,
+    retry_count INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS efile_batch (
+    batch_id TEXT PRIMARY KEY,
+    status TEXT NOT NULL,
+    xml_path TEXT,
+    validation_json TEXT,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fincen_submission (
+    batch_id TEXT NOT NULL,
+    case_id TEXT NOT NULL,
+    status TEXT NOT NULL,
+    bsa_id TEXT,
+    file_hash TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY(batch_id, case_id)
+);
+CREATE TABLE IF NOT EXISTS regulatory_document (
+    document_id TEXT PRIMARY KEY,
+    document_type TEXT NOT NULL,
+    source_url TEXT NOT NULL DEFAULT '',
+    document_version TEXT NOT NULL DEFAULT '',
+    sha256_recorded TEXT NOT NULL DEFAULT '',
+    sha256_actual TEXT NOT NULL DEFAULT '',
+    local_path TEXT NOT NULL,
+    status TEXT NOT NULL,
+    checked_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS performance_run (
+    run_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    configuration TEXT NOT NULL,
+    metrics_json TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ui_user (
+    username TEXT PRIMARY KEY,
+    display_name TEXT NOT NULL,
+    role TEXT NOT NULL,
+    password_salt TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    active TEXT NOT NULL DEFAULT 'Y'
+);
+CREATE TABLE IF NOT EXISTS loaded_customer (
+    feed_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    customer_kind TEXT, notes TEXT, industry_code TEXT, occupation_text TEXT,
+    given_name TEXT, family_name TEXT, middle_name TEXT, name_suffix TEXT,
+    government_id_number TEXT, government_id_kind TEXT, refreshed_on TEXT, tax_id TEXT,
+    person_flag TEXT, product_line TEXT, birth_or_formed_on TEXT, email_address TEXT,
+    gender_code TEXT, government_id_country TEXT, government_id_region TEXT,
+    government_id_other_text TEXT, tax_id_kind TEXT, phone_extension TEXT, phone_number TEXT,
+    source_system_id TEXT, source_system_id_kind TEXT, display_name TEXT,
+    PRIMARY KEY (feed_id, customer_id)
+);
+CREATE TABLE IF NOT EXISTS loaded_customer_place (
+    feed_id TEXT NOT NULL, customer_id TEXT NOT NULL, place_kind TEXT,
+    line_1 TEXT, line_2 TEXT, line_3 TEXT, suite_number TEXT, building_number TEXT,
+    city_name TEXT, country_code TEXT, refreshed_on TEXT, region_code TEXT,
+    street_text TEXT, postal_code TEXT,
+    PRIMARY KEY (feed_id, customer_id)
+);
+CREATE TABLE IF NOT EXISTS loaded_deposit_account (
+    feed_id TEXT NOT NULL, deposit_account_id TEXT NOT NULL, title_given_name TEXT,
+    title_family_name TEXT, title_middle_name TEXT, deposit_account_number TEXT,
+    primary_customer_id TEXT, refreshed_on TEXT, closed_on TEXT, opened_on TEXT,
+    account_notes TEXT, iolta_flag TEXT, payroll_disbursement_flag TEXT,
+    currency_code TEXT, account_status TEXT,
+    PRIMARY KEY (feed_id, deposit_account_id)
+);
+CREATE TABLE IF NOT EXISTS loaded_account_holder (
+    feed_id TEXT NOT NULL, deposit_account_id TEXT NOT NULL, customer_id TEXT NOT NULL,
+    holder_role TEXT NOT NULL, refreshed_on TEXT,
+    PRIMARY KEY (feed_id, deposit_account_id, customer_id, holder_role)
+);
+CREATE TABLE IF NOT EXISTS loaded_branch_office (
+    feed_id TEXT NOT NULL, branch_office_id TEXT NOT NULL, notes TEXT, suite_number TEXT,
+    branch_code TEXT, branch_tax_id TEXT, office_name TEXT, building_number TEXT, city_name TEXT,
+    institution_id TEXT, regulator_code TEXT, region_code TEXT, street_text TEXT, postal_code TEXT,
+    alternate_office_name TEXT, institution_kind TEXT, institution_kind_other TEXT,
+    institution_id_kind TEXT, institution_identifier TEXT, cash_vault_flag TEXT,
+    gaming_kind TEXT, gaming_kind_other TEXT, country_code TEXT,
+    PRIMARY KEY (feed_id, branch_office_id)
+);
+CREATE TABLE IF NOT EXISTS loaded_activity_code (
+    feed_id TEXT NOT NULL, activity_code TEXT NOT NULL, activity_label TEXT,
+    cash_reportable_flag TEXT, monitor_flag TEXT, activity_flag TEXT,
+    PRIMARY KEY (feed_id, activity_code)
+);
+CREATE TABLE IF NOT EXISTS loaded_activity_code_map (
+    feed_id TEXT NOT NULL, source_activity_name TEXT NOT NULL, cash_direction TEXT NOT NULL,
+    activity_code TEXT,
+    PRIMARY KEY (feed_id, source_activity_name, cash_direction)
+);
+CREATE TABLE IF NOT EXISTS loaded_cash_activity (
+    feed_id TEXT NOT NULL, activity_id TEXT NOT NULL, scenario_id TEXT, activity_date TEXT,
+    business_date TEXT, activity_time TEXT, deposit_account_id TEXT, branch_office_id TEXT,
+    channel_name TEXT, activity_code TEXT, cash_direction TEXT, activity_amount TEXT,
+    cash_amount TEXT, currency_code TEXT, cash_involved_flag TEXT,
+    conducting_customer_id TEXT, beneficiary_customer_id TEXT,
+    posting_status TEXT, exemption_status TEXT,
+    PRIMARY KEY (feed_id, activity_id)
+);
+CREATE TABLE IF NOT EXISTS teller_customer (
+    feed_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    customer_kind TEXT, notes TEXT, industry_code TEXT, occupation_text TEXT,
+    given_name TEXT, family_name TEXT, middle_name TEXT, name_suffix TEXT,
+    government_id_number TEXT, government_id_kind TEXT, refreshed_on TEXT, tax_id TEXT,
+    person_flag TEXT, product_line TEXT, birth_or_formed_on TEXT, email_address TEXT,
+    gender_code TEXT, government_id_country TEXT, government_id_region TEXT,
+    government_id_other_text TEXT, tax_id_kind TEXT, phone_extension TEXT, phone_number TEXT,
+    source_system_id TEXT, source_system_id_kind TEXT, display_name TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, customer_id)
+);
+CREATE TABLE IF NOT EXISTS teller_customer_place (
+    feed_id TEXT NOT NULL, customer_id TEXT NOT NULL, place_kind TEXT,
+    line_1 TEXT, line_2 TEXT, line_3 TEXT, suite_number TEXT, building_number TEXT,
+    city_name TEXT, country_code TEXT, refreshed_on TEXT, region_code TEXT,
+    street_text TEXT, postal_code TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, customer_id)
+);
+CREATE TABLE IF NOT EXISTS teller_deposit_account (
+    feed_id TEXT NOT NULL, deposit_account_id TEXT NOT NULL, title_given_name TEXT,
+    title_family_name TEXT, title_middle_name TEXT, deposit_account_number TEXT,
+    primary_customer_id TEXT, refreshed_on TEXT, closed_on TEXT, opened_on TEXT,
+    account_notes TEXT, iolta_flag TEXT, payroll_disbursement_flag TEXT,
+    currency_code TEXT, account_status TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, deposit_account_id)
+);
+CREATE TABLE IF NOT EXISTS teller_account_holder (
+    feed_id TEXT NOT NULL, deposit_account_id TEXT NOT NULL, customer_id TEXT NOT NULL,
+    holder_role TEXT NOT NULL, refreshed_on TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, deposit_account_id, customer_id, holder_role)
+);
+CREATE TABLE IF NOT EXISTS teller_branch_office (
+    feed_id TEXT NOT NULL, branch_office_id TEXT NOT NULL, notes TEXT, suite_number TEXT,
+    branch_code TEXT, branch_tax_id TEXT, office_name TEXT, building_number TEXT, city_name TEXT,
+    institution_id TEXT, regulator_code TEXT, region_code TEXT, street_text TEXT, postal_code TEXT,
+    alternate_office_name TEXT, institution_kind TEXT, institution_kind_other TEXT,
+    institution_id_kind TEXT, institution_identifier TEXT, cash_vault_flag TEXT,
+    gaming_kind TEXT, gaming_kind_other TEXT, country_code TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, branch_office_id)
+);
+CREATE TABLE IF NOT EXISTS teller_activity_code (
+    feed_id TEXT NOT NULL, activity_code TEXT NOT NULL, activity_label TEXT,
+    cash_reportable_flag TEXT, monitor_flag TEXT, activity_flag TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, activity_code)
+);
+CREATE TABLE IF NOT EXISTS teller_activity_code_map (
+    feed_id TEXT NOT NULL, source_activity_name TEXT NOT NULL, cash_direction TEXT NOT NULL,
+    activity_code TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, source_activity_name, cash_direction)
+);
+CREATE TABLE IF NOT EXISTS teller_cash_activity (
+    feed_id TEXT NOT NULL, activity_id TEXT NOT NULL, scenario_id TEXT, activity_date TEXT,
+    business_date TEXT, activity_time TEXT, deposit_account_id TEXT, branch_office_id TEXT,
+    channel_name TEXT, activity_code TEXT, cash_direction TEXT, activity_amount TEXT,
+    cash_amount TEXT, currency_code TEXT, cash_involved_flag TEXT,
+    conducting_customer_id TEXT, beneficiary_customer_id TEXT,
+    posting_status TEXT, exemption_status TEXT, ingested_at TEXT,
+    PRIMARY KEY (feed_id, activity_id)
+);
+CREATE TABLE IF NOT EXISTS filing_packet (
+    alert_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    business_date TEXT,
+    subject_customer_id TEXT,
+    cash_in_total TEXT,
+    cash_out_total TEXT,
+    filing_status TEXT,
+    completeness_status TEXT,
+    bsa_id TEXT,
+    xml_path TEXT,
+    efile_status TEXT,
+    ack_path TEXT,
+    updated_at TEXT
+);
+CREATE TABLE IF NOT EXISTS filing_involved_customer (
+    alert_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    involvement_role TEXT NOT NULL,
+    cash_in_total TEXT,
+    cash_out_total TEXT,
+    given_name TEXT,
+    family_name TEXT,
+    tax_id TEXT,
+    birth_or_formed_on TEXT,
+    occupation_text TEXT,
+    email_address TEXT,
+    phone_number TEXT,
+    PRIMARY KEY (alert_id, customer_id, involvement_role)
+);
+CREATE TABLE IF NOT EXISTS filing_packet_account (
+    alert_id TEXT NOT NULL,
+    deposit_account_id TEXT NOT NULL,
+    deposit_account_number TEXT,
+    opened_on TEXT,
+    iolta_flag TEXT,
+    PRIMARY KEY (alert_id, deposit_account_id)
+);
+CREATE TABLE IF NOT EXISTS filing_packet_branch (
+    alert_id TEXT NOT NULL,
+    branch_office_id TEXT NOT NULL,
+    branch_tax_id TEXT,
+    institution_identifier TEXT,
+    regulator_code TEXT,
+    PRIMARY KEY (alert_id, branch_office_id)
+);
+CREATE TABLE IF NOT EXISTS filing_cash_total (
+    alert_id TEXT NOT NULL,
+    instrument_kind TEXT NOT NULL,
+    cash_in_total TEXT,
+    cash_out_total TEXT,
+    PRIMARY KEY (alert_id, instrument_kind)
+);
+CREATE TABLE IF NOT EXISTS filing_activity_role (
+    alert_id TEXT NOT NULL,
+    activity_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    involvement_role TEXT NOT NULL,
+    PRIMARY KEY (alert_id, activity_id, customer_id, involvement_role)
+);
+CREATE TABLE IF NOT EXISTS filing_other_name (
+    alert_id TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    other_name TEXT NOT NULL,
+    name_kind TEXT NOT NULL,
+    PRIMARY KEY (alert_id, customer_id, other_name, name_kind)
+);
+""" + MVP_SCHEMA_SQL
+
+
 class StateStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.schema = schema_for(self.path)
         self.initialize()
 
-    def connect(self) -> sqlite3.Connection:
-        connection = sqlite3.connect(self.path, timeout=15, isolation_level="IMMEDIATE")
-        connection.row_factory = sqlite3.Row
-        connection.execute("PRAGMA foreign_keys=ON")
-        connection.execute("PRAGMA busy_timeout=15000")
-        return connection
+    def connect(self) -> CompatConnection:
+        return connect(self.schema)
 
     def initialize(self) -> None:
         with self.connect() as db:
-            db.execute("PRAGMA journal_mode=WAL")
-            db.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS agent_health (
-                    agent_name TEXT PRIMARY KEY,
-                    status TEXT NOT NULL,
-                    last_heartbeat TEXT NOT NULL,
-                    details_json TEXT NOT NULL DEFAULT '{}'
-                );
-                CREATE TABLE IF NOT EXISTS batch_execution (
-                    batch_id TEXT PRIMARY KEY,
-                    status TEXT NOT NULL,
-                    input_count INTEGER NOT NULL DEFAULT 0,
-                    successful_count INTEGER NOT NULL DEFAULT 0,
-                    failed_count INTEGER NOT NULL DEFAULT 0,
-                    pending_count INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    error_reason TEXT
-                );
-                CREATE TABLE IF NOT EXISTS batch_checkpoint (
-                    batch_id TEXT NOT NULL,
-                    stage TEXT NOT NULL,
-                    checkpoint_key TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    PRIMARY KEY (batch_id, stage, checkpoint_key)
-                );
-                CREATE TABLE IF NOT EXISTS transaction_processing_status (
-                    batch_id TEXT NOT NULL,
-                    transaction_id TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    error_code TEXT,
-                    error_reason TEXT,
-                    updated_at TEXT NOT NULL,
-                    PRIMARY KEY (batch_id, transaction_id)
-                );
-                CREATE TABLE IF NOT EXISTS ctr_aggregation (
-                    batch_id TEXT NOT NULL,
-                    aggregation_key TEXT NOT NULL,
-                    business_date TEXT NOT NULL,
-                    applicable_party_id TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    cash_in TEXT NOT NULL,
-                    cash_out TEXT NOT NULL,
-                    transaction_ids_json TEXT NOT NULL,
-                    rule_set_version TEXT NOT NULL,
-                    error_reason TEXT,
-                    PRIMARY KEY (batch_id, aggregation_key)
-                );
-                CREATE TABLE IF NOT EXISTS ctr_candidate (
-                    candidate_id TEXT PRIMARY KEY,
-                    batch_id TEXT NOT NULL,
-                    aggregation_key TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    payload_json TEXT NOT NULL,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    UNIQUE (batch_id, aggregation_key)
-                );
-                CREATE TABLE IF NOT EXISTS ctr_alert (
-                    alert_id TEXT PRIMARY KEY,
-                    batch_id TEXT NOT NULL,
-                    candidate_id TEXT NOT NULL UNIQUE,
-                    status TEXT NOT NULL,
-                    completeness_status TEXT NOT NULL DEFAULT 'COMPLETE',
-                    missing_fields_json TEXT NOT NULL DEFAULT '[]',
-                    created_at TEXT NOT NULL,
-                    FOREIGN KEY(candidate_id) REFERENCES ctr_candidate(candidate_id)
-                );
-                CREATE TABLE IF NOT EXISTS a2a_task (
-                    task_id TEXT PRIMARY KEY,
-                    agent_name TEXT NOT NULL,
-                    batch_id TEXT NOT NULL,
-                    idempotency_key TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    retry_count INTEGER NOT NULL DEFAULT 0,
-                    result_json TEXT,
-                    created_at TEXT NOT NULL,
-                    updated_at TEXT NOT NULL,
-                    UNIQUE(agent_name, idempotency_key)
-                );
-                CREATE TABLE IF NOT EXISTS processing_error (
-                    error_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    batch_id TEXT NOT NULL,
-                    stage TEXT NOT NULL,
-                    work_item_id TEXT NOT NULL,
-                    error_code TEXT NOT NULL,
-                    error_reason TEXT NOT NULL,
-                    retry_count INTEGER NOT NULL DEFAULT 0,
-                    created_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS efile_batch (
-                    batch_id TEXT PRIMARY KEY,
-                    status TEXT NOT NULL,
-                    xml_path TEXT,
-                    validation_json TEXT,
-                    updated_at TEXT NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS fincen_submission (
-                    batch_id TEXT NOT NULL,
-                    case_id TEXT NOT NULL,
-                    status TEXT NOT NULL,
-                    bsa_id TEXT,
-                    file_hash TEXT,
-                    updated_at TEXT NOT NULL,
-                    PRIMARY KEY(batch_id, case_id)
-                );
-                """
-            )
-            a2a_columns = {row["name"] for row in db.execute("PRAGMA table_info(a2a_task)")}
-            if "retry_count" not in a2a_columns:
-                db.execute("ALTER TABLE a2a_task ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0")
-            alert_columns = {row["name"] for row in db.execute("PRAGMA table_info(ctr_alert)")}
-            if "completeness_status" not in alert_columns:
-                db.execute("ALTER TABLE ctr_alert ADD COLUMN completeness_status TEXT NOT NULL DEFAULT 'COMPLETE'")
-            if "missing_fields_json" not in alert_columns:
-                db.execute("ALTER TABLE ctr_alert ADD COLUMN missing_fields_json TEXT NOT NULL DEFAULT '[]'")
+            self._migrate_legacy_tables(db)
+            db.executescript(SCHEMA_SQL)
+            self._ensure_filing_columns(db)
+
+    def _migrate_legacy_tables(self, db: CompatConnection) -> None:
+        tables = {
+            row["table_name"]
+            for row in db.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema=?",
+                (self.schema,),
+            ).fetchall()
+        }
+        for legacy in (
+            "src_cash_transaction",
+            "src_transaction_type",
+            "src_party_account_relation",
+            "src_account",
+            "src_party_address",
+            "src_party",
+            "src_branch",
+            "ctr_cash_transaction",
+            "ctr_transaction_type",
+            "ctr_party_account_relation",
+            "ctr_account",
+            "ctr_party_address",
+            "ctr_party",
+            "ctr_branch",
+            "ctr_record_account",
+            "ctr_record_branch",
+            "ctr_instrument",
+            "ctr_trx_person_assignment",
+            "ctr_person_aka",
+            "ctr_person_dba",
+            "ctr_person",
+            "ctr_record",
+            "teller_cash_transaction",
+            "teller_party_account_relation",
+            "teller_account",
+            "teller_party_address",
+            "teller_party",
+            "teller_branch",
+            "teller_transaction_type",
+        ):
+            if legacy in tables:
+                db.execute(f"DROP TABLE IF EXISTS {legacy}")
+
+    def _ensure_filing_columns(self, db: CompatConnection) -> None:
+        columns = {
+            row["column_name"]
+            for row in db.execute(
+                """SELECT column_name FROM information_schema.columns
+                   WHERE table_schema=? AND table_name='filing_packet'""",
+                (self.schema,),
+            ).fetchall()
+        }
+        if not columns:
+            return
+        for column in ("xml_path", "efile_status", "ack_path"):
+            if column not in columns:
+                db.execute(f"ALTER TABLE filing_packet ADD COLUMN {column} TEXT")
 
     def heartbeat(self, agent_name: str, status: str = "RUNNING", details: dict[str, Any] | None = None) -> None:
         with self.connect() as db:
@@ -267,21 +542,21 @@ class StateStore:
         try:
             with self.connect() as db:
                 db.execute(
-                          """INSERT INTO ctr_alert
-                              (alert_id,batch_id,candidate_id,status,completeness_status,missing_fields_json,created_at)
-                              VALUES(?,?,?,?,?,?,?)""",
-                          (alert_id, batch_id, candidate_id, status, completeness_status,
-                            json.dumps(missing_fields or []), utc_now()),
+                    """INSERT INTO ctr_alert
+                       (alert_id,batch_id,candidate_id,status,completeness_status,missing_fields_json,created_at)
+                       VALUES(?,?,?,?,?,?,?)""",
+                    (alert_id, batch_id, candidate_id, status, completeness_status,
+                     json.dumps(missing_fields or []), utc_now()),
                 )
             return True
-        except sqlite3.IntegrityError:
+        except psycopg.errors.UniqueViolation:
             return False
 
     def list_candidates(
         self,
         batch_id: str,
         statuses: tuple[str, ...] = ("READY", "ALERT_CREATED", "ALERT_FAILED", "MANUAL_REVIEW"),
-    ) -> list[sqlite3.Row]:
+    ) -> list[Any]:
         placeholders = ",".join("?" for _ in statuses)
         with self.connect() as db:
             return db.execute(
@@ -323,6 +598,28 @@ class StateStore:
                 candidate_ids,
             )
             return len(candidate_ids)
+
+    def supersede_aggregations_not_in(self, batch_id: str, current_aggregation_keys: set[str]) -> int:
+        """Mark aggregation rows left over from an earlier run of this batch as SUPERSEDED.
+
+        A reprocess recomputes every aggregation. Rows whose key was not
+        produced again would otherwise keep a stale CANDIDATE or
+        NOT_REPORTABLE status and be counted as current work.
+        """
+        with self.connect() as db:
+            if current_aggregation_keys:
+                placeholders = ",".join("?" for _ in current_aggregation_keys)
+                cursor = db.execute(
+                    f"""UPDATE ctr_aggregation SET status='SUPERSEDED'
+                        WHERE batch_id=? AND status<>'SUPERSEDED' AND aggregation_key NOT IN ({placeholders})""",
+                    (batch_id, *sorted(current_aggregation_keys)),
+                )
+            else:
+                cursor = db.execute(
+                    "UPDATE ctr_aggregation SET status='SUPERSEDED' WHERE batch_id=? AND status<>'SUPERSEDED'",
+                    (batch_id,),
+                )
+            return cursor.rowcount or 0
 
     def set_alert_status(
         self,

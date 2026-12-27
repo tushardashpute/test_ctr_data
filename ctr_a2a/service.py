@@ -22,6 +22,7 @@ from a2a.server.tasks import InMemoryTaskStore, TaskUpdater
 from a2a.types import AgentCapabilities, AgentCard, AgentInterface, AgentSkill, TaskState
 from starlette.applications import Starlette
 
+from ctr_logging import get_logger, log_event, safe_exception
 from ctr_rules import DEFAULT_RULES_PATH
 from .agents import AgentConfig, BusinessHandlers
 from .state_store import StateStore
@@ -29,9 +30,10 @@ from .state_store import StateStore
 AGENT_SKILLS = {
     "detection": ("detection_aggregation", "Detection & Aggregation", "Validate, classify and aggregate synthetic currency transactions."),
     "alerts": ("alert_creation", "Alert Creation", "Create idempotent CTR alerts from persisted candidates."),
-    "efile": ("efile_creation", "E-File Creation", "Create and validate synthetic POC XML for authorized alerts."),
-    "submission": ("submission_acknowledgment", "Submission & Acknowledgment", "Use local mock transport and produce synthetic acknowledgments."),
-    "exceptions": ("exception_analysis", "Exception Analysis", "Route held work to manual review; no model is configured in this POC."),
+    "efile": ("efile_creation", "E-File Creation", "Create and validate official FinCEN CTRX XML for authorized alerts."),
+    "submission": ("submission_acknowledgment", "Submission & Acknowledgment", "Use local mock transport and produce official-format FinCEN acknowledgement XML."),
+    "exceptions": ("exception_analysis", "Exception Analysis", "Route held work to manual review with official FinCEN RAG citations."),
+    "operations": ("mvp_operations", "MVP Operations", "Cover MIL, DOEP, workflow, audit, retention, reporting, and automated local filing."),
 }
 
 
@@ -40,12 +42,14 @@ class CTRAgentExecutor(AgentExecutor):
         self.agent_name = agent_name
         self.store = store
         self.handlers = handlers
+        self.log = get_logger(agent_name)
         self.operation = {
             "detection": handlers.detect_batch,
             "alerts": handlers.create_alerts,
             "efile": handlers.create_efile,
             "submission": handlers.mock_submit,
             "exceptions": handlers.exception_review,
+            "operations": handlers.run_mvp_operations,
         }[agent_name]
 
     async def execute(self, context: RequestContext, event_queue: EventQueue) -> None:
@@ -73,6 +77,7 @@ class CTRAgentExecutor(AgentExecutor):
                 idem_key,
                 task.id or str(uuid.uuid4()),
             )
+            log_event(self.log, "task_received", batch_id=batch_id, a2a_task_id=task.id, status="OWNED" if owns_task else "DUPLICATE")
             if not owns_task:
                 if cached is None:
                     response = {"status": "ALREADY_RUNNING", "batchId": batch_id}
@@ -95,11 +100,19 @@ class CTRAgentExecutor(AgentExecutor):
                     else "COMPLETED"
                 )
                 self.store.finish_a2a_task(self.agent_name, idem_key, response, task_status)
+                log_event(
+                    self.log, "task_finished", batch_id=batch_id, a2a_task_id=task.id,
+                    status=result_status, processing_time_ms=response["processingDurationMs"],
+                )
             artifact = json.dumps(response, sort_keys=True)
             await updater.add_artifact(parts=[new_text_part(artifact, media_type="application/json")])
             await updater.update_status(TaskState.TASK_STATE_COMPLETED, new_text_message("Completed"))
         except Exception as error:
-            safe_reason = f"{type(error).__name__}: {error}"
+            safe_reason = safe_exception(error)
+            log_event(
+                self.log, "task_failed", level=40, batch_id=batch_id, a2a_task_id=task.id,
+                error_code=type(error).__name__, status="FAILED",
+            )
             if started and idem_key:
                 error_response = {"status": "FAILED_RETRYABLE", "batchId": batch_id, "error": safe_reason}
                 self.store.finish_a2a_task(self.agent_name, idem_key, error_response, "FAILED")

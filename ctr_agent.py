@@ -46,6 +46,8 @@ class GroupDecision:
     parties: list[PartyRoleTotal]
     rule_set_version: str
     case_id: str | None = None
+    amends_prior: bool = False
+    prior_bsa_id: str | None = None
 
 
 @dataclass
@@ -132,6 +134,16 @@ class CTRAgent:
         accounts = {row["account_id"]: row for row in _read_csv(self.data_dir / "accounts.csv")}
         branches = {row["branch_id"] for row in _read_csv(self.data_dir / "branches.csv")}
         relationships = _read_csv(self.data_dir / "relationships.csv")
+        return self.screen(transactions, parties, accounts, branches, relationships)
+
+    def screen(
+        self,
+        transactions: list[dict[str, str]],
+        parties: dict[str, dict[str, str]],
+        accounts: dict[str, dict[str, str]],
+        branches: set[str],
+        relationships: list[dict[str, str]],
+    ) -> AgentResult:
         relationship_map: dict[str, list[tuple[str, str]]] = defaultdict(list)
         for relationship in relationships:
             relationship_map[relationship["account_id"]].append(
@@ -175,6 +187,9 @@ class CTRAgent:
                 transaction_statuses[transaction_id] = "EXEMPT"
                 continue
             if row["currency_involved"].strip().lower() not in {"true", "yes", "1"}:
+                transaction_statuses[transaction_id] = "NON_CURRENCY"
+                continue
+            if row.get("is_ctr_reportable", "").strip().upper() == "N":
                 transaction_statuses[transaction_id] = "NON_CURRENCY"
                 continue
 

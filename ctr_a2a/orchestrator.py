@@ -18,10 +18,19 @@ from a2a.client import A2ACardResolver, ClientConfig, create_client
 from a2a.helpers import new_text_message
 from a2a.types import Role, SendMessageRequest
 
+import ctr_perf
+
 from .state_store import StateStore
 
 PROJECT_DIR = Path(__file__).parents[1]
-DEFAULT_PORTS = {"detection": 8081, "alerts": 8082, "efile": 8083, "submission": 8084, "exceptions": 8085}
+DEFAULT_PORTS = {
+    "detection": 8081,
+    "alerts": 8082,
+    "efile": 8083,
+    "submission": 8084,
+    "exceptions": 8085,
+    "operations": 8086,
+}
 
 
 def _task_idempotency_key(batch_id: str, stage: str, attempt_version: str) -> str:
@@ -51,7 +60,7 @@ async def _send_a2a(
     retries: int = 2,
 ) -> dict[str, Any]:
     request_payload = {**payload, "idempotencyKey": idempotency_key}
-    async with httpx.AsyncClient(timeout=20.0) as http:
+    async with httpx.AsyncClient(timeout=90.0) as http:
         resolver = A2ACardResolver(httpx_client=http, base_url=base_url)
         agent_card = await resolver.get_agent_card()
         client = await create_client(
@@ -106,6 +115,30 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
     env = os.environ.copy()
     env["PYTHONPATH"] = str(PROJECT_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     py = sys.executable
+    use_sftp = bool(getattr(args, "sftp", False))
+    sftp_server = None
+    if use_sftp:
+        from mock_fincen.sftp_server import MockFinCenSftpServer
+
+        sftp_server = MockFinCenSftpServer(
+            args.output / "mock_fincen_sftp",
+            port=int(getattr(args, "sftp_port", 2222)),
+            ack_delay_ms=int(getattr(args, "ack_delay_ms", 500)),
+        ).start()
+    sampler = ctr_perf.ResourceSampler().start()
+    startup_started = ctr_perf.now_ns()
+    stages: list[dict[str, Any]] = []
+
+    async def call(stage: str, payload: dict[str, Any]) -> dict[str, Any]:
+        started = ctr_perf.now_ns()
+        result = await _send_a2a(
+            f"http://127.0.0.1:{ports[stage]}",
+            payload,
+            _task_idempotency_key(batch_id, stage, args.attempt_version),
+        )
+        stages.append(ctr_perf.stage_metrics(stage, ctr_perf.ms_since(started), result))
+        return result
+
     try:
         for agent_name, port in ports.items():
             process = await asyncio.create_subprocess_exec(
@@ -133,21 +166,13 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
         for process, (agent_name, port) in zip(services, ports.items()):
             await _wait_until_ready(f"http://127.0.0.1:{port}", process)
 
-        detection = await _send_a2a(
-            f"http://127.0.0.1:{ports['detection']}",
-            {"action": "DETECT_AND_AGGREGATE", "batchId": batch_id},
-            _task_idempotency_key(batch_id, "detection", args.attempt_version),
-        )
-        alerts = await _send_a2a(
-            f"http://127.0.0.1:{ports['alerts']}",
-            {"action": "CREATE_ALERTS", "batchId": batch_id},
-            _task_idempotency_key(batch_id, "alerts", args.attempt_version),
-        )
-        exception_result = await _send_a2a(
-            f"http://127.0.0.1:{ports['exceptions']}",
-            {"action": "REVIEW_HELD_AGGREGATIONS", "batchId": batch_id},
-            _task_idempotency_key(batch_id, "exceptions", args.attempt_version),
-        )
+        startup_ms = ctr_perf.ms_since(startup_started)
+        batch_started = ctr_perf.now_ns()
+
+        detection = await call("detection", {"action": "DETECT_AND_AGGREGATE", "batchId": batch_id})
+        alerts = await call("alerts", {"action": "CREATE_ALERTS", "batchId": batch_id})
+        exception_result = await call("exceptions", {"action": "REVIEW_HELD_AGGREGATIONS", "batchId": batch_id})
+        operations = await call("operations", {"action": "REFRESH_MVP_COVERAGE", "batchId": batch_id})
 
         approval_status = "WAITING_FOR_AUTHORIZATION"
         efile: dict[str, Any] = {"status": approval_status}
@@ -159,20 +184,17 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
                     "UPDATE ctr_alert SET status='AUTHORIZED' WHERE batch_id=? AND status='CREATED'",
                     (batch_id,),
                 )
-            efile = await _send_a2a(
-                f"http://127.0.0.1:{ports['efile']}",
-                {"action": "GENERATE_AND_VALIDATE_POC_XML", "batchId": batch_id},
-                _task_idempotency_key(batch_id, "efile", args.attempt_version),
-            )
+            efile = await call("efile", {"action": "GENERATE_AND_VALIDATE_POC_XML", "batchId": batch_id})
             if efile.get("status") == "XML_VALIDATED":
-                submission = await _send_a2a(
-                    f"http://127.0.0.1:{ports['submission']}",
-                    {"action": "MOCK_SUBMIT_AND_ACK", "batchId": batch_id},
-                    _task_idempotency_key(batch_id, "submission", args.attempt_version),
-                )
+                submit_payload: dict[str, Any] = {"action": "MOCK_SUBMIT_AND_ACK", "batchId": batch_id}
+                if sftp_server is not None:
+                    submit_payload["sftpConfig"] = str(sftp_server.root / "client.json")
+                submission = await call("submission", submit_payload)
 
         if submission.get("status") == "ACKNOWLEDGED_SYNTHETIC":
             store.set_batch_status(batch_id, "ACKNOWLEDGED_SYNTHETIC")
+        elif submission.get("status") == "REJECTED_BY_MOCK_FINCEN":
+            store.set_batch_status(batch_id, "SUBMISSION_REJECTED")
         elif efile.get("status") == "VALIDATION_FAILED":
             store.set_batch_status(batch_id, "EFILE_VALIDATION_FAILED")
         elif alerts.get("status") == "COMPLETED_WITH_ERRORS":
@@ -182,10 +204,26 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
         else:
             store.set_batch_status(batch_id, "AWAITING_AUTHORIZATION")
 
+        batch_ms = ctr_perf.ms_since(batch_started)
+        performance = ctr_perf.run_metrics(
+            batch_id=batch_id,
+            input_transactions=int(detection.get("totalTransactions") or 0),
+            startup_ms=startup_ms,
+            batch_ms=batch_ms,
+            stages=stages,
+            resources=sampler.stop(),
+        )
+        with store.connect() as db:
+            db.execute(
+                """INSERT INTO performance_run(run_id,batch_id,configuration,metrics_json,created_at)
+                   VALUES(?,?,?,?,?)""",
+                (uuid.uuid4().hex, batch_id, "A2A_MULTI_AGENT", json.dumps(performance), datetime.now(timezone.utc).isoformat()),
+            )
         snapshot = store.snapshot(batch_id)
         summary = {
+            "performance": performance,
             "batchId": batch_id,
-            "architecture": "5 independent A2A 1.0 JSON-RPC agents",
+            "architecture": "6 independent A2A 1.0 JSON-RPC agents",
             "attemptVersion": args.attempt_version,
             "agents": {
                 "detectionAggregation": detection,
@@ -193,14 +231,15 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
                 "alertCreation": alerts,
                 "efileCreation": efile,
                 "submissionAcknowledgment": submission,
+                "mvpOperations": operations,
             },
             "monitoring": snapshot,
             "simulationFlags": {
                 "approval": bool(args.simulate_approval),
-                "sftp": False,
+                "sftp": use_sftp,
                 "fincenSubmission": False,
                 "llm": False,
-                "rag": False,
+                "rag": True,
             },
         }
         args.output.mkdir(parents=True, exist_ok=True)
@@ -209,6 +248,8 @@ async def run_batch(args: argparse.Namespace) -> dict[str, Any]:
         summary["workflowResultPath"] = str(summary_path)
         return summary
     finally:
+        if sftp_server is not None:
+            sftp_server.stop()
         for process in services:
             if process.returncode is None:
                 process.terminate()
@@ -230,7 +271,7 @@ def _check_ports_free(base_port: int) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run the local five-agent CTR A2A POC")
+    parser = argparse.ArgumentParser(description="Run the local six-agent CTR A2A POC")
     parser.add_argument("--batch-id")
     parser.add_argument("--attempt-version", default="v1", help="Use a new version only for an intentional reprocess after corrected source data")
     parser.add_argument("--data", type=Path, default=PROJECT_DIR / "data" / "phase1")
@@ -239,6 +280,9 @@ def main() -> None:
     parser.add_argument("--rules", type=Path, default=PROJECT_DIR / "rules" / "ctr_rules.json")
     parser.add_argument("--base-port", type=int, default=8081)
     parser.add_argument("--simulate-approval", action="store_true", help="Test-only synthetic approval; not a real filing authorization")
+    parser.add_argument("--sftp", action="store_true", help="Submit to the loopback mock FinCEN SFTP server instead of a local file copy")
+    parser.add_argument("--sftp-port", type=int, default=2222)
+    parser.add_argument("--ack-delay-ms", type=int, default=500, help="Synthetic mock acknowledgement delay")
     args = parser.parse_args()
     _check_ports_free(args.base_port)
     result = asyncio.run(run_batch(args))

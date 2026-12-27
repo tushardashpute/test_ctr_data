@@ -1,11 +1,12 @@
 # CTR eligibility screening prototype
 
 This is a deterministic Python prototype for screening synthetic transaction
-data. It uses no LLM to decide eligibility. It does **not** create an official
-FinCEN Form 112 or submit filings/process acknowledgments. It can generate an
-internal synthetic XML draft and validate it against the project's own POC XSD
-and screening business rules; this is **not** validation against FinCEN's
-official XML schema.
+data. It uses no LLM to decide eligibility. E-file generation now follows the
+official FinCEN CTR XML Schema User Guide and `EFL_CTRXBatchSchema.xsd`.
+Acknowledgement simulation follows the official CTR XML acknowledgement format
+and `EFL_BatchAcknowledgementSchema.xsd`. Files are **not** submitted to BSA
+E-Filing. RAG over the official FinCEN PDFs is advisory for review and citation
+only.
 
 ## Basic concepts
 
@@ -30,13 +31,16 @@ official XML schema.
   business-date scope is held conservatively.
 - **Rule set:** A versioned configuration with an effective date range. The
   transaction's business date determines which single rule-set version applies.
-- **POC e-file draft:** Internal XML shaped for this demonstration and checked
-  against the repository's own test XSD. It is not a FinCEN submission file.
+- **CTRX e-file batch:** XML generated in the official FinCEN CTR batch format
+  (`fc2:EFilingBatchXML`, `FormTypeCode` `CTRX`) and validated against the
+  official CTR schema plus selected user-guide business rules. It is a local
+  test batch, not a production BSA E-Filing submission.
 
 ## Incomplete input and model use
 
-The agent does **not** use an LLM or RAG. Required transaction and relevant
-party fields are checked deterministically. Rows with missing or invalid required
+Eligibility decisions do **not** use an LLM or RAG. Required transaction and relevant
+party fields are checked deterministically. RAG over official FinCEN documents
+may cite filing and acknowledgement rules for reviewers. Rows with missing or invalid required
 information are marked `INCOMPLETE`, appear in `validationIssues`, and are
 excluded from aggregation. The A2A workflow holds the attributable aggregation
 and continues unrelated, validated scopes; if the bad row cannot be assigned a
@@ -74,46 +78,51 @@ authoritative source data and audited.
    roles by the prototype's relationship logic.
 7. **Decide:** Compare each separate direction to the selected rule-set
    threshold. Create a candidate case when either is strictly greater.
-8. **Create JSON/XML draft:** Candidate cases receive a synthetic case ID and
-   contain Part I-style party-role data, Part II-style transaction totals and
-   detail, branch context, and Part IV test placeholders.
-9. **Validate draft:** Check the local POC XSD and additional cross-record and
-   reconciliation rules. A passing result means `VALID_POC` only.
-10. **Stop before filing:** There is no official FinCEN XSD validation,
-    authorized approval, BSA E-Filing transport, acknowledgment handling, or
-    BSA ID storage in this prototype.
+8. **Create JSON/CTRX batch:** Candidate cases receive a synthetic case ID and
+   are written as official FinCEN CTR XML activities, including transmitter,
+   filing institution, transaction location, person-involved parties, and
+   currency transaction activity details.
+9. **Validate batch:** Check the official FinCEN CTR XSD and selected user-guide
+   business rules. A passing result means `VALID_CTRX` for this local test file.
+10. **Simulate acknowledgement:** A local mock returns an official-format
+    acknowledgement XML with synthetic 14-digit BSA IDs. Nothing is sent to
+    FinCEN.
 
 ## Five-agent A2A POC
 
 The local workflow runs five independent Python processes and uses the
 open-source A2A Python SDK (A2A 1.0 JSON-RPC) for batch-reference messages. The
-shared SQLite ledger is the durable work/result store; A2A messages carry a
-batch ID and idempotency key rather than the 100 transaction payloads.
+shared PostgreSQL ledger is the durable work/result store; A2A messages carry a
+batch ID and idempotency key rather than the 100 transaction payloads. Source
+extracts stay in this project's CSV format. Customer, account, branch,
+relationship, and cash deposit/withdrawal ideas from the reference screens are
+stored in this project's own `loaded_*`, `teller_*`, and `filing_*` tables.
+Screenshot `CTR_` filing tables are not recreated.
 
-For this five-agent workflow, the default input is the dedicated Phase 1 target
+For this six-agent workflow, the default input is the dedicated Phase 1 target
 fixture at `data/phase1/`. Generate it before running:
 
 ```powershell
-python generate_phase1_fixture.py
-python -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-001 --simulate-approval
+py -3.13 generate_phase1_fixture.py
+py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-001 --simulate-approval
 ```
 
 | Agent | Responsibility | Current POC behavior |
 |---|---|---|
 | 1. Detection & Aggregation | Validate, classify, aggregate and create candidate work | Deterministic rules, per-transaction statuses, held aggregation scopes, candidate persistence |
 | 2. Alert Creation | Create candidate alerts idempotently | Unique candidate-to-alert constraint, retries failed candidates, blocks downstream work while alerts are pending |
-| 3. E-File Creation | Create and validate CTR XML draft | Synthetic POC XML plus local XSD/reconciliation only; not official FinCEN XML |
-| 4. Submission & Acknowledgment | Transport a validated file and record response | Copies to a local mock directory and creates synthetic BSA IDs/acknowledgment; no SFTP protocol or government endpoint |
-| 5. Exception Analysis | Review complex or held items | Routes to manual review; no RAG corpus or LLM inference is configured yet |
+| 3. E-File Creation | Create and validate CTR XML batch | Official FinCEN CTRX XML, validated against the official CTR schema |
+| 4. Submission & Acknowledgment | Transport a validated file and record response | Copies to a local mock directory and writes official-format acknowledgement XML with synthetic BSA IDs |
+| 5. Exception Analysis | Review complex or held items | Routes to manual review and cites official FinCEN documents through local RAG |
 
 ```mermaid
 flowchart TD
-    S[SQLite ledger and synthetic CSVs] --> A1[Agent 1: Detection and Aggregation]
+    S[PostgreSQL ledger and synthetic CSVs] --> A1[Agent 1: Detection and Aggregation]
     A1 -->|known attributable scope| H[Hold affected aggregation]
     H --> A5[Agent 5: Exception routing]
     A1 -->|unaffected candidates| A2[Agent 2: Alert Creation]
-    A2 -->|synthetic authorization only| A3[Agent 3: E-File Draft and POC Validation]
-    A3 -->|valid POC XML only| A4[Agent 4: Local Mock Submission and Ack]
+    A2 -->|synthetic authorization only| A3[Agent 3: CTRX E-File and Official Schema Validation]
+    A3 -->|valid CTRX XML only| A4[Agent 4: Local Mock Submission and Official ACK]
     A1 -. A2A batch reference .-> A2
     A2 -. A2A batch reference .-> A3
     A3 -. A2A batch reference .-> A4
@@ -122,7 +131,7 @@ flowchart TD
 Run the end-to-end local A2A workflow from this project directory:
 
 ```powershell
-python -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001
+py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001
 ```
 
 By default, the run stops awaiting authorization. To exercise the entire
@@ -130,19 +139,28 @@ synthetic path, including a **test-only simulated approval** and local mock
 acknowledgment, run:
 
 ```powershell
-python -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001 --simulate-approval
+py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001 --simulate-approval
 ```
 
 This never uses the configured `OPENAI_API_KEY`, does not invoke an LLM, does
 not connect to FinCEN, and does not use SFTP. The mock handoff is a local file
-copy. Run the monitoring UI in another terminal:
+copy. Exception review may retrieve official FinCEN citations through local RAG.
+Run the filing operations UI in another terminal:
 
 ```powershell
-python -m streamlit run ctr_a2a/dashboard.py
+py -3.13 -m streamlit run ctr_ui/app.py
 ```
 
-The default runtime SQLite ledger and mock artifacts are under
-`data/runtime/`. Override them with `--db` and `--output`. The five services
+The UI requires login. Demo roles are `viewer`, `analyst`, `filer`, and `admin`.
+Open one CTR alert work item to review the filing packet, validations,
+persons involved, branch, transactions, and amounts, then change the filing
+step. Analyst and admin can edit the alert to correct validations. Ready to
+e-file stays blocked when validations remain. See `ctr_ui/README.md` for the
+local demo passwords and access rules.
+
+The default ledger is the local PostgreSQL 19 database `ctr_poc` on
+`127.0.0.1:5434`. Mock artifacts stay under `data/runtime/`. Override the
+database with `CTR_DATABASE_URL` and artifacts with `--output`. The five services
 listen only on loopback ports 8081-8085; provide `--base-port` to choose another
 unused consecutive port range. Set `CTR_HEARTBEAT_SECONDS` to change heartbeat
 frequency (default 5 seconds) and `CTR_HEARTBEAT_TIMEOUT_SECONDS` to change the
@@ -161,8 +179,8 @@ offline threshold (default 20 seconds).
 - The ledger stores batch status, transaction outcomes, aggregation outcomes,
   candidates, alerts, checkpoints, A2A task results/retry counts, heartbeats,
   processing errors, e-file status and synthetic submission/ack status.
-- Stable IDs and SQLite unique constraints prevent duplicate candidates,
-  alerts, and synthetic acknowledgment records. Repeating a completed A2A call
+- Stable IDs and PostgreSQL unique constraints prevent duplicate candidates,
+  alerts, and official-format acknowledgment records. Repeating a completed A2A call
   with the same idempotency key returns its saved result.
 - The orchestrator uses exponential backoff and reuses the same idempotency key
   after uncertain A2A responses. For intentionally corrected source data, use a
@@ -177,7 +195,7 @@ offline threshold (default 20 seconds).
 
 These are local POC mechanisms, not a production scheduler or high-availability
 system. SDK task state is in-memory; the business task ledger and results are
-persisted separately in SQLite. Recovery after a crash requires an orchestrator
+persisted separately in PostgreSQL. Recovery after a crash requires an orchestrator
 or operator to replay pending work. There is no automatic process supervisor.
 
 ### Failure tests covered
@@ -187,16 +205,16 @@ aggregation behavior, retry after correcting source data, alert-level failure
 and retry, duplicate alert prevention, orphaned A2A task recovery, stale
 heartbeat/offline reporting, a simulated database write outage, and a real
 five-process A2A end-to-end run repeated with the same idempotency keys. The
-complete local test command is `python -m pytest`. A dedicated Phase 1 A2A test
+complete local test command is `py -3.13 -m pytest`. A dedicated Phase 1 A2A test
 also verifies the 75/25 transaction split, 35 alerts, 5 manual-review alerts,
-30 XML reports, and 30 synthetic acknowledgments.
+30 XML reports, and 30 official-format acknowledgments.
 
 ### Phase 1 Target Dataset
 
 `generate_phase1_fixture.py` creates a **separate** 100-row fixture in
 `data/phase1/`. The earlier `data/` fixture remains unchanged for broad
 25-scenario rule coverage and its sample output still has 19 candidates. The
-five-agent orchestrator defaults to `data/phase1/` so the target flow below is
+six-agent orchestrator defaults to `data/phase1/` so the target flow below is
 what a normal A2A POC run exercises.
 
 | Phase 1 metric | Expected |
@@ -224,18 +242,64 @@ expected group decisions are in [data/phase1/expected_results.csv](data/phase1/e
 These are synthetic test targets, not a measured production result or legal
 reportability determination. The “mandatory” fields are the prototype's
 configured completeness rules, not a complete official FinCEN field checklist.
-The recorded local demo run is [CTR-PHASE1-20261227_workflow.json](data/phase1/runtime/CTR-PHASE1-20261227_workflow.json).
-It produced one POC XML containing 30 reports at
-[CTR-PHASE1-20261227.xml](data/phase1/runtime/outbound/CTR-PHASE1-20261227.xml)
-and a mock acknowledgment at
-[CTR-PHASE1-20261227.json](data/phase1/runtime/mock_fincen/acknowledgments/CTR-PHASE1-20261227.json).
-The acknowledgment and BSA IDs are synthetic; the file was not sent to FinCEN.
+The previously recorded local demo artifacts under `data/phase1/runtime/` were
+produced by the earlier POC XML path. Re-run the Phase 1 orchestrator to emit a
+current official CTRX batch and acknowledgement XML. Acknowledgement BSA IDs
+remain synthetic test values; nothing is sent to FinCEN.
 
-The user-proposed AI exception-analysis phase is intentionally separate and
-not yet implemented: no official FinCEN PDFs are present in
-`rag-documents/`, no RAG index exists, and no Hugging Face model is loaded. Add
-current, approved, provenance-tracked source documents first; then implement
-retrieval with citations and keep model output advisory/manual-review only.
+Official FinCEN CTR XML, batch-testing, and schema-validation PDFs are stored in
+`rag-documents/fincen/ctr/` and indexed for local retrieval. Exception analysis
+returns those citations for manual review. No LLM fills missing filing data.
+
+## MVP status against the specification
+
+| MVP requirement | Status | Where |
+|---|---|---|
+| Deterministic rules, strict `> $10,000`, no netting | Done | `ctr_agent.py`, `rules/ctr_rules.json` |
+| Independent A2A agents, durable idempotency | Done (6 agents, not 4) | `ctr_a2a/` |
+| Official CTRX XML and XSD validation | Done | `ctr_fincen_xml.py`, `schemas/fincen/` |
+| 13-scenario, 100-transaction fixture, 35 CTRs | Done | `generate_mvp_spec_fixture.py`, `tests/test_mvp_spec_fixture.py` |
+| Mock FinCEN SFTP (loopback, pinned host key) | Done | `mock_fincen/sftp_server.py`, `ctr_sftp.py`, `--sftp` |
+| Acknowledgement: accepted, warnings, rejected | Done, see note below | `tests/test_sftp.py` |
+| End-to-end reconciliation (Step 24) | Done | `ctr_reconciliation.py`, UI Reconciliation |
+| Performance metrics and benchmark (Steps 20-22) | Done for configs A and C | `ctr_perf.py`, `benchmark.py`, UI Performance |
+| PII-safe structured logging (Step 19) | Done | `ctr_logging.py`, `logs/` |
+| Document registry and rule traceability (Steps 3, 5) | Registry done; 9 of 15 rule sources not on file | `ctr_registry.py`, UI Traceability |
+| Official document download, ChromaDB embeddings | Not done | see below |
+
+Run the new pieces from the project root with `.venv/bin/python`:
+
+```bash
+python generate_mvp_spec_fixture.py                     # data/mvp_spec/
+python -m ctr_a2a.orchestrator --batch-id MVP-1 --data data/mvp_spec --simulate-approval --sftp
+python ctr_reconciliation.py --batch-id MVP-1 --expected data/mvp_spec/expected_mvp_summary.json
+python benchmark.py --runs 5 --warmups 1                 # reports/performance_report.{json,csv}
+python ctr_registry.py                                   # reports/regulatory_traceability.csv
+```
+
+### Deliberate deviations and known gaps
+
+- **PostgreSQL instead of SQLite, and six agents instead of four.** The ledger is
+  PostgreSQL and an Exception Analysis and an MVP Operations agent were added.
+- **Rejection format.** The official CTR user guide only documents
+  `StatusCode="A"` for acknowledgements, and the official submission-status
+  schema is not in this repository. A rejected submission is therefore reported
+  as a clearly labelled **synthetic** `status.json`, not FinCEN's format.
+  Rejection is decided by validating the upload against the official XSD.
+- **Source documents.** The 31 CFR 1010.311, 1010.313 and 1020.315 texts, the
+  CTR FAQs and the filing instructions are not in `rag-documents/`. Nine rules
+  cite them, so the Traceability view shows those rules as implemented but
+  unverifiable. Nothing was generated or substituted.
+- **RAG.** Retrieval is a local keyword index, not the sentence-transformer and
+  ChromaDB design in the spec. It is advisory only.
+- **ATM and night deposits (CTR011, CTR012).** They aggregate like any cash
+  and set the XML indicators, but there is no handling for an unknown conductor.
+- **Benchmark.** Configurations B and D are not implemented. Defaults are 1
+  warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
+  `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
+  prediction for 1,000,000.
+- **Not implemented:** `RULE_EXECUTION_AUDIT` and `RAG_RETRIEVAL_AUDIT` tables,
+  integer-cent money (Decimal is used), and a supervised restart of agents.
 
 ## Validations currently implemented
 
@@ -270,7 +334,7 @@ retrieval with citations and keep model output advisory/manual-review only.
   configured required identity/address values.
 - Part III branch IDs must match the branches on included transactions; Part IV
   must be present.
-- The document must conform to `schemas/ctr_poc.xsd`.
+- The document must conform to the official FinCEN `EFL_CTRXBatchSchema.xsd`.
 
 These are the validations present in code today—not a complete legal, FinCEN
 form, or production control checklist. For example, official conditional field
@@ -280,23 +344,24 @@ submission controls still need authoritative specification and implementation.
 
 ## Run
 
-Use Python 3.10 or later. Install the project dependencies, then run these
-commands from the `CTR_Agent` directory:
+Use Python 3.10 or later. On this machine, `py -3.13` is the interpreter with
+the project packages installed. Install the project dependencies, then run
+these commands from the project directory:
 
 ```powershell
-python -m pip install -r requirements.txt
+py -3.13 -m pip install -r requirements.txt
 ```
 
-1. `python generate_fixture.py` regenerates the synthetic CSV files in `data/`.
-2. `python ctr_agent.py` screens the data with `rules/ctr_rules.json` and prints a JSON result.
-3. `python ctr_agent.py --rules rules/ctr_rules.json --output results.json` selects the rule configuration and writes the JSON result.
-4. `python ctr_efile.py --rules rules/ctr_rules.json` writes `data/sample_efile_draft.xml` and
+1. `py -3.13 generate_fixture.py` regenerates the synthetic CSV files in `data/`.
+2. `py -3.13 ctr_agent.py` screens the data with `rules/ctr_rules.json` and prints a JSON result.
+3. `py -3.13 ctr_agent.py --rules rules/ctr_rules.json --output results.json` selects the rule configuration and writes the JSON result.
+4. `py -3.13 ctr_efile.py --rules rules/ctr_rules.json` writes `data/sample_efile_draft.xml` and
   `data/sample_efile_validation.json`.
-5. `python -m pytest` runs the fixture, screening, and XML-draft tests.
+5. `py -3.13 -m pytest` runs the fixture, screening, CTRX, acknowledgement, and A2A tests.
 
-The generated draft contains one synthetic CTR record for each of the 19
+The generated batch contains one official CTRX `Activity` for each of the 19
 reportable scenarios in the fixture. The validation report should say
-`VALID_POC`, with `officialFinCENSchemaValidated: false` and
+`VALID_CTRX`, with `officialFinCENSchemaValidated: true` and
 `submissionReady: false`. See [sample_efile_draft.xml](data/sample_efile_draft.xml)
 and [sample_efile_validation.json](data/sample_efile_validation.json).
 
@@ -343,8 +408,8 @@ Abbreviated JSON shape for that case:
 
 For the full fixture, the checked-in JSON summary reports 29 grouped decisions,
 19 candidate cases, zero input validation issues, and zero incomplete input
-records. The XML draft validation report reports `VALID_POC` against the
-prototype-only XSD, with `officialFinCENSchemaValidated: false` and
+records. The XML validation report reports `VALID_CTRX` against the official
+FinCEN CTR schema, with `officialFinCENSchemaValidated: true` and
 `submissionReady: false`.
 
 ## Implemented screening rules
@@ -402,27 +467,27 @@ Scenario details and assumptions are in `data/README.txt`.
 | `data/expected_party_transaction_roles.csv` | Expected party-role amount aid; role amounts may overlap |
 | `data/phase1/` | Separate 100-transaction Phase 1 target fixture (75 contributing, 25 non-reportable, 35 alerts, 30 XML reports) |
 | `generate_phase1_fixture.py` | Regenerates the dedicated Phase 1 target fixture |
-| `data/phase1/runtime/CTR-PHASE1-20261227_workflow.json` | Actual local five-agent A2A demo run summary |
+| `data/phase1/runtime/CTR-PHASE1-20261227_workflow.json` | Actual local A2A demo run summary |
 | `rules/ctr_rules.json` | Versioned POC rule values and effective dates |
 | `data/sample_result.json` | Latest screening summary and per-group decisions |
-| `data/sample_efile_draft.xml` | Synthetic XML draft, explicitly not an official filing |
-| `data/sample_efile_validation.json` | Local POC schema/business-validation report |
+| `data/sample_efile_draft.xml` | Official-format FinCEN CTRX test batch generated from synthetic data |
+| `data/sample_efile_validation.json` | Official schema and business-validation report |
+| `config/fincen_filer.json` | Synthetic User Test transmitter/institution values, including TCC `TBSATEST` |
+| `schemas/fincen/` | Official FinCEN CTR, acknowledgement, base, and supporting schemas |
 
-`rag-documents/` is an intake scaffold for official FinCEN references,
-regulations, bank policies, and sanitized approved cases. It currently has no
-documents and is not connected to a RAG index. See its README for provenance,
-versioning, approval, privacy, and retrieval boundaries.
+`rag-documents/` holds the official FinCEN CTR XML filing guide, batch testing
+procedures, and schema-validation guidance used by the local RAG index. See its
+README for provenance, versioning, approval, privacy, and retrieval boundaries.
 
 ## Not production-ready
 
 The prototype accepts USD only and uses the supplied party/account relationships
-as authoritative. It does not resolve identity ambiguity, apply a complete
-exemption program, implement the full official CTR form/data dictionary, or
-validate against FinCEN's official XSD. The local schema is deliberately
-project-specific and exists only to test serialization and our own draft
-invariants. Filer/contact fields are synthetic placeholders. There is no durable
-checkpointing or idempotency, user authorization, PII protection, or BSA
-E-Filing connection. Do not send real customer data to this fixture or use its
-output as a filing decision without an approved control framework and
-compliance review. Before any official e-filing work, obtain the current official
-FinCEN schema and specification and validate against the exact supported release.
+as authoritative. Exemption handling covers transaction VALID/INVALID status and
+local DOEP designations. Multi-TIN and conductor-level aggregation, MIL, DOEP,
+workflow assignment, QA, amendments, audit, retention, purge, and internal
+reporting are included as synthetic local operations. CTRX generation follows the official XML user guide and
+schema for the fields this fixture can populate; filer/contact values are
+synthetic User Test placeholders, including TCC `TBSATEST`. There is no
+production authorization, PII protection, or BSA E-Filing connection. Do not
+send real customer data to this fixture or use its output as a filing decision
+without an approved control framework and compliance review.
