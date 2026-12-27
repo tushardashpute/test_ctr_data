@@ -1,0 +1,237 @@
+{
+  "batchId": "CTR-PHASE1-UI",
+  "mock": true,
+  "officialAckFormat": true,
+  "statusCode": "A",
+  "ackXmlPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\mock_fincen\\acknowledgments\\CTR-PHASE1-UI.xml",
+  "officialAckSchemaValidated": true,
+  "schemaErrors": [],
+  "activityCount": 30,
+  "accepted": 30,
+  "warningCount": 0,
+  "reports": [
+    {
+      "activitySeqNum": "1",
+      "bsaId": "31543220401470",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "42",
+      "bsaId": "31102000312528",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "83",
+      "bsaId": "31654302061131",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "124",
+      "bsaId": "31659421311644",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "165",
+      "bsaId": "31692021085373",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "206",
+      "bsaId": "31258758051807",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "247",
+      "bsaId": "31360052101543",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "288",
+      "bsaId": "31411997511880",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "329",
+      "bsaId": "31571715154520",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "370",
+      "bsaId": "31892430453679",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "411",
+      "bsaId": "31845355585852",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "452",
+      "bsaId": "31319246451549",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "493",
+      "bsaId": "31489713353932",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "540",
+      "bsaId": "31680086553388",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "581",
+      "bsaId": "31158141261005",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "628",
+      "bsaId": "31100946005444",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "669",
+      "bsaId": "31318225495909",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "710",
+      "bsaId": "31513464502615",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "751",
+      "bsaId": "31356001047365",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "792",
+      "bsaId": "31411764756210",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "833",
+      "bsaId": "31343156190472",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "880",
+      "bsaId": "31433520375218",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "921",
+      "bsaId": "31350503291313",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "962",
+      "bsaId": "31112004375743",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1009",
+      "bsaId": "31933134551423",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1050",
+      "bsaId": "31144016338821",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1091",
+      "bsaId": "31066615033080",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1132",
+      "bsaId": "31932633283021",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1173",
+      "bsaId": "31356205314634",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    },
+    {
+      "activitySeqNum": "1214",
+      "bsaId": "31409221822904",
+      "errors": [],
+      "status": "ACKNOWLEDGED"
+    }
+  ],
+  "ragCitations": [
+    {
+      "score": 0.577876,
+      "title": "FinCEN CTR XML Schema User Guide",
+      "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+      "version": "1.8 / August 2021",
+      "page": 75,
+      "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75",
+      "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  63 \n4. FinCEN CTR XML Acknowledgement Format  \nThe CTR XML batch acknowledgement file defined below is provided in XML format. The acknowledgement file will \ncontain a BSA Identifier and any corresponding acknowledgement errors associated with each FinCEN CTR <Activity> \nelement received in the batch submission. Please visit \nhttps://www.fincen.gov/sites/default/files/schema/base/EFL_BatchAcknowle"
+    },
+    {
+      "score": 0.481734,
+      "title": "FinCEN CTR XML Schema User Guide",
+      "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+      "version": "1.8 / August 2021",
+      "page": 80,
+      "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 80",
+      "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  68 \n4.2. Acknowledgement XML Example \nThe following is a sample FinCEN CTR acknowledgement XML generated by FinCEN and delivered to the batch filer.  \nFile type FinCEN CTRX Batch Acknowledgement XML (Sample) \nSample: <?xml version=\u201d1.0\u201d encoding=\u201dUTF-8\u201d?> \n<EFilingBatchXML StatusCode=\"A\" SeqNum=\u201d1\u201d> \n<EFilingSubmissionXML StatusCode=\"A\" SeqNum=\u201d1\u201d>  \n <EFilingActivityXML SeqNum=\u201d1\u201d> \n<BSAID>310000"
+    },
+    {
+      "score": 0.4752,
+      "title": "FinCEN CTR XML Schema User Guide",
+      "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+      "version": "1.8 / August 2021",
+      "page": 13,
+      "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+      "excerpt": "Figure 1 - CTR XML Batch File Layout (High-Level)"
+    },
+    {
+      "score": 0.433856,
+      "title": "FinCEN CTR XML Schema User Guide",
+      "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+      "version": "1.8 / August 2021",
+      "page": 77,
+      "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 77",
+      "excerpt": "NOTE: Elements marked with an asterisk * contain sub-elements. \nAttribute(s): SeqNum (this sequential number matches the value recorded in the associated batch submission) \nParent Element: EFilingSubmissionXML \nValue Restriction(s): n/a \nRemarks: none  \nExample: <EFilingActivityXML SeqNum=\u201d1\u201d> \n <BSAID>31000000000001</BSAID> \n <EFilingActivityErrorXML SeqNum=\u201d1\u201d> \n  \u2026 \n </EFilingActivityErrorXML> \n</EFilingActivityXML>\nElement Name: BSAID minOccurs: 1 maxOccurs: 1 \nDescription: Activity acknowle"
+    }
+  ],
+  "citationNotes": [
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 96"
+  ]
+}

@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<EFilingBatchXML StatusCode="A" SeqNum="1">
+  <EFilingSubmissionXML StatusCode="A" SeqNum="1">
+    <EFilingActivityXML SeqNum="1">
+      <BSAID>31220025241635</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+  </EFilingSubmissionXML>
+</EFilingBatchXML>

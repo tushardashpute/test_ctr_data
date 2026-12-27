@@ -1,6 +1,6 @@
 # RAG document library scaffold
 
-This folder is an empty intake structure. No regulatory PDFs, bank policies, or approved cases have been added yet. Do not treat filenames or folder presence as evidence of a current rule.
+This folder holds official FinCEN CTR XML filing documents used by the local RAG index. Bank policies and approved cases are still absent. Do not treat filenames or folder presence as evidence of a current rule beyond the recorded source, version, and hash.
 
 ## Planned layout
 
@@ -19,4 +19,4 @@ This folder is an empty intake structure. No regulatory PDFs, bank policies, or 
 5. Require retrieved answers to cite document and page/section. Retrieval may explain rules; deterministic, versioned rules remain authoritative for eligibility and filing validation.
 6. Treat approved-case examples as illustrative, not as governing policy. Restrict access and sanitize identifiers before ingesting.
 
-The CTR prototype currently does not index or retrieve these documents. RAG integration is a separate future task and must not change rule decisions without a controlled, tested, approved configuration change.
+The CTR prototype indexes the ingested official FinCEN CTR XML documents for advisory retrieval with citations. RAG must not change eligibility or filing decisions, invent missing values, or override schema and business-rule validation.

@@ -1,0 +1,64 @@
+party_id,party_type,legal_name,first_name,last_name,tin_type,tin,date_of_birth,address,city,state,zip,country,occupation,identification_type,identification_number,identification_issuing_state
+S01P01,Individual,Synthetic Person S01P01,Synthetic,S01P01,SSN,TEST-ONLY-S01P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P01,GA
+S01P02,Individual,Synthetic Person S01P02,Synthetic,S01P02,SSN,TEST-ONLY-S01P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P02,GA
+S01P03,Individual,Synthetic Person S01P03,Synthetic,S01P03,SSN,TEST-ONLY-S01P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P03,GA
+S01P04,Individual,Synthetic Person S01P04,Synthetic,S01P04,SSN,TEST-ONLY-S01P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P04,GA
+S01P05,Individual,Synthetic Person S01P05,Synthetic,S01P05,SSN,TEST-ONLY-S01P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P05,GA
+S01P06,Individual,Synthetic Person S01P06,Synthetic,S01P06,SSN,TEST-ONLY-S01P06,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P06,GA
+S01P07,Individual,Synthetic Person S01P07,Synthetic,S01P07,SSN,TEST-ONLY-S01P07,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P07,GA
+S01P08,Individual,Synthetic Person S01P08,Synthetic,S01P08,SSN,TEST-ONLY-S01P08,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P08,GA
+S01P09,Individual,Synthetic Person S01P09,Synthetic,S01P09,SSN,TEST-ONLY-S01P09,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P09,GA
+S01P10,Individual,Synthetic Person S01P10,Synthetic,S01P10,SSN,TEST-ONLY-S01P10,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S01P10,GA
+S02P01,Individual,Synthetic Person S02P01,Synthetic,S02P01,SSN,TEST-ONLY-S02P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S02P01,GA
+S02P02,Individual,Synthetic Person S02P02,Synthetic,S02P02,SSN,TEST-ONLY-S02P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S02P02,GA
+S02P03,Individual,Synthetic Person S02P03,Synthetic,S02P03,SSN,TEST-ONLY-S02P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S02P03,GA
+S02P04,Individual,Synthetic Person S02P04,Synthetic,S02P04,SSN,TEST-ONLY-S02P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S02P04,GA
+S02P05,Individual,Synthetic Person S02P05,Synthetic,S02P05,SSN,TEST-ONLY-S02P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S02P05,GA
+S03P01,Individual,Synthetic Person S03P01,Synthetic,S03P01,SSN,TEST-ONLY-S03P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S03P01,GA
+S03P02,Individual,Synthetic Person S03P02,Synthetic,S03P02,SSN,TEST-ONLY-S03P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S03P02,GA
+S03P03,Individual,Synthetic Person S03P03,Synthetic,S03P03,SSN,TEST-ONLY-S03P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S03P03,GA
+S03P04,Individual,Synthetic Person S03P04,Synthetic,S03P04,SSN,TEST-ONLY-S03P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S03P04,GA
+S03P05,Individual,Synthetic Person S03P05,Synthetic,S03P05,SSN,TEST-ONLY-S03P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S03P05,GA
+S04P01,Individual,Synthetic Person S04P01,Synthetic,S04P01,SSN,TEST-ONLY-S04P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S04P01,GA
+S04P02,Individual,Synthetic Person S04P02,Synthetic,S04P02,SSN,TEST-ONLY-S04P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S04P02,GA
+S04P03,Individual,Synthetic Person S04P03,Synthetic,S04P03,SSN,TEST-ONLY-S04P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S04P03,GA
+S04P04,Individual,Synthetic Person S04P04,Synthetic,S04P04,SSN,TEST-ONLY-S04P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S04P04,GA
+S04P05,Individual,Synthetic Person S04P05,Synthetic,S04P05,SSN,TEST-ONLY-S04P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S04P05,GA
+S05P01,Individual,Synthetic Person S05P01,Synthetic,S05P01,SSN,TEST-ONLY-S05P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S05P01,GA
+S05P02,Individual,Synthetic Person S05P02,Synthetic,S05P02,SSN,TEST-ONLY-S05P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S05P02,GA
+S05P03,Individual,Synthetic Person S05P03,Synthetic,S05P03,SSN,TEST-ONLY-S05P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S05P03,GA
+S05P04,Individual,Synthetic Person S05P04,Synthetic,S05P04,SSN,TEST-ONLY-S05P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S05P04,GA
+S05P05,Individual,Synthetic Person S05P05,Synthetic,S05P05,SSN,TEST-ONLY-S05P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S05P05,GA
+S06P01,Individual,Synthetic Person S06P01,Synthetic,S06P01,SSN,TEST-ONLY-S06P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S06P01,GA
+S06P02,Individual,Synthetic Person S06P02,Synthetic,S06P02,SSN,TEST-ONLY-S06P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S06P02,GA
+S06P03,Individual,Synthetic Person S06P03,Synthetic,S06P03,SSN,TEST-ONLY-S06P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S06P03,GA
+S06P04,Individual,Synthetic Person S06P04,Synthetic,S06P04,SSN,TEST-ONLY-S06P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S06P04,GA
+S06P05,Individual,Synthetic Person S06P05,Synthetic,S06P05,SSN,TEST-ONLY-S06P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S06P05,GA
+S07P01,Individual,Synthetic Person S07P01,Synthetic,S07P01,SSN,TEST-ONLY-S07P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S07P01,GA
+S08B01,Business,Synthetic Business S08B01,,,EIN,TEST-ONLY-S08B01,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S09P01,Individual,Synthetic Person S09P01,Synthetic,S09P01,SSN,TEST-ONLY-S09P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S09P01,GA
+S09P02,Individual,Synthetic Person S09P02,Synthetic,S09P02,SSN,TEST-ONLY-S09P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S09P02,GA
+S09P03,Individual,Synthetic Person S09P03,Synthetic,S09P03,SSN,TEST-ONLY-S09P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S09P03,GA
+S09P04,Individual,Synthetic Person S09P04,Synthetic,S09P04,SSN,TEST-ONLY-S09P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S09P04,GA
+S09P05,Individual,Synthetic Person S09P05,Synthetic,S09P05,SSN,TEST-ONLY-S09P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S09P05,GA
+S10P01,Individual,Synthetic Person S10P01,Synthetic,S10P01,SSN,TEST-ONLY-S10P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S10P01,GA
+S10P02,Individual,Synthetic Person S10P02,Synthetic,S10P02,SSN,TEST-ONLY-S10P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S10P02,GA
+S10P03,Individual,Synthetic Person S10P03,Synthetic,S10P03,SSN,TEST-ONLY-S10P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S10P03,GA
+S10P04,Individual,Synthetic Person S10P04,Synthetic,S10P04,SSN,TEST-ONLY-S10P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S10P04,GA
+S10P05,Individual,Synthetic Person S10P05,Synthetic,S10P05,SSN,TEST-ONLY-S10P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S10P05,GA
+S11P01,Individual,Synthetic Person S11P01,Synthetic,S11P01,SSN,TEST-ONLY-S11P01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S11P01,GA
+S11P02,Individual,Synthetic Person S11P02,Synthetic,S11P02,SSN,TEST-ONLY-S11P02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S11P02,GA
+S11P03,Individual,Synthetic Person S11P03,Synthetic,S11P03,SSN,TEST-ONLY-S11P03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S11P03,GA
+S11P04,Individual,Synthetic Person S11P04,Synthetic,S11P04,SSN,TEST-ONLY-S11P04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S11P04,GA
+S11P05,Individual,Synthetic Person S11P05,Synthetic,S11P05,SSN,TEST-ONLY-S11P05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S11P05,GA
+S12B01,Business,Synthetic Business S12B01,,,EIN,TEST-ONLY-S12B01,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S12C01,Individual,Synthetic Person S12C01,Synthetic,S12C01,SSN,TEST-ONLY-S12C01,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S12C01,GA
+S12C02,Individual,Synthetic Person S12C02,Synthetic,S12C02,SSN,TEST-ONLY-S12C02,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S12C02,GA
+S12C03,Individual,Synthetic Person S12C03,Synthetic,S12C03,SSN,TEST-ONLY-S12C03,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S12C03,GA
+S12C04,Individual,Synthetic Person S12C04,Synthetic,S12C04,SSN,TEST-ONLY-S12C04,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S12C04,GA
+S12C05,Individual,Synthetic Person S12C05,Synthetic,S12C05,SSN,TEST-ONLY-S12C05,1980-01-01,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,Synthetic test ID,TEST-S12C05,GA
+S13B01,Business,Synthetic Business S13B01,,,EIN,TEST-ONLY-S13B01,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S13B02,Business,Synthetic Business S13B02,,,EIN,TEST-ONLY-S13B02,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S13B03,Business,Synthetic Business S13B03,,,EIN,TEST-ONLY-S13B03,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S13B04,Business,Synthetic Business S13B04,,,EIN,TEST-ONLY-S13B04,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,
+S13B05,Business,Synthetic Business S13B05,,,EIN,TEST-ONLY-S13B05,,100 Synthetic Test Street,Atlanta,GA,30301,US,Synthetic test fixture,,,

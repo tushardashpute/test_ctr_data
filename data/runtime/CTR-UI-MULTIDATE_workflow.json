@@ -1,0 +1,887 @@
+{
+  "batchId": "CTR-UI-MULTIDATE",
+  "architecture": "6 independent A2A 1.0 JSON-RPC agents",
+  "attemptVersion": "v1",
+  "agents": {
+    "detectionAggregation": {
+      "agent": "DETECTION_AGGREGATION",
+      "batchId": "CTR-UI-MULTIDATE",
+      "candidateCount": 27,
+      "candidateIds": [
+        "CAND-4de90d6443702b15",
+        "CAND-e045165eef4cf0b5",
+        "CAND-cb935a0d8877bf9a",
+        "CAND-59f5c6041cd9dfde",
+        "CAND-a2859dac986afadf",
+        "CAND-db13b4298574a237",
+        "CAND-74dcecd2cc79c7bc",
+        "CAND-9e3b693d7f0c8ca0",
+        "CAND-a1932fa11477167b",
+        "CAND-d95cce3cb9336746",
+        "CAND-f2bf04eac95391c0",
+        "CAND-88f5f63cb4a657d7",
+        "CAND-ad01fd5a58597e90",
+        "CAND-1bb4f6ea2d538ff6",
+        "CAND-5db932865373ba23",
+        "CAND-8b83a659971f90ef",
+        "CAND-7d5ef176496878ec",
+        "CAND-76f35b8562f86c08",
+        "CAND-1a0e650ef52dd48b",
+        "CAND-4b3904982807a0e6",
+        "CAND-6ee80585d2910ca3",
+        "CAND-073dc72c1c2a67a3",
+        "CAND-f7f6214879e77fe3",
+        "CAND-4302128039bb9d18",
+        "CAND-2a02ed0d91e4d675",
+        "CAND-e225ea428b55cfe1",
+        "CAND-bfc3653dd8c895d6"
+      ],
+      "evaluatedTransactions": 109,
+      "failedTransactions": 1,
+      "heldAggregations": 1,
+      "nonReportableTransactionCount": 23,
+      "processingDurationMs": 1228.155,
+      "reportableTransactionCount": 87,
+      "ruleSetVersions": [
+        "CTR-POC-1.0.0"
+      ],
+      "status": "COMPLETED_WITH_ERRORS",
+      "supersededCandidates": 18,
+      "totalTransactions": 110
+    },
+    "exceptionAnalysis": {
+      "agent": "EXCEPTION_ANALYSIS",
+      "batchId": "CTR-UI-MULTIDATE",
+      "items": [
+        {
+          "aggregationKey": "2026-12-21|P02A|CTR-POC-1.0.0",
+          "businessDate": "2026-12-21",
+          "partyId": "P02A",
+          "reason": "At least one transaction in this aggregation is incomplete",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 1",
+              "excerpt": "Financial Crimes Enforcement Network\nFinCEN CTR XML Schema User Guide (Version 1.5 | January 2020)\nFinCEN Currency Transaction Report (CTR) \nElectronic Filing Requirements \nUser Guide \nFinancial Crimes Enforcement Network (FinCEN) \nXML Schema 2.0",
+              "page": 1,
+              "score": 0.288783,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+              "excerpt": "Figure 1 - CTR XML Batch File Layout (High-Level)",
+              "page": 13,
+              "score": 0.220489,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 105",
+              "excerpt": "*57. Date filed \nItem 57 Date filed: Enter the date a batch filed FinCEN CTR is filed in YYYYMMDD format where YYYY = year, MM = \nmonth, DD = day. Single digit days or months must be prefaced by a zero. This date will automatically be added to a \ndiscrete FinCEN CTR when a filer signs the FinCEN CTR. The date filed in a batch-filed FinCEN CTR must be the date \nthe FinCEN CTR is transmitted to FinCEN\u2019s BSA E-Filing System.  Any other date would not be the date the FinCEN \nCTR was filed.",
+              "page": 105,
+              "score": 0.211597,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 2",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  i\nDEPARTMENT OF THE TREASURY \nFINANCIAL CRIMES ENFORCEMENT NETWORK (FINCEN)",
+              "page": 2,
+              "score": 0.197294,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|CONDUCTOR|P04A|CTR-POC-1.0.0",
+          "alertId": "ALERT-c77c60ea8de23fbc",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-5145c3cd53eb2d89",
+          "missingFields": [
+            "Party P04A is missing TIN",
+            "FinCEN Item 2a (Person conducting transaction on own behalf) party P04A is missing TIN"
+          ],
+          "partyId": "P04A",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 1.101903,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 51",
+              "excerpt": "Element Name: OrganizationSubtypeID minOccurs: 0 maxOccurs: 1 \nActivity party type code definitions \n35 = Transmitter | 37 = Transmitter Contact | 30 = Reporting financial institution \n8 = Contact for assistance | 34 = Transaction location | 50 = Person conducting transaction on own \nbehalf | 17 = Person conducting transaction for another | 23 = Person on whose behalf this \ntransaction was conducted | 58 = Common carrier",
+              "page": 51,
+              "score": 0.964697,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.94455,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 23",
+              "excerpt": "NOTE: Each FinCEN CTR must record this element (along with the appropriate sub-elements) identifying \nthe required party types noted in the Party Elements introduction.  \nValue Restriction(s): n/a \nActivity party type code definitions \n35 = Transmitter | 37 = Transmitter Contact | 30 = Reporting financial institution \n8 = Contact for assistance | 34 = Transaction location | 50 = Person conducting transaction on own \nbehalf | 17 = Person conducting transaction for another | 23 = Person on whose b",
+              "page": 23,
+              "score": 0.893546,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|P04A|CTR-POC-1.0.0",
+          "alertId": "ALERT-d221ea2eabd14b5d",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-cb935a0d8877bf9a",
+          "missingFields": [
+            "P04A.tin"
+          ],
+          "partyId": "P04A",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        }
+      ],
+      "llmUsed": false,
+      "note": "RAG citations from official FinCEN CTR XML documents are advisory for manual review and do not fill missing filing data.",
+      "processingDurationMs": 35.417,
+      "ragUsed": true,
+      "status": "MANUAL_REVIEW_REQUIRED"
+    },
+    "alertCreation": {
+      "agent": "ALERT_CREATION",
+      "alreadyCreated": 5,
+      "batchId": "CTR-UI-MULTIDATE",
+      "candidateCount": 27,
+      "completeAlerts": 26,
+      "createdAlerts": 21,
+      "failedAlerts": 0,
+      "pendingReviewAlerts": 1,
+      "processingDurationMs": 814.245,
+      "status": "COMPLETED"
+    },
+    "efileCreation": {
+      "status": "WAITING_FOR_AUTHORIZATION"
+    },
+    "submissionAcknowledgment": {
+      "status": "NOT_SUBMITTED"
+    },
+    "mvpOperations": {
+      "agent": "MVP_OPERATIONS",
+      "allCovered": true,
+      "batchId": "CTR-UI-MULTIDATE",
+      "counts": {
+        "accepted": 0,
+        "alerts": 27,
+        "amendments": 0,
+        "assigned": 1,
+        "audit": 4,
+        "doep": 2,
+        "doepInvalid": 1,
+        "exemptions": 7,
+        "mil": 2,
+        "purged": 0,
+        "qaSelected": 3,
+        "queuedFilings": 0,
+        "retention": 52,
+        "workItems": 31
+      },
+      "processingDurationMs": 286.382,
+      "status": "COMPLETED"
+    }
+  },
+  "monitoring": {
+    "batch": {
+      "batch_id": "CTR-UI-MULTIDATE",
+      "status": "COMPLETED_WITH_ERRORS",
+      "input_count": 110,
+      "successful_count": 109,
+      "failed_count": 1,
+      "pending_count": 1,
+      "created_at": "2026-12-27T08:55:03.900+00:00",
+      "updated_at": "2026-12-27T09:06:11.672+00:00",
+      "error_reason": null
+    },
+    "transactionCounts": {
+      "INCOMPLETE": 1,
+      "EXEMPT": 6,
+      "CLASSIFIED": 99,
+      "NON_CURRENCY": 4
+    },
+    "aggregationCounts": {
+      "HELD_INCOMPLETE_INPUT": 1,
+      "NOT_REPORTABLE": 13,
+      "SUPERSEDED": 18,
+      "CANDIDATE": 27
+    },
+    "candidateCount": 45,
+    "alertCount": 27,
+    "alertCounts": {
+      "PENDING_REVIEW:INCOMPLETE": 1,
+      "CREATED:COMPLETE": 26
+    },
+    "agents": [
+      {
+        "agent_name": "alerts",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:11.624+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.057
+      },
+      {
+        "agent_name": "detection",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:11.604+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.077
+      },
+      {
+        "agent_name": "efile",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:10.246+00:00",
+        "details_json": "{\"port\": 8083}",
+        "heartbeatAgeSeconds": 1.435
+      },
+      {
+        "agent_name": "exceptions",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:11.643+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.038
+      },
+      {
+        "agent_name": "operations",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:11.665+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.016
+      },
+      {
+        "agent_name": "submission",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T09:06:10.247+00:00",
+        "details_json": "{\"port\": 8084}",
+        "heartbeatAgeSeconds": 1.434
+      }
+    ],
+    "errors": [
+      {
+        "error_id": 1,
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "TRANSACTION",
+        "work_item_id": "T110",
+        "error_code": "EXEMPTION_REVIEW",
+        "error_reason": "Claimed exemption is not validated",
+        "retry_count": 0,
+        "created_at": "2026-12-27T08:55:04.419+00:00"
+      },
+      {
+        "error_id": 2,
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "work_item_id": "2026-12-21|P02A|CTR-POC-1.0.0",
+        "error_code": "AGGREGATION_HELD",
+        "error_reason": "Incomplete related transaction; aggregation held to avoid undercount",
+        "retry_count": 0,
+        "created_at": "2026-12-27T08:55:04.446+00:00"
+      },
+      {
+        "error_id": 3,
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "TRANSACTION",
+        "work_item_id": "T110",
+        "error_code": "EXEMPTION_REVIEW",
+        "error_reason": "Claimed exemption is not validated",
+        "retry_count": 0,
+        "created_at": "2026-12-27T09:06:10.989+00:00"
+      },
+      {
+        "error_id": 4,
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "work_item_id": "2026-12-21|P02A|CTR-POC-1.0.0",
+        "error_code": "AGGREGATION_HELD",
+        "error_reason": "Incomplete related transaction; aggregation held to avoid undercount",
+        "retry_count": 0,
+        "created_at": "2026-12-27T09:06:11.020+00:00"
+      }
+    ],
+    "checkpoints": [
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P01A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:10.999+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P02A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.015+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P03A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.032+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P04A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.046+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P05A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.062+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P06A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.078+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P07A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.095+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P08A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.107+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P09A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.122+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P10A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.137+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P11A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.153+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.166+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P13C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.176+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P14C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.192+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P15B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.231+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P15C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.247+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P16A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.258+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P16C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.276+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P17A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.287+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P18B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.303+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P19B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.318+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P22A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.333+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P23A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.349+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P24A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.363+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P25B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.378+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P25C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.388+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P26A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.400+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P26B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.410+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P27B|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.420+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P27C|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.433+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-22|P01A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.445+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-22|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.460+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-23|P02A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.470+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-23|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.485+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-24|P03A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.495+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-24|P12A|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.510+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "BATCH",
+        "status": "COMPLETED",
+        "updated_at": "2026-12-27T08:55:05.761+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-073dc72c1c2a67a3",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:04.999+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-1a0e650ef52dd48b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.027+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-1bb4f6ea2d538ff6",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.053+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-2a02ed0d91e4d675",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.084+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-4302128039bb9d18",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.114+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-4b3904982807a0e6",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.140+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-4de90d6443702b15",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.166+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-59f5c6041cd9dfde",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.192+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-5db932865373ba23",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.219+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-6ee80585d2910ca3",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.246+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-74dcecd2cc79c7bc",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.274+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-76f35b8562f86c08",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.302+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-7d5ef176496878ec",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.329+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-88f5f63cb4a657d7",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.360+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-8b83a659971f90ef",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.389+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-9e3b693d7f0c8ca0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.420+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a1932fa11477167b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.454+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a2859dac986afadf",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.484+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-ad01fd5a58597e90",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.512+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-bfc3653dd8c895d6",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.546+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-cb935a0d8877bf9a",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T08:55:05.575+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-d95cce3cb9336746",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.605+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-db13b4298574a237",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.633+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-e045165eef4cf0b5",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.662+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-e225ea428b55cfe1",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.696+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-f2bf04eac95391c0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.725+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-f7f6214879e77fe3",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T08:55:05.757+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "DETECTION",
+        "checkpoint_key": "COMPLETE",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:11.593+00:00"
+      },
+      {
+        "batch_id": "CTR-UI-MULTIDATE",
+        "stage": "DETECTION",
+        "checkpoint_key": "START",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T09:06:10.467+00:00"
+      }
+    ],
+    "a2aTasks": [
+      {
+        "task_id": "54eb5992-2fff-4f15-a98b-ca15b63b3318",
+        "agent_name": "detection",
+        "batch_id": "CTR-UI-MULTIDATE",
+        "idempotency_key": "CTR-UI-MULTIDATE:detection:v1",
+        "status": "RETRY_PENDING",
+        "retry_count": 1,
+        "result_json": "{\"agent\": \"DETECTION_AGGREGATION\", \"batchId\": \"CTR-UI-MULTIDATE\", \"candidateCount\": 27, \"candidateIds\": [\"CAND-4de90d6443702b15\", \"CAND-e045165eef4cf0b5\", \"CAND-cb935a0d8877bf9a\", \"CAND-59f5c6041cd9dfde\", \"CAND-a2859dac986afadf\", \"CAND-db13b4298574a237\", \"CAND-74dcecd2cc79c7bc\", \"CAND-9e3b693d7f0c8ca0\", \"CAND-a1932fa11477167b\", \"CAND-d95cce3cb9336746\", \"CAND-f2bf04eac95391c0\", \"CAND-88f5f63cb4a657d7\", \"CAND-ad01fd5a58597e90\", \"CAND-1bb4f6ea2d538ff6\", \"CAND-5db932865373ba23\", \"CAND-8b83a659971f90ef\", \"CAND-7d5ef176496878ec\", \"CAND-76f35b8562f86c08\", \"CAND-1a0e650ef52dd48b\", \"CAND-4b3904982807a0e6\", \"CAND-6ee80585d2910ca3\", \"CAND-073dc72c1c2a67a3\", \"CAND-f7f6214879e77fe3\", \"CAND-4302128039bb9d18\", \"CAND-2a02ed0d91e4d675\", \"CAND-e225ea428b55cfe1\", \"CAND-bfc3653dd8c895d6\"], \"evaluatedTransactions\": 109, \"failedTransactions\": 1, \"heldAggregations\": 1, \"nonReportableTransactionCount\": 23, \"processingDurationMs\": 1228.155, \"reportableTransactionCount\": 87, \"ruleSetVersions\": [\"CTR-POC-1.0.0\"], \"status\": \"COMPLETED_WITH_ERRORS\", \"supersededCandidates\": 18, \"totalTransactions\": 110}",
+        "created_at": "2026-12-27T08:55:03.817+00:00",
+        "updated_at": "2026-12-27T09:06:11.598+00:00"
+      },
+      {
+        "task_id": "e91fa5e2-b51c-4c11-bb73-eab73da1077a",
+        "agent_name": "alerts",
+        "batch_id": "CTR-UI-MULTIDATE",
+        "idempotency_key": "CTR-UI-MULTIDATE:alerts:v1",
+        "status": "COMPLETED",
+        "retry_count": 0,
+        "result_json": "{\"agent\": \"ALERT_CREATION\", \"alreadyCreated\": 5, \"batchId\": \"CTR-UI-MULTIDATE\", \"candidateCount\": 27, \"completeAlerts\": 26, \"createdAlerts\": 21, \"failedAlerts\": 0, \"pendingReviewAlerts\": 1, \"processingDurationMs\": 814.245, \"status\": \"COMPLETED\"}",
+        "created_at": "2026-12-27T08:55:04.953+00:00",
+        "updated_at": "2026-12-27T08:55:05.766+00:00"
+      },
+      {
+        "task_id": "0de3ac34-9064-4f76-8ba2-d5582b0df6a5",
+        "agent_name": "exceptions",
+        "batch_id": "CTR-UI-MULTIDATE",
+        "idempotency_key": "CTR-UI-MULTIDATE:exceptions:v1",
+        "status": "COMPLETED",
+        "retry_count": 0,
+        "result_json": "{\"agent\": \"EXCEPTION_ANALYSIS\", \"batchId\": \"CTR-UI-MULTIDATE\", \"items\": [{\"aggregationKey\": \"2026-12-21|P02A|CTR-POC-1.0.0\", \"businessDate\": \"2026-12-21\", \"partyId\": \"P02A\", \"reason\": \"At least one transaction in this aggregation is incomplete\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 1\", \"excerpt\": \"Financial Crimes Enforcement Network\\nFinCEN CTR XML Schema User Guide (Version 1.5 | January 2020)\\nFinCEN Currency Transaction Report (CTR) \\nElectronic Filing Requirements \\nUser Guide \\nFinancial Crimes Enforcement Network (FinCEN) \\nXML Schema 2.0\", \"page\": 1, \"score\": 0.288783, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13\", \"excerpt\": \"Figure 1 - CTR XML Batch File Layout (High-Level)\", \"page\": 13, \"score\": 0.220489, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 105\", \"excerpt\": \"*57. Date filed \\nItem 57 Date filed: Enter the date a batch filed FinCEN CTR is filed in YYYYMMDD format where YYYY = year, MM = \\nmonth, DD = day. Single digit days or months must be prefaced by a zero. This date will automatically be added to a \\ndiscrete FinCEN CTR when a filer signs the FinCEN CTR. The date filed in a batch-filed FinCEN CTR must be the date \\nthe FinCEN CTR is transmitted to FinCEN\\u2019s BSA E-Filing System.  Any other date would not be the date the FinCEN \\nCTR was filed.\", \"page\": 105, \"score\": 0.211597, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 2\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  i\\nDEPARTMENT OF THE TREASURY \\nFINANCIAL CRIMES ENFORCEMENT NETWORK (FINCEN)\", \"page\": 2, \"score\": 0.197294, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|CONDUCTOR|P04A|CTR-POC-1.0.0\", \"alertId\": \"ALERT-c77c60ea8de23fbc\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-5145c3cd53eb2d89\", \"missingFields\": [\"Party P04A is missing TIN\", \"FinCEN Item 2a (Person conducting transaction on own behalf) party P04A is missing TIN\"], \"partyId\": \"P04A\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 1.101903, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 51\", \"excerpt\": \"Element Name: OrganizationSubtypeID minOccurs: 0 maxOccurs: 1 \\nActivity party type code definitions \\n35 = Transmitter | 37 = Transmitter Contact | 30 = Reporting financial institution \\n8 = Contact for assistance | 34 = Transaction location | 50 = Person conducting transaction on own \\nbehalf | 17 = Person conducting transaction for another | 23 = Person on whose behalf this \\ntransaction was conducted | 58 = Common carrier\", \"page\": 51, \"score\": 0.964697, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.94455, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 23\", \"excerpt\": \"NOTE: Each FinCEN CTR must record this element (along with the appropriate sub-elements) identifying \\nthe required party types noted in the Party Elements introduction.  \\nValue Restriction(s): n/a \\nActivity party type code definitions \\n35 = Transmitter | 37 = Transmitter Contact | 30 = Reporting financial institution \\n8 = Contact for assistance | 34 = Transaction location | 50 = Person conducting transaction on own \\nbehalf | 17 = Person conducting transaction for another | 23 = Person on whose b\", \"page\": 23, \"score\": 0.893546, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|P04A|CTR-POC-1.0.0\", \"alertId\": \"ALERT-d221ea2eabd14b5d\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-cb935a0d8877bf9a\", \"missingFields\": [\"P04A.tin\"], \"partyId\": \"P04A\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}], \"llmUsed\": false, \"note\": \"RAG citations from official FinCEN CTR XML documents are advisory for manual review and do not fill missing filing data.\", \"processingDurationMs\": 35.417, \"ragUsed\": true, \"status\": \"MANUAL_REVIEW_REQUIRED\"}",
+        "created_at": "2026-12-27T08:55:05.784+00:00",
+        "updated_at": "2026-12-27T08:55:05.819+00:00"
+      },
+      {
+        "task_id": "cc804b06-d70e-4c20-ab32-5b89ca311870",
+        "agent_name": "operations",
+        "batch_id": "CTR-UI-MULTIDATE",
+        "idempotency_key": "CTR-UI-MULTIDATE:operations:v1",
+        "status": "COMPLETED",
+        "retry_count": 0,
+        "result_json": "{\"agent\": \"MVP_OPERATIONS\", \"allCovered\": true, \"batchId\": \"CTR-UI-MULTIDATE\", \"counts\": {\"accepted\": 0, \"alerts\": 27, \"amendments\": 0, \"assigned\": 1, \"audit\": 4, \"doep\": 2, \"doepInvalid\": 1, \"exemptions\": 7, \"mil\": 2, \"purged\": 0, \"qaSelected\": 3, \"queuedFilings\": 0, \"retention\": 52, \"workItems\": 31}, \"processingDurationMs\": 286.382, \"status\": \"COMPLETED\"}",
+        "created_at": "2026-12-27T08:55:05.840+00:00",
+        "updated_at": "2026-12-27T08:55:06.125+00:00"
+      }
+    ],
+    "efile": null,
+    "submissionCounts": {
+      "ACKNOWLEDGED": 1
+    }
+  },
+  "simulationFlags": {
+    "approval": false,
+    "sftp": false,
+    "fincenSubmission": false,
+    "llm": false,
+    "rag": true
+  }
+}

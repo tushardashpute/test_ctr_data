@@ -1,0 +1,207 @@
+{
+  "benchmarkProcessResources": {
+    "avgCpuPercent": 105.44,
+    "peakCpuPercent": 617.1,
+    "peakMemoryMb": 605.31,
+    "samples": 149
+  },
+  "comparison": {
+    "candidateCountsMatch": true,
+    "likeForLike": {
+      "includes": "Detection stage processing in the agent adds ledger reads/writes, candidate persistence and MVP aggregation; config A does not.",
+      "multiAgentDetectionStageOverheadPercent": 134261.6,
+      "multiAgentDetectionStageProcessingMs": 1400.048,
+      "singleApplicationDetectionMs": 1.042
+    },
+    "multiAgentAvgMs": 3546.402,
+    "multiAgentEndToEndVsDetectionOnlyPercent": 340245.7,
+    "note": "Config C includes e-file generation, official XSD validation and mock submission; config A is detection only.",
+    "singleApplicationAvgMs": 1.042,
+    "throughput": {
+      "measuredEndToEndTps": 28.275,
+      "note": "Measured on 100 transactions with six process start-ups; not a prediction for 1,000,000 transactions.",
+      "productionTargetTps": 138.89
+    }
+  },
+  "configurations": {
+    "A_single_application": {
+      "candidates": 35,
+      "coldStartMs": 11.562,
+      "description": "One Python process, same rules, no A2A, no RAG, no database.",
+      "metrics": {
+        "totalBatchMs": {
+          "average": 1.042,
+          "count": 2,
+          "max": 1.053,
+          "min": 1.032,
+          "p50": 1.042,
+          "p95": 1.052,
+          "p99": 1.053,
+          "stdDev": 0.01
+        },
+        "transactionsPerSecond": {
+          "average": 95932.99,
+          "count": 2,
+          "max": 96899.22,
+          "min": 94966.76,
+          "p50": 95932.99,
+          "p95": 96802.597,
+          "p99": 96879.895,
+          "stdDev": 966.23
+        }
+      }
+    },
+    "C_multi_agent_a2a": {
+      "allAcknowledged": true,
+      "benchmarkSeconds": 18.0,
+      "candidates": 35,
+      "coldStartMs": 4203.523,
+      "description": "Six independent A2A agents, approval, official XML validation, mock submission and acknowledgement.",
+      "metrics": {
+        "a2aOverheadMs": {
+          "average": 142.132,
+          "count": 2,
+          "max": 160.083,
+          "min": 124.18,
+          "p50": 142.132,
+          "p95": 158.288,
+          "p99": 159.724,
+          "stdDev": 17.951
+        },
+        "avgCpuPercent": {
+          "average": 100.165,
+          "count": 2,
+          "max": 100.21,
+          "min": 100.12,
+          "p50": 100.165,
+          "p95": 100.206,
+          "p99": 100.209,
+          "stdDev": 0.045
+        },
+        "peakMemoryMb": {
+          "average": 604.685,
+          "count": 2,
+          "max": 605.31,
+          "min": 604.06,
+          "p50": 604.685,
+          "p95": 605.247,
+          "p99": 605.297,
+          "stdDev": 0.625
+        },
+        "startupMs": {
+          "average": 700.992,
+          "count": 2,
+          "max": 727.95,
+          "min": 674.033,
+          "p50": 700.992,
+          "p95": 725.254,
+          "p99": 727.411,
+          "stdDev": 26.959
+        },
+        "totalAgentProcessingMs": {
+          "average": 3383.177,
+          "count": 2,
+          "max": 3539.252,
+          "min": 3227.101,
+          "p50": 3383.177,
+          "p95": 3523.644,
+          "p99": 3536.13,
+          "stdDev": 156.075
+        },
+        "totalBatchMs": {
+          "average": 3546.402,
+          "count": 2,
+          "max": 3730.564,
+          "min": 3362.24,
+          "p50": 3546.402,
+          "p95": 3712.148,
+          "p99": 3726.881,
+          "stdDev": 184.162
+        },
+        "transactionsPerSecond": {
+          "average": 28.275,
+          "count": 2,
+          "max": 29.74,
+          "min": 26.81,
+          "p50": 28.275,
+          "p95": 29.593,
+          "p99": 29.711,
+          "stdDev": 1.465
+        }
+      },
+      "perStageMs": {
+        "alerts": {
+          "average": 1216.672,
+          "count": 2,
+          "max": 1239.58,
+          "min": 1193.764,
+          "p50": 1216.672,
+          "p95": 1237.289,
+          "p99": 1239.122,
+          "stdDev": 22.908
+        },
+        "detection": {
+          "average": 1400.048,
+          "count": 2,
+          "max": 1511.239,
+          "min": 1288.856,
+          "p50": 1400.048,
+          "p95": 1500.12,
+          "p99": 1509.015,
+          "stdDev": 111.192
+        },
+        "efile": {
+          "average": 153.13,
+          "count": 2,
+          "max": 153.803,
+          "min": 152.457,
+          "p50": 153.13,
+          "p95": 153.736,
+          "p99": 153.79,
+          "stdDev": 0.673
+        },
+        "exceptions": {
+          "average": 51.761,
+          "count": 2,
+          "max": 54.392,
+          "min": 49.131,
+          "p50": 51.761,
+          "p95": 54.129,
+          "p99": 54.339,
+          "stdDev": 2.631
+        },
+        "operations": {
+          "average": 186.457,
+          "count": 2,
+          "max": 189.187,
+          "min": 183.727,
+          "p50": 186.457,
+          "p95": 188.914,
+          "p99": 189.132,
+          "stdDev": 2.73
+        },
+        "submission": {
+          "average": 375.108,
+          "count": 2,
+          "max": 392.397,
+          "min": 357.82,
+          "p50": 375.108,
+          "p95": 390.668,
+          "p99": 392.051,
+          "stdDev": 17.288
+        }
+      }
+    }
+  },
+  "dataset": "/Users/tushar.dashpute/IdeaProjects/test_ctr_data/data/phase1",
+  "generatedAt": "2026-12-27T09:15:09.901661+00:00",
+  "notConfigured": [
+    "B (A2A without RAG)",
+    "D (A2A with parallel processing)"
+  ],
+  "protocol": {
+    "fullProtocol": false,
+    "measuredRuns": 2,
+    "warmups": 1
+  }
+}

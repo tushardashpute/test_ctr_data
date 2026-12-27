@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<EFilingBatchXML StatusCode="A" SeqNum="1">
+  <EFilingSubmissionXML StatusCode="A" SeqNum="1">
+    <EFilingActivityXML SeqNum="1">
+      <BSAID>31503320541110</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="44">
+      <BSAID>31534371420244</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="79">
+      <BSAID>31635399646400</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="122">
+      <BSAID>31541286203150</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="157">
+      <BSAID>31230444384049</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="210">
+      <BSAID>31034502135039</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="245">
+      <BSAID>31170206993585</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="282">
+      <BSAID>31173274655835</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="317">
+      <BSAID>31067093305476</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="360">
+      <BSAID>31192112375655</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="395">
+      <BSAID>31580129014388</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="432">
+      <BSAID>31950710180707</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="467">
+      <BSAID>31465100532554</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="509">
+      <BSAID>31532550818429</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="544">
+      <BSAID>31274740473457</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="586">
+      <BSAID>31342513141100</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="621">
+      <BSAID>31373109614346</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="656">
+      <BSAID>31574178453014</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+    <EFilingActivityXML SeqNum="694">
+      <BSAID>31153427331871</BSAID>
+      <EFilingActivityErrorXML SeqNum="1"/>
+    </EFilingActivityXML>
+  </EFilingSubmissionXML>
+</EFilingBatchXML>

@@ -1,0 +1,10 @@
+configuration,metric,count,min,max,average,p50,p95,p99,stdDev
+A_single_application,totalBatchMs,2,1.032,1.053,1.042,1.042,1.052,1.053,0.01
+A_single_application,transactionsPerSecond,2,94966.76,96899.22,95932.99,95932.99,96802.597,96879.895,966.23
+C_multi_agent_a2a,totalBatchMs,2,3362.24,3730.564,3546.402,3546.402,3712.148,3726.881,184.162
+C_multi_agent_a2a,startupMs,2,674.033,727.95,700.992,700.992,725.254,727.411,26.959
+C_multi_agent_a2a,a2aOverheadMs,2,124.18,160.083,142.132,142.132,158.288,159.724,17.951
+C_multi_agent_a2a,totalAgentProcessingMs,2,3227.101,3539.252,3383.177,3383.177,3523.644,3536.13,156.075
+C_multi_agent_a2a,transactionsPerSecond,2,26.81,29.74,28.275,28.275,29.593,29.711,1.465
+C_multi_agent_a2a,peakMemoryMb,2,604.06,605.31,604.685,604.685,605.247,605.297,0.625
+C_multi_agent_a2a,avgCpuPercent,2,100.12,100.21,100.165,100.165,100.206,100.209,0.045

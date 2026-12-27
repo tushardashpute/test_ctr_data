@@ -1,0 +1,38 @@
+{
+  "totalTransactions": 100,
+  "ctrAlertsAfterAggregation": 35,
+  "alertsWithAllMandatoryInformation": 35,
+  "alertsWithMissingMandatoryInformation": 0,
+  "ctrReportsGeneratedInEFile": 35,
+  "expectedCtrsByScenario": {
+    "S01": 10,
+    "S02": 5,
+    "S03": 5,
+    "S04": 2,
+    "S05": 5,
+    "S06": 5,
+    "S07": 1,
+    "S08": 1,
+    "S09": 0,
+    "S10": 0,
+    "S11": 0,
+    "S12": 1,
+    "S13": 0
+  },
+  "scenarioNames": {
+    "S01": "Single cash deposit > $10,000",
+    "S02": "Multiple cash deposits",
+    "S03": "Multiple cash withdrawals",
+    "S04": "Mixed cash-in and cash-out",
+    "S05": "Same party, multiple accounts",
+    "S06": "Same party, multiple branches",
+    "S07": "ATM cash deposits",
+    "S08": "Night deposits",
+    "S09": "Exactly $10,000",
+    "S10": "Below $10,000",
+    "S11": "Non-cash transactions",
+    "S12": "Known business deposit relationships",
+    "S13": "Valid exempt transactions"
+  },
+  "testOnly": true
+}

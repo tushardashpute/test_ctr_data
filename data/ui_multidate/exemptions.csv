@@ -1,0 +1,3 @@
+designation_id,party_id,exemption_type,effective_date,expiry_date,status,exempt_person_name,tin,tin_type,address,city,state,zip,country
+DOEP-P20A,P20A,PHASE_II,2026-01-01,2027-12-31,DESIGNATED,Synthetic Person P20A,TEST-ONLY-P20A,SSN,100 Synthetic Test Street,Atlanta,GA,30301,US
+DOEP-P28A,P28A,PHASE_II,2026-01-01,2027-12-31,DESIGNATED,Synthetic Person P28A,,SSN,100 Synthetic Test Street,Atlanta,GA,30301,US

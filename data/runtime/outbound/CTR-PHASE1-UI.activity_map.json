@@ -1,0 +1,224 @@
+{
+  "activityMap": [
+    {
+      "activitySeqNum": 1,
+      "caseId": "CTR-20261221-0015",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P015",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 42,
+      "caseId": "CTR-20261221-0020",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P020",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 83,
+      "caseId": "CTR-20261221-0026",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P026",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 124,
+      "caseId": "CTR-20261221-0019",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P019",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 165,
+      "caseId": "CTR-20261221-0030",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P030",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 206,
+      "caseId": "CTR-20261221-0028",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P028",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 247,
+      "caseId": "CTR-20261221-0006",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P006",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 288,
+      "caseId": "CTR-20261221-0009",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P009",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 329,
+      "caseId": "CTR-20261221-0022",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P022",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 370,
+      "caseId": "CTR-20261221-0017",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P017",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 411,
+      "caseId": "CTR-20261221-0027",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P027",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 452,
+      "caseId": "CTR-20261221-0024",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P024",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 493,
+      "caseId": "CTR-20261221-0001",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P001",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 540,
+      "caseId": "CTR-20261221-0008",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P008",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 581,
+      "caseId": "CTR-20261221-0004",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P004",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 628,
+      "caseId": "CTR-20261221-0010",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P010",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 669,
+      "caseId": "CTR-20261221-0018",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P018",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 710,
+      "caseId": "CTR-20261221-0007",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P007",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 751,
+      "caseId": "CTR-20261221-0023",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P023",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 792,
+      "caseId": "CTR-20261221-0016",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P016",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 833,
+      "caseId": "CTR-20261221-0003",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P003",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 880,
+      "caseId": "CTR-20261221-0029",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P029",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 921,
+      "caseId": "CTR-20261221-0013",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P013",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 962,
+      "caseId": "CTR-20261221-0005",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P005",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1009,
+      "caseId": "CTR-20261221-0021",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P021",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1050,
+      "caseId": "CTR-20261221-0011",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P011",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1091,
+      "caseId": "CTR-20261221-0012",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P012",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1132,
+      "caseId": "CTR-20261221-0014",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P014",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1173,
+      "caseId": "CTR-20261221-0025",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P025",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    },
+    {
+      "activitySeqNum": 1214,
+      "caseId": "CTR-20261221-0002",
+      "businessDate": "2026-12-21",
+      "applicablePartyId": "P002",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    }
+  ],
+  "activityCount": 30,
+  "partyCount": 215,
+  "totalAmount": 360000,
+  "formTypeCode": "CTRX",
+  "transmitterControlCode": "TBSATEST",
+  "ragCitations": [
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 20",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 12",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 19"
+  ]
+}

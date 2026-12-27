@@ -1,0 +1,1107 @@
+{
+  "batchId": "CTR-PHASE1-UI",
+  "architecture": "5 independent A2A 1.0 JSON-RPC agents",
+  "attemptVersion": "v1",
+  "agents": {
+    "detectionAggregation": {
+      "agent": "DETECTION_AGGREGATION",
+      "batchId": "CTR-PHASE1-UI",
+      "candidateCount": 35,
+      "candidateIds": [
+        "CAND-d596a3ad1c72b876",
+        "CAND-2a443c70e2dd9134",
+        "CAND-1225021b3077a543",
+        "CAND-57905322db09de04",
+        "CAND-54eb9b0b62328f75",
+        "CAND-72edee6ce669042e",
+        "CAND-2c973f70ce03941f",
+        "CAND-61bfb62e91938b3b",
+        "CAND-3aa3d0c7a2de6996",
+        "CAND-7ba1b52372b561c6",
+        "CAND-e1316a1e64477fee",
+        "CAND-a8b07889dd0c9f5d",
+        "CAND-6e96a421d4384fb9",
+        "CAND-d7ad40ba1c8e42c5",
+        "CAND-5ba3678e8a82b5f8",
+        "CAND-9a7bf2fa5e9e7c64",
+        "CAND-f335619fc5e003d0",
+        "CAND-135358a3bc0e9aab",
+        "CAND-f8096dc832a02acf",
+        "CAND-baf040d5f8341f9a",
+        "CAND-e4bf97569e6b5bed",
+        "CAND-d9ff8efe8727d587",
+        "CAND-b18fa45a7860658b",
+        "CAND-eb55cb15c2ac9fc9",
+        "CAND-0f8d5d73c2170137",
+        "CAND-cca2b6160a332561",
+        "CAND-179d68a4fcdcd47a",
+        "CAND-6b04a2a02c3ebd93",
+        "CAND-b5b9948da11b4695",
+        "CAND-d4d9b6f4c2fbd16d",
+        "CAND-cb80005d2327abb1",
+        "CAND-a6b015ef7ce4d3a4",
+        "CAND-23ec63472de45533",
+        "CAND-c563b0d78c583b90",
+        "CAND-323435c325734a9e"
+      ],
+      "evaluatedTransactions": 100,
+      "failedTransactions": 0,
+      "heldAggregations": 0,
+      "nonReportableTransactionCount": 25,
+      "processingDurationMs": 3197.918,
+      "reportableTransactionCount": 75,
+      "ruleSetVersions": [
+        "CTR-POC-1.0.0"
+      ],
+      "status": "DETECTION_COMPLETED",
+      "supersededCandidates": 0,
+      "totalTransactions": 100
+    },
+    "exceptionAnalysis": {
+      "agent": "EXCEPTION_ANALYSIS",
+      "batchId": "CTR-PHASE1-UI",
+      "items": [
+        {
+          "aggregationKey": "2026-12-21|P035|CTR-POC-1.0.0",
+          "alertId": "ALERT-15623bdb026df6f6",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-323435c325734a9e",
+          "missingFields": [
+            "P035.tin"
+          ],
+          "partyId": "P035",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|P033|CTR-POC-1.0.0",
+          "alertId": "ALERT-425b87b9f56d5f68",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-23ec63472de45533",
+          "missingFields": [
+            "P033.tin"
+          ],
+          "partyId": "P033",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|P034|CTR-POC-1.0.0",
+          "alertId": "ALERT-999b7cbb5c035425",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-c563b0d78c583b90",
+          "missingFields": [
+            "P034.tin"
+          ],
+          "partyId": "P034",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|P032|CTR-POC-1.0.0",
+          "alertId": "ALERT-bbad73d50a39f3f4",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-a6b015ef7ce4d3a4",
+          "missingFields": [
+            "P032.tin"
+          ],
+          "partyId": "P032",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        },
+        {
+          "aggregationKey": "2026-12-21|P031|CTR-POC-1.0.0",
+          "alertId": "ALERT-fe9efdec023cc27c",
+          "businessDate": "2026-12-21",
+          "candidateId": "CAND-cb80005d2327abb1",
+          "missingFields": [
+            "P031.tin"
+          ],
+          "partyId": "P031",
+          "sources": [
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110",
+              "excerpt": "*15. TIN (enter number in space provided and check appropriate type below) \na. Unknown \nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \npunctuation. If the number is unknown, check box 15 \u201cUnknown\u201d and leave Item 15 blank. See General Instruction 12 \nfor information on entering identifying numbers.\n16. TIN type \na. EIN \nb. SSN-ITIN \nc. Foreign \nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \u201cEIN\u201d if the p",
+              "page": 110,
+              "score": 0.383726,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50",
+              "excerpt": "Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \nAttribute(s): n/a \nParent Element: PartyIdentification \nElement \nRestriction(s): \nConditionally Required. Record this element when: \n\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \nIf the EIN is known, do not record this element.   \n\uf0b7 The party type is associated with the Perso",
+              "page": 50,
+              "score": 0.373836,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \nReporting Financial Institution \nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \nCTR Activity in the batch. \nContact for Assistance \nThis is the administrative office that should be contacted to obtain additional",
+              "page": 15,
+              "score": 0.366121,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            },
+            {
+              "citation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14",
+              "excerpt": "Financial Crimes Enforcement Network \nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \nXML declaration (prolog) \nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \nof the file.  \nEFilingBatchXML  \nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \nthe first element recorded in the file.  \nThe EFilingBatchXML element is parent to the following com",
+              "page": 14,
+              "score": 0.346057,
+              "sourceUrl": "https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf",
+              "title": "FinCEN CTR XML Schema User Guide",
+              "version": "1.8 / August 2021"
+            }
+          ],
+          "status": "MANUAL_REVIEW_REQUIRED"
+        }
+      ],
+      "llmUsed": false,
+      "note": "RAG citations from official FinCEN CTR XML documents are advisory for manual review and do not fill missing filing data.",
+      "processingDurationMs": 110.988,
+      "ragUsed": true,
+      "status": "MANUAL_REVIEW_REQUIRED"
+    },
+    "alertCreation": {
+      "agent": "ALERT_CREATION",
+      "alreadyCreated": 0,
+      "batchId": "CTR-PHASE1-UI",
+      "candidateCount": 35,
+      "completeAlerts": 30,
+      "createdAlerts": 30,
+      "failedAlerts": 0,
+      "pendingReviewAlerts": 5,
+      "processingDurationMs": 1362.509,
+      "status": "COMPLETED"
+    },
+    "efileCreation": {
+      "agent": "EFILE_CREATION",
+      "batchId": "CTR-PHASE1-UI",
+      "efilePath": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\outbound\\CTR-PHASE1-UI.xml",
+      "processingDurationMs": 651.891,
+      "reportCount": 30,
+      "status": "XML_VALIDATED",
+      "validation": {
+        "businessRulesValid": true,
+        "errors": [],
+        "formTypeCode": "CTRX",
+        "officialFinCENSchemaValidated": true,
+        "pocSchemaValid": false,
+        "ragCitations": [
+          "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+          "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75",
+          "BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6"
+        ],
+        "submissionReady": false,
+        "validationStatus": "VALID_CTRX",
+        "warnings": [
+          "Synthetic fixture identifiers were mapped to schema-valid test values where required by the FinCEN CTR XML user guide.",
+          "This file is a local CTRX batch for testing and was not submitted to BSA E-Filing.",
+          "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+          "BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6",
+          "Required Schemas for BSA XML Batch Reporting (schema validation guidance), page 2"
+        ]
+      }
+    },
+    "submissionAcknowledgment": {
+      "accepted": 30,
+      "ackPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\mock_fincen\\acknowledgments\\CTR-PHASE1-UI.xml",
+      "ackReviewPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\mock_fincen\\acknowledgments\\CTR-PHASE1-UI.json",
+      "agent": "SUBMISSION_ACK",
+      "batchId": "CTR-PHASE1-UI",
+      "fileSha256": "3cc5b205499a58dea7d47f81dd7ff0bac6f3aa2c0f95abd972a9800f540b7639",
+      "officialAckSchemaValidated": true,
+      "processingDurationMs": 1342.748,
+      "status": "ACKNOWLEDGED_SYNTHETIC",
+      "submittedPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\mock_fincen\\submissions\\CTR-PHASE1-UI.xml",
+      "warningCount": 0
+    }
+  },
+  "monitoring": {
+    "batch": {
+      "batch_id": "CTR-PHASE1-UI",
+      "status": "ACKNOWLEDGED_SYNTHETIC",
+      "input_count": 100,
+      "successful_count": 100,
+      "failed_count": 0,
+      "pending_count": 0,
+      "created_at": "2026-12-27T04:27:48.777+00:00",
+      "updated_at": "2026-12-27T04:27:57.187+00:00",
+      "error_reason": null
+    },
+    "transactionCounts": {
+      "CLASSIFIED": 94,
+      "NON_CURRENCY": 6
+    },
+    "aggregationCounts": {
+      "CANDIDATE": 35,
+      "NOT_REPORTABLE": 10
+    },
+    "candidateCount": 35,
+    "alertCount": 35,
+    "alertCounts": {
+      "AUTHORIZED:COMPLETE": 30,
+      "PENDING_REVIEW:INCOMPLETE": 5
+    },
+    "agents": [
+      {
+        "agent_name": "alerts",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T04:27:56.614+00:00",
+        "details_json": "{\"port\": 8082}",
+        "heartbeatAgeSeconds": 0.598
+      },
+      {
+        "agent_name": "detection",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T04:27:56.630+00:00",
+        "details_json": "{\"port\": 8081}",
+        "heartbeatAgeSeconds": 0.582
+      },
+      {
+        "agent_name": "efile",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T04:27:56.661+00:00",
+        "details_json": "{\"port\": 8083}",
+        "heartbeatAgeSeconds": 0.551
+      },
+      {
+        "agent_name": "exceptions",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T04:27:56.677+00:00",
+        "details_json": "{\"port\": 8085}",
+        "heartbeatAgeSeconds": 0.535
+      },
+      {
+        "agent_name": "submission",
+        "status": "RUNNING",
+        "last_heartbeat": "2026-12-27T04:27:57.168+00:00",
+        "details_json": "{\"activeBatch\": null}",
+        "heartbeatAgeSeconds": 0.044
+      }
+    ],
+    "errors": [],
+    "checkpoints": [
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N001|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.220+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N002|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.250+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N003|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.279+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N004|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.308+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N005|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.348+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N006|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.381+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N007|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.415+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N008|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.450+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N009|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.482+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P-N010|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.527+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P001|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.557+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P002|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.605+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P003|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.654+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P004|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.698+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P005|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.740+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P006|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.780+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P007|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.821+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P008|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.861+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P009|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.898+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P010|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.935+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P011|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:50.970+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P012|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.007+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P013|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.041+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P014|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.077+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P015|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.115+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P016|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.149+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P017|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.190+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P018|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.225+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P019|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.258+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P020|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.296+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P021|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.332+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P022|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.368+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P023|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.407+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P024|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.450+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P025|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.491+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P026|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.527+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P027|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.566+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P028|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.614+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P029|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.650+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P030|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.706+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P031|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.741+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P032|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.778+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P033|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.814+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P034|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.852+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "AGGREGATION",
+        "checkpoint_key": "2026-12-21|P035|CTR-POC-1.0.0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.891+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "BATCH",
+        "status": "COMPLETED",
+        "updated_at": "2026-12-27T04:27:53.674+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-0f8d5d73c2170137",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.364+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-1225021b3077a543",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.400+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-135358a3bc0e9aab",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.443+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-179d68a4fcdcd47a",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.493+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-23ec63472de45533",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T04:27:52.530+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-2a443c70e2dd9134",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.565+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-2c973f70ce03941f",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.603+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-323435c325734a9e",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T04:27:52.641+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-3aa3d0c7a2de6996",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.678+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-54eb9b0b62328f75",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.714+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-57905322db09de04",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.755+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-5ba3678e8a82b5f8",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.793+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-61bfb62e91938b3b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.830+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-6b04a2a02c3ebd93",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.871+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-6e96a421d4384fb9",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.903+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-72edee6ce669042e",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.936+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-7ba1b52372b561c6",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:52.973+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-9a7bf2fa5e9e7c64",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.010+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a6b015ef7ce4d3a4",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T04:27:53.045+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-a8b07889dd0c9f5d",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.086+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-b18fa45a7860658b",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.127+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-b5b9948da11b4695",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.160+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-baf040d5f8341f9a",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.199+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-c563b0d78c583b90",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T04:27:53.233+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-cb80005d2327abb1",
+        "status": "MANUAL_REVIEW",
+        "updated_at": "2026-12-27T04:27:53.260+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-cca2b6160a332561",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.298+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-d4d9b6f4c2fbd16d",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.347+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-d596a3ad1c72b876",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.385+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-d7ad40ba1c8e42c5",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.425+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-d9ff8efe8727d587",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.471+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-e1316a1e64477fee",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.508+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-e4bf97569e6b5bed",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.551+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-eb55cb15c2ac9fc9",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.586+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-f335619fc5e003d0",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.626+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "ALERT",
+        "checkpoint_key": "CAND-f8096dc832a02acf",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:53.663+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "DETECTION",
+        "checkpoint_key": "COMPLETE",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:51.938+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "DETECTION",
+        "checkpoint_key": "START",
+        "status": "COMMITTED",
+        "updated_at": "2026-12-27T04:27:48.793+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "EFILE",
+        "checkpoint_key": "BATCH",
+        "status": "XML_VALIDATED",
+        "updated_at": "2026-12-27T04:27:55.277+00:00"
+      },
+      {
+        "batch_id": "CTR-PHASE1-UI",
+        "stage": "SUBMISSION",
+        "checkpoint_key": "3cc5b205499a58dea7d47f81dd7ff0bac6f3aa2c0f95abd972a9800f540b7639",
+        "status": "ACKNOWLEDGED_SYNTHETIC",
+        "updated_at": "2026-12-27T04:27:57.121+00:00"
+      }
+    ],
+    "a2aTasks": [
+      {
+        "task_id": "f95c66eb-d238-491f-b945-73e3f2569df9",
+        "agent_name": "detection",
+        "batch_id": "CTR-PHASE1-UI",
+        "idempotency_key": "CTR-PHASE1-UI:detection:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"DETECTION_AGGREGATION\", \"batchId\": \"CTR-PHASE1-UI\", \"candidateCount\": 35, \"candidateIds\": [\"CAND-d596a3ad1c72b876\", \"CAND-2a443c70e2dd9134\", \"CAND-1225021b3077a543\", \"CAND-57905322db09de04\", \"CAND-54eb9b0b62328f75\", \"CAND-72edee6ce669042e\", \"CAND-2c973f70ce03941f\", \"CAND-61bfb62e91938b3b\", \"CAND-3aa3d0c7a2de6996\", \"CAND-7ba1b52372b561c6\", \"CAND-e1316a1e64477fee\", \"CAND-a8b07889dd0c9f5d\", \"CAND-6e96a421d4384fb9\", \"CAND-d7ad40ba1c8e42c5\", \"CAND-5ba3678e8a82b5f8\", \"CAND-9a7bf2fa5e9e7c64\", \"CAND-f335619fc5e003d0\", \"CAND-135358a3bc0e9aab\", \"CAND-f8096dc832a02acf\", \"CAND-baf040d5f8341f9a\", \"CAND-e4bf97569e6b5bed\", \"CAND-d9ff8efe8727d587\", \"CAND-b18fa45a7860658b\", \"CAND-eb55cb15c2ac9fc9\", \"CAND-0f8d5d73c2170137\", \"CAND-cca2b6160a332561\", \"CAND-179d68a4fcdcd47a\", \"CAND-6b04a2a02c3ebd93\", \"CAND-b5b9948da11b4695\", \"CAND-d4d9b6f4c2fbd16d\", \"CAND-cb80005d2327abb1\", \"CAND-a6b015ef7ce4d3a4\", \"CAND-23ec63472de45533\", \"CAND-c563b0d78c583b90\", \"CAND-323435c325734a9e\"], \"evaluatedTransactions\": 100, \"failedTransactions\": 0, \"heldAggregations\": 0, \"nonReportableTransactionCount\": 25, \"processingDurationMs\": 3197.918, \"reportableTransactionCount\": 75, \"ruleSetVersions\": [\"CTR-POC-1.0.0\"], \"status\": \"DETECTION_COMPLETED\", \"supersededCandidates\": 0, \"totalTransactions\": 100}",
+        "created_at": "2026-12-27T04:27:48.755+00:00",
+        "updated_at": "2026-12-27T04:27:51.950+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "8f3c3864-df84-4272-8267-d35b1aed394a",
+        "agent_name": "alerts",
+        "batch_id": "CTR-PHASE1-UI",
+        "idempotency_key": "CTR-PHASE1-UI:alerts:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"ALERT_CREATION\", \"alreadyCreated\": 0, \"batchId\": \"CTR-PHASE1-UI\", \"candidateCount\": 35, \"completeAlerts\": 30, \"createdAlerts\": 30, \"failedAlerts\": 0, \"pendingReviewAlerts\": 5, \"processingDurationMs\": 1362.509, \"status\": \"COMPLETED\"}",
+        "created_at": "2026-12-27T04:27:52.325+00:00",
+        "updated_at": "2026-12-27T04:27:53.683+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "e680c5b8-e12c-4dd0-bab1-ec1a3a3c3ac3",
+        "agent_name": "exceptions",
+        "batch_id": "CTR-PHASE1-UI",
+        "idempotency_key": "CTR-PHASE1-UI:exceptions:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"EXCEPTION_ANALYSIS\", \"batchId\": \"CTR-PHASE1-UI\", \"items\": [{\"aggregationKey\": \"2026-12-21|P035|CTR-POC-1.0.0\", \"alertId\": \"ALERT-15623bdb026df6f6\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-323435c325734a9e\", \"missingFields\": [\"P035.tin\"], \"partyId\": \"P035\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|P033|CTR-POC-1.0.0\", \"alertId\": \"ALERT-425b87b9f56d5f68\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-23ec63472de45533\", \"missingFields\": [\"P033.tin\"], \"partyId\": \"P033\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|P034|CTR-POC-1.0.0\", \"alertId\": \"ALERT-999b7cbb5c035425\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-c563b0d78c583b90\", \"missingFields\": [\"P034.tin\"], \"partyId\": \"P034\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|P032|CTR-POC-1.0.0\", \"alertId\": \"ALERT-bbad73d50a39f3f4\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-a6b015ef7ce4d3a4\", \"missingFields\": [\"P032.tin\"], \"partyId\": \"P032\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}, {\"aggregationKey\": \"2026-12-21|P031|CTR-POC-1.0.0\", \"alertId\": \"ALERT-fe9efdec023cc27c\", \"businessDate\": \"2026-12-21\", \"candidateId\": \"CAND-cb80005d2327abb1\", \"missingFields\": [\"P031.tin\"], \"partyId\": \"P031\", \"sources\": [{\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 110\", \"excerpt\": \"*15. TIN (enter number in space provided and check appropriate type below) \\na. Unknown \\nItem *15 TIN: Enter the person's U.S. or foreign taxpayer identification number (TIN) without formatting or \\npunctuation. If the number is unknown, check box 15 \\u201cUnknown\\u201d and leave Item 15 blank. See General Instruction 12 \\nfor information on entering identifying numbers.\\n16. TIN type \\na. EIN \\nb. SSN-ITIN \\nc. Foreign \\nItem 16 TIN type: Identify the type of TIN recorded in Item 15. Select option \\u201cEIN\\u201d if the p\", \"page\": 110, \"score\": 0.383726, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 50\", \"excerpt\": \"Element Name: TINUnknownIndicator minOccurs: 0 maxOccurs: 1 \\nDescription: TIN unknown (indicator). This element declares that the TIN associated with the party is unknown. \\nAttribute(s): n/a \\nParent Element: PartyIdentification \\nElement \\nRestriction(s): \\nConditionally Required. Record this element when: \\n\\uf0b7 The party type is associated with the Transaction location (34) and the EIN is unknown. NOTE: \\nIf the EIN is known, do not record this element.   \\n\\uf0b7 The party type is associated with the Perso\", \"page\": 50, \"score\": 0.373836, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 15\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  3 \\nReporting Financial Institution \\nThis is the entity responsible for filing the FinCEN CTR, such as a reporting financial institution or a holding or \\nother parent company filling for its subsidiaries. There must be only one occurrence of this party for each FinCEN \\nCTR Activity in the batch. \\nContact for Assistance \\nThis is the administrative office that should be contacted to obtain additional\", \"page\": 15, \"score\": 0.366121, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}, {\"citation\": \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 14\", \"excerpt\": \"Financial Crimes Enforcement Network \\nFinCEN CTR XML Schema User Guide (Version 1.8 | August 2021)  2 \\nXML declaration (prolog) \\nThe XML declaration specifies the XML version and character encoding used in the file. It must appear on the first line \\nof the file.  \\nEFilingBatchXML  \\nThis is the root element and serves as the container for all FinCEN CTR documents recorded in the batch. It must be \\nthe first element recorded in the file.  \\nThe EFilingBatchXML element is parent to the following com\", \"page\": 14, \"score\": 0.346057, \"sourceUrl\": \"https://bsaefiling.fincen.gov/docs/XMLUserGuide_FinCENCTR.pdf\", \"title\": \"FinCEN CTR XML Schema User Guide\", \"version\": \"1.8 / August 2021\"}], \"status\": \"MANUAL_REVIEW_REQUIRED\"}], \"llmUsed\": false, \"note\": \"RAG citations from official FinCEN CTR XML documents are advisory for manual review and do not fill missing filing data.\", \"processingDurationMs\": 110.988, \"ragUsed\": true, \"status\": \"MANUAL_REVIEW_REQUIRED\"}",
+        "created_at": "2026-12-27T04:27:54.054+00:00",
+        "updated_at": "2026-12-27T04:27:54.157+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "61f3704f-4e3f-46f9-89ac-63d95ae07bc1",
+        "agent_name": "efile",
+        "batch_id": "CTR-PHASE1-UI",
+        "idempotency_key": "CTR-PHASE1-UI:efile:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"agent\": \"EFILE_CREATION\", \"batchId\": \"CTR-PHASE1-UI\", \"efilePath\": \"C:\\\\Users\\\\vamsi\\\\test_ctr_data\\\\data\\\\runtime\\\\outbound\\\\CTR-PHASE1-UI.xml\", \"processingDurationMs\": 651.891, \"reportCount\": 30, \"status\": \"XML_VALIDATED\", \"validation\": {\"businessRulesValid\": true, \"errors\": [], \"formTypeCode\": \"CTRX\", \"officialFinCENSchemaValidated\": true, \"pocSchemaValid\": false, \"ragCitations\": [\"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13\", \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75\", \"BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6\"], \"submissionReady\": false, \"validationStatus\": \"VALID_CTRX\", \"warnings\": [\"Synthetic fixture identifiers were mapped to schema-valid test values where required by the FinCEN CTR XML user guide.\", \"This file is a local CTRX batch for testing and was not submitted to BSA E-Filing.\", \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13\", \"BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6\", \"Required Schemas for BSA XML Batch Reporting (schema validation guidance), page 2\"]}}",
+        "created_at": "2026-12-27T04:27:54.648+00:00",
+        "updated_at": "2026-12-27T04:27:55.292+00:00",
+        "retry_count": 0
+      },
+      {
+        "task_id": "03f363dd-ddff-4616-b5ae-2827896dc14c",
+        "agent_name": "submission",
+        "batch_id": "CTR-PHASE1-UI",
+        "idempotency_key": "CTR-PHASE1-UI:submission:v1",
+        "status": "COMPLETED",
+        "result_json": "{\"accepted\": 30, \"ackPath\": \"C:\\\\Users\\\\vamsi\\\\test_ctr_data\\\\data\\\\runtime\\\\mock_fincen\\\\acknowledgments\\\\CTR-PHASE1-UI.xml\", \"ackReviewPath\": \"C:\\\\Users\\\\vamsi\\\\test_ctr_data\\\\data\\\\runtime\\\\mock_fincen\\\\acknowledgments\\\\CTR-PHASE1-UI.json\", \"agent\": \"SUBMISSION_ACK\", \"batchId\": \"CTR-PHASE1-UI\", \"fileSha256\": \"3cc5b205499a58dea7d47f81dd7ff0bac6f3aa2c0f95abd972a9800f540b7639\", \"officialAckSchemaValidated\": true, \"processingDurationMs\": 1342.748, \"status\": \"ACKNOWLEDGED_SYNTHETIC\", \"submittedPath\": \"C:\\\\Users\\\\vamsi\\\\test_ctr_data\\\\data\\\\runtime\\\\mock_fincen\\\\submissions\\\\CTR-PHASE1-UI.xml\", \"warningCount\": 0}",
+        "created_at": "2026-12-27T04:27:55.818+00:00",
+        "updated_at": "2026-12-27T04:27:57.153+00:00",
+        "retry_count": 0
+      }
+    ],
+    "efile": {
+      "batch_id": "CTR-PHASE1-UI",
+      "status": "XML_VALIDATED",
+      "xml_path": "C:\\Users\\vamsi\\test_ctr_data\\data\\runtime\\outbound\\CTR-PHASE1-UI.xml",
+      "validation_json": "{\"validationStatus\": \"VALID_CTRX\", \"pocSchemaValid\": false, \"businessRulesValid\": true, \"officialFinCENSchemaValidated\": true, \"submissionReady\": false, \"errors\": [], \"warnings\": [\"Synthetic fixture identifiers were mapped to schema-valid test values where required by the FinCEN CTR XML user guide.\", \"This file is a local CTRX batch for testing and was not submitted to BSA E-Filing.\", \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13\", \"BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6\", \"Required Schemas for BSA XML Batch Reporting (schema validation guidance), page 2\"], \"formTypeCode\": \"CTRX\", \"ragCitations\": [\"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13\", \"FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75\", \"BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6\"]}",
+      "updated_at": "2026-12-27T04:27:55.275+00:00"
+    },
+    "submissionCounts": {
+      "ACKNOWLEDGED": 30
+    }
+  },
+  "simulationFlags": {
+    "approval": true,
+    "sftp": false,
+    "fincenSubmission": false,
+    "llm": false,
+    "rag": true
+  }
+}

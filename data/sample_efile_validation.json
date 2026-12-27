@@ -1,17 +1,29 @@
 {
-  "validationStatus": "VALID_POC",
-  "pocSchemaValid": true,
+  "validationStatus": "VALID_CTRX",
+  "pocSchemaValid": false,
   "businessRulesValid": true,
-  "officialFinCENSchemaValidated": false,
+  "officialFinCENSchemaValidated": true,
   "submissionReady": false,
   "errors": [],
   "warnings": [
-    "Validated only against the project's CTR-POC XSD; the official FinCEN CTR XSD was not used.",
-    "Part IV contains synthetic placeholders; replace with approved filer/contact data before any production workflow."
+    "Synthetic fixture identifiers were mapped to schema-valid test values where required by the FinCEN CTR XML user guide.",
+    "This file is a local CTRX batch for testing and was not submitted to BSA E-Filing.",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+    "BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6",
+    "Required Schemas for BSA XML Batch Reporting (schema validation guidance), page 2"
+  ],
+  "formTypeCode": "CTRX",
+  "ragCitations": [
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 13",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 75",
+    "BSA E-Filing XML Batch Testing Procedures (1.0 / November 2019), page 6"
   ],
   "caseCount": 19,
   "ruleSetVersions": [
     "CTR-POC-1.0.0"
   ],
-  "xmlPath": "c:\\Users\\tushar dashpute\\Documents\\test_class\\CTR_Agent\\data\\sample_efile_draft.xml"
+  "xmlPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\sample_efile_draft.xml",
+  "activityMapPath": "C:\\Users\\vamsi\\test_ctr_data\\data\\sample_efile_draft.activity_map.json",
+  "activityCount": 19,
+  "partyCount": 124
 }

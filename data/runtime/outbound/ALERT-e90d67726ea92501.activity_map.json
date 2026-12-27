@@ -1,0 +1,21 @@
+{
+  "activityMap": [
+    {
+      "activitySeqNum": 1,
+      "caseId": "CTR-20261224-0022",
+      "businessDate": "2026-12-24",
+      "applicablePartyId": "P03A",
+      "ruleSetVersion": "CTR-POC-1.0.0"
+    }
+  ],
+  "activityCount": 1,
+  "partyCount": 6,
+  "totalAmount": 12000,
+  "formTypeCode": "CTRX",
+  "transmitterControlCode": "TBSATEST",
+  "ragCitations": [
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 20",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 12",
+    "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 19"
+  ]
+}

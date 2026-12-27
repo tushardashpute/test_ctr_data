@@ -1,0 +1,466 @@
+[
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P01",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P02",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P03",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P04",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P05",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P06",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P07",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P08",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P09",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 1,
+    "applicablePartyId": "S01P10",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 2,
+    "applicablePartyId": "S02P01",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3
+  },
+  {
+    "scenario": 2,
+    "applicablePartyId": "S02P02",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3
+  },
+  {
+    "scenario": 2,
+    "applicablePartyId": "S02P03",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3
+  },
+  {
+    "scenario": 2,
+    "applicablePartyId": "S02P04",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3
+  },
+  {
+    "scenario": 2,
+    "applicablePartyId": "S02P05",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3
+  },
+  {
+    "scenario": 3,
+    "applicablePartyId": "S03P01",
+    "reportable": true,
+    "cashIn": 0,
+    "cashOut": 13000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 3,
+    "applicablePartyId": "S03P02",
+    "reportable": true,
+    "cashIn": 0,
+    "cashOut": 13000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 3,
+    "applicablePartyId": "S03P03",
+    "reportable": true,
+    "cashIn": 0,
+    "cashOut": 13000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 3,
+    "applicablePartyId": "S03P04",
+    "reportable": true,
+    "cashIn": 0,
+    "cashOut": 13000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 3,
+    "applicablePartyId": "S03P05",
+    "reportable": true,
+    "cashIn": 0,
+    "cashOut": 13000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 4,
+    "applicablePartyId": "S04P01",
+    "reportable": true,
+    "cashIn": 12000,
+    "cashOut": 3000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 4,
+    "applicablePartyId": "S04P02",
+    "reportable": true,
+    "cashIn": 3000,
+    "cashOut": 12000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 4,
+    "applicablePartyId": "S04P03",
+    "reportable": false,
+    "cashIn": 7000,
+    "cashOut": 6000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 4,
+    "applicablePartyId": "S04P04",
+    "reportable": false,
+    "cashIn": 5000,
+    "cashOut": 5000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 4,
+    "applicablePartyId": "S04P05",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 9000,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 5,
+    "applicablePartyId": "S05P01",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 5,
+    "applicablePartyId": "S05P02",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 5,
+    "applicablePartyId": "S05P03",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 5,
+    "applicablePartyId": "S05P04",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 5,
+    "applicablePartyId": "S05P05",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 6,
+    "applicablePartyId": "S06P01",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 6,
+    "applicablePartyId": "S06P02",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 6,
+    "applicablePartyId": "S06P03",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 6,
+    "applicablePartyId": "S06P04",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 6,
+    "applicablePartyId": "S06P05",
+    "reportable": true,
+    "cashIn": 13000,
+    "cashOut": 0,
+    "transactionCount": 2
+  },
+  {
+    "scenario": 7,
+    "applicablePartyId": "S07P01",
+    "reportable": true,
+    "cashIn": 12500,
+    "cashOut": 0,
+    "transactionCount": 5
+  },
+  {
+    "scenario": 8,
+    "applicablePartyId": "S08B01",
+    "reportable": true,
+    "cashIn": 12500,
+    "cashOut": 0,
+    "transactionCount": 5
+  },
+  {
+    "scenario": 9,
+    "applicablePartyId": "S09P01",
+    "reportable": false,
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 9,
+    "applicablePartyId": "S09P02",
+    "reportable": false,
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 9,
+    "applicablePartyId": "S09P03",
+    "reportable": false,
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 9,
+    "applicablePartyId": "S09P04",
+    "reportable": false,
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 9,
+    "applicablePartyId": "S09P05",
+    "reportable": false,
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 10,
+    "applicablePartyId": "S10P01",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 10,
+    "applicablePartyId": "S10P02",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 10,
+    "applicablePartyId": "S10P03",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 10,
+    "applicablePartyId": "S10P04",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 10,
+    "applicablePartyId": "S10P05",
+    "reportable": false,
+    "cashIn": 9000,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 11,
+    "applicablePartyId": "S11P01",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 11,
+    "applicablePartyId": "S11P02",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 11,
+    "applicablePartyId": "S11P03",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 11,
+    "applicablePartyId": "S11P04",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 11,
+    "applicablePartyId": "S11P05",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 12,
+    "applicablePartyId": "S12B01",
+    "reportable": true,
+    "cashIn": 15000,
+    "cashOut": 0,
+    "transactionCount": 5
+  },
+  {
+    "scenario": 13,
+    "applicablePartyId": "S13B01",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 13,
+    "applicablePartyId": "S13B02",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 13,
+    "applicablePartyId": "S13B03",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 13,
+    "applicablePartyId": "S13B04",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  },
+  {
+    "scenario": 13,
+    "applicablePartyId": "S13B05",
+    "reportable": false,
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 1
+  }
+]
