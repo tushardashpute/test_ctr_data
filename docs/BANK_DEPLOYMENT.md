@@ -64,3 +64,10 @@ The live test skips itself unless `CTR_ORACLE_DSN` is set. Set `ORACLE_IMAGE` to
 - That run used a hashed bag-of-words stand-in for embeddings, because this machine could not reach huggingface.co.
   It proves the Oracle path, not MiniLM retrieval quality. Run the live test where the model can be downloaded
   (or copied in and `HF_HUB_OFFLINE=1`) to verify semantic retrieval.
+
+## Application image (draft, built and smoke-tested)
+`docs/deploy/Dockerfile.draft` (plus `dockerignore.draft`) builds the UI image: non-root user, no secrets baked in,
+health check, real filing off. It was built from `python:3.13-slim` and its Streamlit health endpoint returned 200
+when run, as user `ctr`. Copy both to the repo root as `Dockerfile` and `.dockerignore` after review, and swap in
+the bank's approved base image (pinned by digest). The image needs a reachable PostgreSQL (`CTR_DATABASE_URL`);
+without a processed batch the UI shows its empty state. Building it caught a broken `requirements.txt` line, now fixed.
