@@ -707,6 +707,49 @@ def refresh_mvp_coverage(
     return snapshot
 
 
+def _probe_capabilities(store: StateStore) -> tuple[dict[str, bool], dict[str, bool]]:
+    """Real checks for requirements that used to be hard-coded as covered.
+
+    ``capability``: the code path and its storage exist and respond (a broken feature turns this False).
+    ``exercised``: the audit trail shows the feature has actually been used in this ledger.
+    """
+    def table_ok(db, table: str) -> bool:
+        try:
+            db.execute(f"SELECT COUNT(*) AS n FROM {table}").fetchone()
+            return True
+        except Exception:  # noqa: BLE001 - a missing table means the capability is absent
+            return False
+
+    def audited(db, *actions: str) -> bool:
+        marks = ",".join("?" for _ in actions)
+        return db.execute(f"SELECT COUNT(*) AS n FROM audit_event WHERE action IN ({marks})", actions).fetchone()["n"] > 0
+
+    schema = Path(__file__).resolve().parent.parent / "schemas" / "fincen" / "EFL_CTRXBatchSchema.xsd"
+    try:
+        report_ok = "ctrByStatus" in internal_report(store.path)
+    except Exception:  # noqa: BLE001
+        report_ok = False
+    with store.connect() as db:
+        completeness = db.execute(
+            "SELECT COUNT(*) AS n FROM ctr_alert WHERE completeness_status IN ('COMPLETE','INCOMPLETE')"
+        ).fetchone()["n"]
+        capability = {
+            "5": schema.exists() and callable(CTRAgent._validate_party) and completeness > 0,
+            "9": table_ok(db, "amendment_record") and callable(create_amendment),
+            "11": table_ok(db, "retention_record") and callable(purge_expired_records),
+            "13": report_ok,
+            "A2": table_ok(db, "filing_queue") and callable(file_ready_ctrs),
+        }
+        exercised = {
+            "5": completeness > 0,
+            "9": audited(db, "AMEND", "EDIT_ALERT"),
+            "11": audited(db, "PURGE"),
+            "13": report_ok,
+            "A2": audited(db, "AUTO_FILE"),
+        }
+    return capability, exercised
+
+
 def build_coverage_snapshot(
     store: StateStore,
     data_dir: Path,
@@ -746,22 +789,23 @@ def build_coverage_snapshot(
             ("%CONDUCTOR%",),
         ).fetchone()["n"]
 
+    capability, exercised = _probe_capabilities(store)
     covered = {
         "1": counts["alerts"] > 0 and (multi_tin_alerts > 0 or bool(multi_tin)) and counts["mil"] > 0,
         "2": counts["exemptions"] > 0,
         "3": counts["alerts"] > 0,
         "4": counts["doep"] > 0,
-        "5": True,
+        "5": capability["5"],
         "6": counts["doep"] > 0,
         "7": counts["mil"] > 0,
         "8": counts["workItems"] > 0 and counts["qaSelected"] > 0,
-        "9": True,
+        "9": capability["9"],
         "10": counts["audit"] > 0,
-        "11": True,
+        "11": capability["11"],
         "12": counts["retention"] > 0,
-        "13": True,
+        "13": capability["13"],
         "A1": conductor_alerts > 0 or bool(conductor),
-        "A2": True,
+        "A2": capability["A2"],
     }
     requirements = [
         {
@@ -769,6 +813,7 @@ def build_coverage_snapshot(
             "requirement": label,
             "covered": bool(covered[req_id]),
             "evidence": _evidence_for(req_id, counts, multi_tin_alerts, conductor_alerts),
+            "exercised": exercised.get(req_id, bool(covered[req_id])),
         }
         for req_id, label in MVP_REQUIREMENTS
     ]

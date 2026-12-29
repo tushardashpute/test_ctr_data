@@ -498,9 +498,10 @@ def _edit_grid(prefix: str, record: dict, fields: tuple, required: set[str], per
     return values
 
 
-def _entity_expander(title: str, problems: int):
+def _entity_expander(title: str, problems: int, record_id: str = ""):
     flag = f" · ⚠ {problems} to fix" if problems else " · OK"
-    return st.expander(f"{title}{flag}", expanded=problems > 0)
+    focused = bool(record_id) and st.session_state.get("fix_focus") == record_id
+    return st.expander(f"{title}{flag}{' · ← fix this' if focused else ''}", expanded=problems > 0 or focused)
 
 
 def _render_alert_edit(ledger, detail: dict, role: str) -> None:
@@ -521,6 +522,13 @@ def _render_alert_edit(ledger, detail: dict, role: str) -> None:
         "Branches": sum(branch_problems.values()), "Transactions": sum(tx_problems.values()),
     }
 
+    focus = st.session_state.get("fix_focus", "")
+    if focus:
+        focus_issue = next((i for i in model["blockingIssues"] if str(i.get("Record ID", "")) == focus), None)
+        if focus_issue:
+            st.info(f"Fixing {focus}: {focus_issue.get('What is missing', '')}. The record is expanded below.")
+        else:
+            st.session_state["fix_focus"] = ""
     st.markdown("**Edit alert to correct validations**")
     st.caption("Fields marked * are required. A ⚠ field is blank and is blocking this alert. Save rechecks the whole alert.")
     if model["blockingIssues"]:
@@ -539,25 +547,25 @@ def _render_alert_edit(ledger, detail: dict, role: str) -> None:
         with tabs[0]:
             for person in model["persons"]:
                 pid = person["partyId"]
-                with _entity_expander(f"Person {pid} · {person.get('legalName') or person.get('lastName') or 'Unnamed'}", person_problems[pid]):
+                with _entity_expander(f"Person {pid} · {person.get('legalName') or person.get('lastName') or 'Unnamed'}", person_problems[pid], pid):
                     values = _edit_grid(f"edit_p_{alert_id}_{pid}", person, PERSON_FIELDS, person_required(person))
                 edited_persons.append({"partyId": pid, **values})
         with tabs[1]:
             for account in model["accounts"]:
                 aid = account["accountId"]
-                with _entity_expander(f"Account {aid}", account_problems[aid]):
+                with _entity_expander(f"Account {aid}", account_problems[aid], aid):
                     values = _edit_grid(f"edit_a_{alert_id}_{aid}", account, ACCOUNT_FIELDS, ACCOUNT_REQUIRED)
                 edited_accounts.append({"accountId": aid, **values})
         with tabs[2]:
             for branch in model["branches"]:
                 bid = branch["branchId"]
-                with _entity_expander(f"Branch {bid}", branch_problems[bid]):
+                with _entity_expander(f"Branch {bid}", branch_problems[bid], bid):
                     values = _edit_grid(f"edit_b_{alert_id}_{bid}", branch, BRANCH_FIELDS, BRANCH_REQUIRED)
                 edited_branches.append({"branchId": bid, **values})
         with tabs[3]:
             for transaction in model["transactions"]:
                 tid = transaction["transactionId"]
-                with _entity_expander(f"Transaction {tid} · {transaction.get('transactionType') or ''}", tx_problems[tid]):
+                with _entity_expander(f"Transaction {tid} · {transaction.get('transactionType') or ''}", tx_problems[tid], tid):
                     values = _edit_grid(f"edit_t_{alert_id}_{tid}", transaction, TX_FIELDS, TX_REQUIRED)
                 edited_transactions.append({**transaction, **values})
         with tabs[4]:
@@ -861,6 +869,22 @@ def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
         if detail["blockingIssues"]:
             st.error("Validations are open on this alert. Ready to e-file stays blocked until they are cleared.")
             st.dataframe(pd.DataFrame(detail["blockingIssues"]), width="stretch", hide_index=True)
+            if can_edit_alert(role, detail["filingStatus"]):
+                issues = detail["blockingIssues"]
+                fix_col, go_col = st.columns([5, 1])
+                with fix_col:
+                    chosen = st.selectbox(
+                        "Fix this validation",
+                        range(len(issues)),
+                        format_func=lambda i: f"{issues[i].get('Record ID', '')} · {issues[i].get('What is missing', '')}",
+                        key=f"fix_pick_{detail['alertId']}",
+                    )
+                with go_col:
+                    st.write("")
+                    if st.button("Fix this", key=f"fix_go_{detail['alertId']}", type="primary"):
+                        st.session_state["fix_focus"] = str(issues[chosen].get("Record ID", ""))
+                        st.session_state["editing_alert_id"] = detail["alertId"]
+                        st.rerun()
         else:
             st.success("No validations are open on this alert.")
         st.markdown("**Acknowledgement**")

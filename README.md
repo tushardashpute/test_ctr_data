@@ -302,7 +302,6 @@ python ctr_registry.py                                   # reports/regulatory_tr
 - **ATM and night deposits (CTR011, CTR012).** They aggregate like any cash
   and set the XML indicators, but there is no handling for an unknown conductor.
   § 1010.313(b) (night deposits count on the next business day) is the cited source.
-- **Open "fix this" link** from a validation row to its field is not built.
 - **Benchmark.** Configurations B and D are not implemented. Defaults are 1
   warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
   `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
@@ -553,3 +552,8 @@ Use FinCEN's test environment first.
 - **Citation caveat.** FIN-2012-G001 is **not** in `rag-documents/` and is not cited by the system. Add the
   official document with its source URL and hash to `MANIFEST.md` before relying on it for this scenario, and
   confirm it actually addresses the personal-plus-business conductor case; do not take that from a summary.
+
+- **"Fix this"**: in an alert's Validations tab, pick a validation and press *Fix this*; the edit form opens with that
+  record expanded and the missing item shown at the top.
+- **MVP coverage** now probes real capability (schema present, tables respond, report builds) and shows a separate
+  "Used in this ledger" column from the audit trail, instead of hard-coded "covered" values.

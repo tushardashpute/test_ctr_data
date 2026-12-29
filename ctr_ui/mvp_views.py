@@ -52,6 +52,7 @@ def render_coverage(ledger, batch_id: str | None, role: str, username: str) -> N
                     "ID": row["id"],
                     "Requirement": row["requirement"],
                     "Covered": "Yes" if row.get("covered") else "No",
+                    "Used in this ledger": "Yes" if row.get("exercised", row.get("covered")) else "Not yet",
                     "Evidence": row.get("evidence", ""),
                 }
                 for row in requirements

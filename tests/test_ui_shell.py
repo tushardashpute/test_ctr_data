@@ -118,3 +118,17 @@ def test_login_page_hides_demo_passwords_until_expanded():
     assert not at.exception
     assert any("Show local demo accounts" in e.label for e in at.expander)
     assert not any("Analyst123!" in str(df.value) for df in at.dataframe if False)  # table lives inside the collapsed expander
+
+
+def test_fix_this_opens_edit_form_focused_on_the_record():
+    alert_id, detail = _alert_with_open_validations()
+    at = _app_for("analyst", "Analyst123!")
+    at.session_state["selected_alert_id"] = alert_id
+    at.session_state["alert_select_box"] = alert_id
+    at.run()
+    next(b for b in at.button if b.label == "Fix this").click().run()
+    assert not at.exception
+    record_id = str(detail["blockingIssues"][0]["Record ID"])
+    assert at.session_state["fix_focus"] == record_id
+    assert any(f"Fixing {record_id}" in str(i.value) for i in at.info)
+    assert any("fix this" in e.label for e in at.expander)

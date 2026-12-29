@@ -81,3 +81,9 @@ def test_refresh_covers_mvp_requirements() -> None:
     assert next_item is not None
     purged = purge_expired_records(ledger, "admin")
     assert "RET-EXPIRED-DEMO" in purged["purged"]
+
+
+def test_coverage_reports_whether_each_feature_was_actually_used():
+    ledger = find_ledger()
+    snapshot = refresh_mvp_coverage(ledger, DATA, actor="admin", batch_id="CTR-UI-MULTIDATE")
+    assert all("exercised" in row for row in snapshot["requirements"])
