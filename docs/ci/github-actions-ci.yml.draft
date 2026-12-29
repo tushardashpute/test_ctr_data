@@ -1,0 +1,73 @@
+# DRAFT. Not active. To use it, copy it to .github/workflows/ci.yml yourself and review it first.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5434:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CTR_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5434/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13", cache: pip }
+      - run: pip install -r requirements.txt
+      # UI tests need a processed batch in the ledger.
+      - run: python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate
+      - run: python -m pytest -q
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pip install pip-audit && pip-audit -r requirements.txt
+      - name: Secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Real filing stays off in every pipeline: the build must fail if it is switched on.
+  guard-real-filing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if grep -rn "CTR_SDTM_ENABLED" --include="*.yml" --include="*.yaml" --include="*.env" . | grep -i "true"; then
+            echo "CTR_SDTM_ENABLED must not be set to true in repository config"; exit 1
+          fi
+
+  package:
+    needs: [test, security, guard-real-filing]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tar czf ctr-poc-${{ github.sha }}.tar.gz --exclude=.git --exclude=.venv --exclude=logs .
+      - uses: actions/upload-artifact@v4
+        with: { name: ctr-poc, path: "ctr-poc-*.tar.gz" }
+
+  deploy-uat:
+    needs: package
+    runs-on: [self-hosted, bank-uat]      # runner lives inside the bank network; no inbound access needed
+    environment: bank-uat                 # required reviewers configured on this environment
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: ctr-poc }
+      - run: echo "Unpack, run migrations, restart services with the bank's own tooling (secrets come from the bank vault, not GitHub)."

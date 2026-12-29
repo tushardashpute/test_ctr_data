@@ -1,0 +1,44 @@
+# Running this in a bank environment
+
+Status: design notes plus an optional Oracle vector backend (`ctr_vector_oracle.py`, tested with fakes only).
+Nothing here has been run against Oracle, Docker or a pipeline.
+
+## Oracle vector store
+- Use Oracle Database 23ai or later. The free container image `container-registry.oracle.com/database/free`
+  is for development only (resource limits, no support); a bank deployment should use the bank's licensed
+  Oracle 23ai/26ai. **Pin an exact version tag or digest**, not `:latest`.
+- Do not use `SYSTEM` or `SYS` from the application. Create a schema user with `CREATE SESSION`, `CREATE TABLE`
+  and a tablespace quota only. Credentials come from the bank's secret store via `CTR_ORACLE_DSN`,
+  `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` (the sample passwords in the original notes are for a throwaway laptop only).
+- Local trial, run by you in your own terminal (this assistant is not permitted to run Docker):
+  `docker pull container-registry.oracle.com/database/free:<pinned-tag>`, start it bound to `127.0.0.1:1521`,
+  create the user, run the `DDL` string in `ctr_vector_oracle.py`, then
+  `OracleVectorStore.from_env()` and `ingest_from_keyword_index(store)`.
+- Chunks are the existing section-level chunks (`§ 1010.313(b)`), not fixed 160-token windows, so each hit keeps a
+  precise citation, document hash and source URL. Model: `sentence-transformers/all-MiniLM-L6-v2` (384 dims).
+  In an air-gapped bank, copy the model files in and set `HF_HUB_OFFLINE=1`; do not download at runtime.
+- Add an Oracle vector index only when the corpus is large; at this size exact search is fine.
+
+## Bank-readiness checklist (not done yet)
+- Authentication: replace the demo accounts with the bank's SSO/LDAP; never ship demo passwords.
+- PII: the POC uses synthetic data. Real CTR data needs encryption at rest and in transit, field-level access
+  control, and log review (the PII-safe logger is an allowlist, keep it that way).
+- Real filing: `ctr_sdtm.py` stays disabled; enable only in the bank's approved environment, after UAT against
+  FinCEN's test service, with dual approval.
+- Audit and retention: the ledger tables for audit and 5-year retention exist; confirm them with compliance.
+- Availability: the six agents have no supervised restart yet.
+- Scale: the benchmark ran 100 transactions; the 10 lakh/day target is unproven and needs a load test.
+
+## CI/CD with GitHub Actions
+A draft pipeline is in `docs/ci/github-actions-ci.yml.draft` (kept out of `.github/workflows` on purpose, because
+this assistant may not edit workflow files; copy it in yourself after review). Stages:
+1. **test**: PostgreSQL service, load the UI batch, run pytest.
+2. **security**: `pip-audit` for dependencies and a secret scan.
+3. **guard-real-filing**: fails the build if `CTR_SDTM_ENABLED=true` appears in repository config.
+4. **package**: build an artifact from `main` only.
+5. **deploy-uat**: runs on a self-hosted runner inside the bank network, behind a protected GitHub Environment
+   with required reviewers. Secrets live in the bank vault, not in GitHub. Production is a separate environment
+   with change-management approval.
+
+Open questions for the bank: GitHub Enterprise or on-prem runners only, artifact repository (Artifactory/Nexus)
+instead of GitHub artifacts, container policy (some banks forbid Docker Desktop), and the approved base images.
