@@ -299,9 +299,13 @@ python ctr_registry.py                                   # reports/regulatory_tr
   design in the spec. It is advisory only.
 - **Missed CTRs** only covers totals the system already aggregated; a
   transaction that never reached aggregation is not detected by that view.
-- **ATM and night deposits (CTR011, CTR012).** They aggregate like any cash
-  and set the XML indicators, but there is no handling for an unknown conductor.
-  § 1010.313(b) (night deposits count on the next business day) is the cited source.
+- **ATM and night deposits (CTR011, CTR012).** They aggregate like any cash.
+  `ATMIndicator` / `NightDepositIndicator` are now set to `Y` in the XML when any transaction in the report used
+  that channel (they were previously always empty). The conductor may be unknown for these channels
+  (`conductorOptionalChannels` in `rules/ctr_rules.json`); the account owner is then recorded as the person on
+  whose behalf (2c). **Pending compliance sign-off:** the CTR filing instructions are not on file, so the 2c
+  choice is not confirmed against them; emptying that list returns to holding such transactions. Not built: the
+  § 1010.313(b) weekend/holiday next-business-day check, which needs the bank's business-day calendar.
 - **Benchmark.** Configurations B and D are not implemented. Defaults are 1
   warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
   `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
