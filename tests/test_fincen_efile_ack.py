@@ -60,3 +60,18 @@ def test_rag_retrieves_official_ctr_xml_guidance():
     assert hits
     assert any("FinCEN CTR XML Schema User Guide" in hit["title"] for hit in hits)
     assert all(hit["sourceUrl"].startswith("https://") for hit in hits)
+
+
+def test_concurrent_schema_preparation_never_races(tmp_path):
+    """Parallel agents must be able to prepare the working schema copy at the same time."""
+    import shutil
+    from concurrent.futures import ThreadPoolExecutor
+
+    import ctr_fincen_schema as schema
+
+    for stale in schema.OFFICIAL_SCHEMA_DIR.glob("_local_*"):
+        shutil.rmtree(stale, ignore_errors=True)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        results = list(pool.map(lambda _: schema.prepare_local_schemas(), range(8)))
+    assert len(set(results)) == 1 and (results[0] / schema.CTR_SCHEMA_NAME).exists()
+    assert not list(schema.OFFICIAL_SCHEMA_DIR.glob("_local_tmp_*")), "staging directories must not be left behind"

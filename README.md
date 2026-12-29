@@ -262,7 +262,7 @@ returns those citations for manual review. No LLM fills missing filing data.
 | Mock FinCEN SFTP (loopback, pinned host key) | Done | `mock_fincen/sftp_server.py`, `ctr_sftp.py`, `--sftp` |
 | Acknowledgement: accepted, warnings, rejected | Done, see note below | `tests/test_sftp.py` |
 | End-to-end reconciliation (Step 24) | Done | `ctr_reconciliation.py`, UI Reconciliation |
-| Performance metrics and benchmark (Steps 20-22) | Done for configs A and C | `ctr_perf.py`, `benchmark.py`, UI Performance |
+| Performance metrics and benchmark (Steps 20-22) | Done for configs A, B, C, D (see definitions below) | `ctr_perf.py`, `benchmark.py`, UI Performance |
 | PII-safe structured logging (Step 19) | Done | `ctr_logging.py`, `logs/` |
 | Document registry and rule traceability (Steps 3, 5) | Done; all rule sources on file except filing instructions and bank policies | `ctr_registry.py`, UI Traceability |
 | Official document download | Done for CTR guides, XSDs, 31 CFR text and FAQ | `rag-documents/MANIFEST.md` |
@@ -306,10 +306,21 @@ python ctr_registry.py                                   # reports/regulatory_tr
   whose behalf (2c). **Pending compliance sign-off:** the CTR filing instructions are not on file, so the 2c
   choice is not confirmed against them; emptying that list returns to holding such transactions. Not built: the
   § 1010.313(b) weekend/holiday next-business-day check, which needs the bank's business-day calendar.
-- **Benchmark.** Configurations B and D are not implemented. Defaults are 1
-  warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
-  `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
-  prediction for 1,000,000.
+- **Benchmark configurations** (definitions for the team to confirm; the labels come from the project spec):
+
+  | Config | Definition | What it isolates |
+  |---|---|---|
+  | A | Single application, detection only (no database, no A2A, no RAG) | Raw rule-engine speed |
+  | A2 (reference) | The agents' business handlers in one process, with ledger, XML, validation and mock submission | Cost of the work itself, without A2A transport |
+  | B | A2A without RAG: six agent processes, approval, XSD validation, mock submission | Cost of the full pipeline over A2A |
+  | C | B plus scenario-level regulatory retrieval for complex cases (multi-TIN, conductor), once per scenario type and reused, audited, **no LLM** | Cost of RAG |
+  | D | B with the batch split **by scenario** into `--parts` independent batches (own agents, ports, ledger schema) run concurrently | Gain from parallelism |
+
+  D's split is only valid when scenarios share no parties; the report states whether D's candidate total equals B's.
+  Run `python benchmark.py --runs 5 --warmups 1` (all of A, B, C, D) or `--configs AC` for a subset; `--parts N` sets D's
+  parts. The spec protocol is `--warmups 5 --runs 100`. Results are measured on small datasets and are not a prediction
+  for 1,000,000 transactions; on 100 transactions the fixed costs (process start-up, ledger, XML, mock submission)
+  dominate, so A2A transport shows up as small and parallelism shows no gain. Only a large-data run can answer the scale question.
 - **Audit tables.** `rule_execution_audit` (per rule per batch: evaluated and matched counts) and
   `rag_retrieval_audit` (every scenario retrieval, with a reuse flag) are written by `ctr_audit.py`. Rules
   covered so far: CTR005, 006, 007, 010 and 014; the rest do not write audit rows yet.
@@ -563,3 +574,11 @@ Use FinCEN's test environment first.
   record expanded and the missing item shown at the top.
 - **MVP coverage** now probes real capability (schema present, tables respond, report builds) and shows a separate
   "Used in this ledger" column from the audit trail, instead of hard-coded "covered" values.
+
+First full A-D run (`--runs 2 --warmups 1`, `data/phase1`, 100 transactions, 35 candidates in every configuration):
+A 1.2 ms (detection only); A2 3.9 s; B 3.8 s; C 3.9 s (+115 ms for RAG); D 4.8 s with 2 parts (speed-up 0.8, i.e. slower).
+All four produced the same 35 candidates and B, C and D acknowledged all of them. The A2A transport cost is not visible
+at this size (B is not slower than the in-process reference A2); the time is ledger, XML, validation and mock submission.
+Parallelism cannot pay off on 100 transactions because each part still pays its own start-up. Running D also exposed a real
+race in `ctr_fincen_schema.py` (agents deleting and re-creating the shared `schemas/fincen/_local` copy); the working copy is
+now built once per schema fingerprint and moved into place atomically.

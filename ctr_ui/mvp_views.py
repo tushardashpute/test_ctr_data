@@ -341,7 +341,7 @@ def render_performance(ledger) -> None:
         like = comparison["likeForLike"]
         st.markdown(
             f"**Like for like (detection only):** single application {like['singleApplicationDetectionMs']} ms, "
-            f"multi-agent detection stage {like['multiAgentDetectionStageProcessingMs']} ms."
+            f"A2A detection stage {like['a2aDetectionStageProcessingMs']} ms."
         )
         st.markdown(
             f"**Throughput:** {comparison['throughput']['measuredEndToEndTps']} tx/s end to end "
@@ -349,6 +349,17 @@ def render_performance(ledger) -> None:
             f"{comparison['throughput']['note']}"
         )
         st.caption(comparison["note"])
+        extras = [
+            f"{label}: {comparison[key]}"
+            for label, key in (
+                ("A2A transport cost (B minus in-process reference), ms", "a2aTransportCostMs"),
+                ("RAG cost (C minus B), ms", "ragCostMs"),
+                ("Parallel speed-up (B / D)", "parallelSpeedup"),
+            )
+            if key in comparison
+        ]
+        if extras:
+            st.caption("  \n".join(extras))
 
 
 def render_traceability(ledger, role: str) -> None:

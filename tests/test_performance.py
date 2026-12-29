@@ -57,3 +57,22 @@ def test_report_writes_json_and_csv(tmp_path):
     assert json.loads(json_path.read_text())["configurations"]["A"]["metrics"]["totalBatchMs"]["p50"] == 2
     lines = csv_path.read_text().splitlines()
     assert lines[0].startswith("configuration,metric,count") and lines[1].startswith("A,totalBatchMs,3")
+
+
+def test_partitioning_keeps_every_transaction_exactly_once_and_scenarios_together(tmp_path):
+    import csv
+    import shutil
+    from pathlib import Path
+
+    import benchmark
+
+    source = Path(__file__).resolve().parents[1] / "data" / "phase1"
+    folders = benchmark.partition_data(source, 3, tmp_path)
+    seen, scenario_part = [], {}
+    for index, folder in enumerate(folders):
+        for row in csv.DictReader((folder / "transactions.csv").open(encoding="utf-8", newline="")):
+            seen.append(row["transaction_id"])
+            assert scenario_part.setdefault(row["scenario_id"], index) == index, "a scenario was split across parts"
+    original = [r["transaction_id"] for r in csv.DictReader((source / "transactions.csv").open(encoding="utf-8", newline=""))]
+    assert sorted(seen) == sorted(original)
+    shutil.rmtree(tmp_path, ignore_errors=True)
