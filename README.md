@@ -367,6 +367,11 @@ requirements, identifier formats, valid business combinations, filing
 institution configuration, uniqueness across real batches, and authorized
 submission controls still need authoritative specification and implementation.
 
+## Team setup (start here)
+
+Step-by-step setup (PostgreSQL ledger, optional Oracle vector store, tests, batch, UI) and the team working
+agreement are in [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md).
+
 ## Run
 
 Use Python 3.10 or later. On this machine, `py -3.13` is the interpreter with
