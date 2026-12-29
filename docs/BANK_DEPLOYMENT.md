@@ -42,3 +42,14 @@ this assistant may not edit workflow files; copy it in yourself after review). S
 
 Open questions for the bank: GitHub Enterprise or on-prem runners only, artifact repository (Artifactory/Nexus)
 instead of GitHub artifacts, container policy (some banks forbid Docker Desktop), and the approved base images.
+
+## Trying the Oracle image locally
+```bash
+export ORACLE_PWD='<choose a throwaway password>'
+docker compose -f deploy/docker-compose.oracle.yml up -d        # default image: ...database/free:latest
+docker compose -f deploy/docker-compose.oracle.yml ps            # wait for "healthy" (a few minutes on first start)
+export CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=system CTR_ORACLE_PASSWORD="$ORACLE_PWD"
+pip install oracledb sentence-transformers
+.venv/bin/python -m pytest -q tests/test_vector_oracle_live.py   # creates the table, ingests, searches
+```
+The live test skips itself unless `CTR_ORACLE_DSN` is set. Set `ORACLE_IMAGE` to a pinned tag or digest for the bank.

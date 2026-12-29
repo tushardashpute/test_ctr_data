@@ -1,0 +1,20 @@
+# Local/dev Oracle 23ai Free for the CTR vector store. Not for production: Oracle Free has resource limits and no support.
+# Run it yourself:  ORACLE_PWD='<choose one>' docker compose -f deploy/docker-compose.oracle.yml up -d
+services:
+  oracle-vector-db:
+    image: ${ORACLE_IMAGE:-container-registry.oracle.com/database/free:latest}   # bank: set ORACLE_IMAGE to a pinned tag/digest
+    container_name: oracle-vector-db
+    ports:
+      - "127.0.0.1:1521:1521"            # loopback only
+    environment:
+      ORACLE_PWD: ${ORACLE_PWD:?set ORACLE_PWD in your shell, never in this file}
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/oracle/checkDBStatus.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 30
+      start_period: 120s
+volumes:
+  oracle-data:
