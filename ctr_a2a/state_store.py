@@ -9,10 +9,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-import psycopg
-
+from ctr_db import UNIQUE_VIOLATIONS, connect
 from ctr_mvp.schema import MVP_SCHEMA_SQL
-from ctr_postgres import CompatConnection, connect
+
+CompatConnection = Any  # backend-specific connection type (PostgreSQL or Oracle)
 
 
 def utc_now() -> str:
@@ -569,7 +569,7 @@ class StateStore:
                      json.dumps(missing_fields or []), utc_now()),
                 )
             return True
-        except psycopg.errors.UniqueViolation:
+        except UNIQUE_VIOLATIONS:
             return False
 
     def list_candidates(

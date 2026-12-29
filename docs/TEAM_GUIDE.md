@@ -9,19 +9,54 @@ endpoints into the repo, the logs, a ticket or a chat.
 
 | Piece | Technology | Required? | Default address |
 |---|---|---|---|
-| Ledger (alerts, aggregations, audit, users) | **PostgreSQL 17** | Yes | `127.0.0.1:5434`, db `ctr_poc`, user/password `postgres` |
+| Ledger (alerts, aggregations, audit, users) | **PostgreSQL 17** or **Oracle** (your choice, section 0b) | Yes | `127.0.0.1:5434`, db `ctr_poc`, user/password `postgres` |
 | Vector store for regulatory retrieval (RAG) | **Oracle AI Database 26ai Free** (release 23.26.4.0.0) | Optional. Without it, retrieval uses the built-in keyword index | `localhost:1521/FREEPDB1` |
 | Six A2A agents | Python processes started by the orchestrator | Yes | ports 8181-8186 |
 | UI | Streamlit | Yes | `http://localhost:8501` |
 
-The ledger is PostgreSQL, not Oracle. Oracle is used only for vectors. Moving the relational ledger to Oracle
-is not done and would be a separate piece of work (the SQL layer is in `ctr_postgres.py` and `ctr_a2a/state_store.py`).
+The ledger can run on PostgreSQL (default) or Oracle (section 0b); Oracle is also the optional vector store.
+The SQL layer is `ctr_db.py` (switch), `ctr_postgres.py` and `ctr_oracle.py`.
 
 Oracle version actually used and tested: `Oracle AI Database 26ai Free Release 23.26.4.0.0`, image
 `container-registry.oracle.com/database/free:latest`, digest
 `sha256:f5a1791bf5628fd1a97e07584ff5ac5537da5021c23e70f5083f48c8fcd6476e` (pulled 2026-12-29). `latest` moves,
 so pin that digest (or a version tag) in anything shared:
 `ORACLE_IMAGE=container-registry.oracle.com/database/free@sha256:f5a1791b...`.
+
+## 0b. Choose the ledger database: PostgreSQL or Oracle
+
+The whole ledger (alerts, aggregations, audit, users, search index) runs on **either** database. The team picks one per
+environment; the application code and tests are the same.
+
+| | PostgreSQL (default) | Oracle |
+|---|---|---|
+| Select with | nothing (default) or `CTR_DB_BACKEND=postgres` | `CTR_DB_BACKEND=oracle` |
+| Settings | `CTR_DATABASE_URL` (optional) | `CTR_ORACLE_DSN`, `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` |
+| Alert search | PostgreSQL full-text (GIN index) | `LIKE` on a normalised document (fine to a few hundred thousand alerts; use Oracle Text or a search service beyond that) |
+| Tests | 134 passed, 1 skipped | 128 passed (same suite, run against Oracle 26ai Free) |
+
+Oracle setup is step 8 below; then run everything with the three `CTR_ORACLE_*` variables and `CTR_DB_BACKEND=oracle`
+exported, for example:
+
+```bash
+export CTR_DB_BACKEND=oracle CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=ctr_rag CTR_ORACLE_PASSWORD="$ORACLE_APP_PWD"
+.venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
+.venv/bin/streamlit run ctr_ui/app.py
+```
+
+Things to know about the Oracle backend (details in `ctr_oracle.py`):
+- **Empty string = NULL in Oracle.** Text columns are nullable on Oracle and a blank comes back as `None`. Write code that treats
+  `None` and `""` the same (`if not value`), and never rely on `col = ''` in SQL.
+- **Schemas.** PostgreSQL uses one schema per ledger file; Oracle uses a table-name prefix inside the connecting user's schema
+  (the default ledger has no prefix). Tests and benchmarks create many such scratch tables; clean them with
+  `python ctr_oracle.py --drop-scratch-ledgers` (it never touches the default ledger tables).
+- **Connections** come from a small pool per process (`CTR_ORACLE_POOL_MAX`, default 6). Oracle Free limits sessions; the six agents each
+  hold a pool.
+- **SQL is written once**, in PostgreSQL style with `?` placeholders. `ctr_oracle.py` translates `ON CONFLICT` to `MERGE`,
+  `LIMIT` to `FETCH FIRST`, types, defaults and identities. New SQL that uses other PostgreSQL-only features (`ILIKE`,
+  `RETURNING`, `::` casts, JSON operators, window quirks) will not run on Oracle: either avoid them or extend the translator and add
+  a case to `tests/test_oracle_translation.py`.
+- **Both backends must stay green.** Run the suite on each backend before merging changes that touch SQL.
 
 ## 1. Prerequisites
 
@@ -111,15 +146,15 @@ minimal rights anyway. In Oracle a user *is* a schema, so creating the user crea
 export ORACLE_APP_PWD='<choose another throwaway password>'
 docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1" <<EOF
 CREATE USER ctr_rag IDENTIFIED BY "${ORACLE_APP_PWD}" DEFAULT TABLESPACE USERS QUOTA 200M ON USERS;
-GRANT CREATE SESSION, CREATE TABLE TO ctr_rag;
+GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO ctr_rag;
 EXIT;
 EOF
 ```
 
 Check it: `docker exec -i oracle-vector-db sqlplus -s ctr_rag/"${ORACLE_APP_PWD}"@localhost:1521/FREEPDB1 <<< "select user from dual;"`
 
-Only `CREATE SESSION` and `CREATE TABLE` are granted on purpose (an identity column would need more, which is why
-the table uses `CHUNK_ID` as its key).
+`CREATE SESSION`, `CREATE TABLE` and `CREATE SEQUENCE` (the ledger uses identity columns) are all it needs; do not grant DBA.
+
 
 ### 8.3 Create the table, load the regulation chunks, search
 
@@ -233,3 +268,6 @@ reviewed by someone else; the pipeline (when enabled) is green.
 | `ORA-01031 insufficient privileges` on CREATE TABLE | Missing grant. Re-run 8.2 |
 | Model download fails (`huggingface.co`) | Step 8.4 |
 | Port 8181 busy during a batch | Another run is active; pass `--base-port 9000` |
+| `ORA-12516 listener refused connection` | Too many sessions (Oracle Free is small). Lower `CTR_ORACLE_POOL_MAX`, or run fewer processes |
+| `ORA-01950 no privileges on tablespace` | `ALTER USER ctr_rag QUOTA UNLIMITED ON USERS;` |
+| Oracle has thousands of `T_..__` tables | Scratch ledgers from tests/benchmarks: `python ctr_oracle.py --drop-scratch-ledgers` |

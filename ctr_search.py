@@ -11,6 +11,8 @@ Only synthetic identifiers, dates, amounts and statuses are indexed. Names, TINs
 from __future__ import annotations
 
 import json
+
+from ctr_db import is_oracle
 import re
 from typing import Any, Iterable, Protocol
 
@@ -29,6 +31,17 @@ CREATE INDEX IF NOT EXISTS ctr_search_index_tsv ON ctr_search_index USING GIN (t
 CREATE INDEX IF NOT EXISTS ctr_search_index_date ON ctr_search_index (business_date);
 """
 
+
+ORACLE_INDEX_SQL = """
+CREATE TABLE IF NOT EXISTS ctr_search_index (
+    alert_id TEXT PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    business_date TEXT,
+    party_id TEXT,
+    status TEXT,
+    doc TEXT
+)
+"""
 
 _READY_SCHEMAS: set[str] = set()
 
@@ -64,7 +77,7 @@ class PostgresSearchIndex:
         self.store = store
         if store.schema not in _READY_SCHEMAS:
             with store.connect() as db:
-                db.executescript(INDEX_SQL)
+                db.executescript(ORACLE_INDEX_SQL if is_oracle() else INDEX_SQL)
             _READY_SCHEMAS.add(store.schema)
 
     def index_alert(self, alert: dict[str, Any]) -> None:
@@ -72,6 +85,17 @@ class PostgresSearchIndex:
         doc = build_document(
             alert["alertId"], alert["batchId"], payload, alert.get("status", ""), alert.get("missingFields") or []
         )
+        if is_oracle():
+            with self.store.connect() as db:
+                db.execute(
+                    """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc)
+                       VALUES (?,?,?,?,?,?)
+                       ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
+                         business_date=excluded.business_date, party_id=excluded.party_id""",
+                    (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
+                     payload.get("applicablePartyId", ""), alert.get("status", ""), doc),
+                )
+            return
         with self.store.connect() as db:
             db.execute(
                 """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc,tsv)
@@ -87,6 +111,15 @@ class PostgresSearchIndex:
         terms = normalize(query).split()
         if not terms:
             return []
+        if is_oracle():
+            # Words are matched as substrings of the normalised document; all words must be present.
+            clause = " AND ".join("doc LIKE ?" for _ in terms)
+            with self.store.connect() as db:
+                rows = db.execute(
+                    f"SELECT alert_id FROM ctr_search_index WHERE {clause} ORDER BY alert_id FETCH FIRST {int(limit)} ROWS ONLY",
+                    [f"%{term}%" for term in terms],
+                ).fetchall()
+            return [row["alert_id"] for row in rows]
         tsquery = " & ".join(f"{term}:*" for term in terms)
         with self.store.connect() as db:
             rows = db.execute(
