@@ -537,3 +537,19 @@ Before enabling, confirm with FinCEN's SDTM documentation: the host and director
 account, the acknowledgement file naming, and whether the service accepts the `.part` rename used for atomic
 uploads. The code has been tested only against fakes and the loopback mock, never against FinCEN.
 Use FinCEN's test environment first.
+
+## RAG usage and the one-conductor, two-owner case
+
+- **Where RAG is used.** Only to explain or cite rules for unusual scenarios; it never decides eligibility.
+  `ctr_rag.retrieve_for_scenario(scenario_type, question)` retrieves once per scenario type and reuses the result
+  (100 cases of one type = 1 search, 99 reused; see `scenario_cache_stats()`). Customer facts are not in the cache key.
+- **No LLM in this POC.** The project spec forbids LLM inference, and the deterministic engine already produces the
+  decision. If an LLM recommender is added later for complex cases, it should consume the cached retrieval and
+  its output should stay advisory until compliance approves the scenario as a deterministic rule.
+- **One conductor, accounts with different owners** (e.g. $7,000 into a company account plus $5,000 into the
+  conductor's own account on one business day): conductor-level aggregation produces one $12,000 CTR group with the
+  conductor as the applicable party and the company as a related party. `tests/test_conductor_and_rag_reuse.py`
+  covers it, and that exactly $10,000 is not reportable.
+- **Citation caveat.** FIN-2012-G001 is **not** in `rag-documents/` and is not cited by the system. Add the
+  official document with its source URL and hash to `MANIFEST.md` before relying on it for this scenario, and
+  confirm it actually addresses the personal-plus-business conductor case; do not take that from a summary.

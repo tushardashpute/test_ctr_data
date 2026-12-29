@@ -262,3 +262,33 @@ def retrieve(query: str, limit: int = 4) -> list[dict[str, Any]]:
 
 def cite(query: str, limit: int = 3) -> list[str]:
     return [item["citation"] for item in retrieve(query, limit=limit)]
+
+
+# --- Scenario-level reuse -------------------------------------------------------------------------
+# Regulatory text depends on the scenario type (IOLTA, joint account, night deposit, ...), not on the
+# customer. Retrieve once per (scenario type, question, index version) and reuse for every case of that
+# type. Customer facts are never part of the key, and retrieval stays advisory: the deterministic
+# rules still decide eligibility.
+_SCENARIO_CACHE: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
+_SCENARIO_STATS = {"searches": 0, "reused": 0}
+
+
+def retrieve_for_scenario(scenario_type: str, query: str, limit: int = 4) -> list[dict[str, Any]]:
+    index = load_index()
+    version = f"{index['chunkCount']}:{index.get('builtAt', '')}"
+    key = (scenario_type, query, version)
+    if key in _SCENARIO_CACHE:
+        _SCENARIO_STATS["reused"] += 1
+    else:
+        _SCENARIO_STATS["searches"] += 1
+        _SCENARIO_CACHE[key] = retrieve(query, limit)
+    return list(_SCENARIO_CACHE[key])
+
+
+def scenario_cache_stats() -> dict[str, int]:
+    return dict(_SCENARIO_STATS)
+
+
+def clear_scenario_cache() -> None:
+    _SCENARIO_CACHE.clear()
+    _SCENARIO_STATS.update(searches=0, reused=0)
