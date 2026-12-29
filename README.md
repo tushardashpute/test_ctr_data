@@ -310,8 +310,10 @@ python ctr_registry.py                                   # reports/regulatory_tr
   warm-up and 5 runs, not the full 5 warm-ups and 100 runs; pass
   `--warmups 5 --runs 100` for that. Throughput on 100 transactions is not a
   prediction for 1,000,000.
-- **Not implemented:** `RULE_EXECUTION_AUDIT` and `RAG_RETRIEVAL_AUDIT` tables,
-  integer-cent money (Decimal is used), and a supervised restart of agents.
+- **Audit tables.** `rule_execution_audit` (per rule per batch: evaluated and matched counts) and
+  `rag_retrieval_audit` (every scenario retrieval, with a reuse flag) are written by `ctr_audit.py`. Rules
+  covered so far: CTR005, 006, 007, 010 and 014; the rest do not write audit rows yet.
+- **Not implemented:** integer-cent money (Decimal is used), and a supervised restart of agents.
 
 ## Validations currently implemented
 
