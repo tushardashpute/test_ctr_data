@@ -68,17 +68,22 @@ def verify_password(password: str, salt: str, password_hash: str) -> bool:
 
 
 def ensure_auth_store() -> None:
+    from ctr_db import auto_ddl, seed_demo_users
+
     with connect() as db:
-        db.execute(
-            """CREATE TABLE IF NOT EXISTS ui_user (
-                   username TEXT PRIMARY KEY,
-                   display_name TEXT NOT NULL,
-                   role TEXT NOT NULL,
-                   password_salt TEXT NOT NULL,
-                   password_hash TEXT NOT NULL,
-                   active TEXT NOT NULL DEFAULT 'Y'
-               )"""
-        )
+        if auto_ddl():
+            db.execute(
+                """CREATE TABLE IF NOT EXISTS ui_user (
+                       username TEXT PRIMARY KEY,
+                       display_name TEXT NOT NULL,
+                       role TEXT NOT NULL,
+                       password_salt TEXT NOT NULL,
+                       password_hash TEXT NOT NULL,
+                       active TEXT NOT NULL DEFAULT 'Y'
+                   )"""
+            )
+        if not seed_demo_users():
+            return  # real users come from the bank's own process, never from the public demo list
         existing = {
             row["username"]
             for row in db.execute("SELECT username FROM ui_user").fetchall()

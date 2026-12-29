@@ -381,17 +381,40 @@ class StateStore:
         return connect(self.schema)
 
     def initialize(self) -> None:
+        from ctr_db import auto_ddl
+
         with self.connect() as db:
+            if not auto_ddl():
+                # A DBA created the tables from deploy/ddl/. The app only checks they are there.
+                self._verify_tables(db)
+                return
             self._migrate_legacy_tables(db)
             db.executescript(SCHEMA_SQL)
             self._ensure_filing_columns(db)
+
+    def _verify_tables(self, db: CompatConnection) -> None:
+        import re
+
+        expected = set(re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", SCHEMA_SQL))
+        present = {
+            row["table_name"].lower()
+            for row in db.execute(
+                "SELECT table_name FROM information_schema.tables WHERE table_schema=?", (db.schema,)
+            ).fetchall()
+        }
+        missing = sorted(expected - present)
+        if missing:
+            raise RuntimeError(
+                "CTR_DB_AUTO_DDL is off but these tables are missing: " + ", ".join(missing)
+                + ". Run the scripts in deploy/ddl/ as the schema owner."
+            )
 
     def _migrate_legacy_tables(self, db: CompatConnection) -> None:
         tables = {
             row["table_name"]
             for row in db.execute(
                 "SELECT table_name FROM information_schema.tables WHERE table_schema=?",
-                (self.schema,),
+                (db.schema,),
             ).fetchall()
         }
         for legacy in (
@@ -434,7 +457,7 @@ class StateStore:
             for row in db.execute(
                 """SELECT column_name FROM information_schema.columns
                    WHERE table_schema=? AND table_name='filing_packet'""",
-                (self.schema,),
+                (db.schema,),
             ).fetchall()
         }
         if not columns:

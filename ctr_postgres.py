@@ -76,7 +76,10 @@ class CompatConnection:
 
 
 def database_url() -> str:
-    return os.environ.get("CTR_DATABASE_URL", DEFAULT_DSN)
+    explicit = os.environ.get("CTR_DATABASE_URL")
+    if not explicit and os.environ.get("CTR_DB_REQUIRE_ENV", "").strip().lower() in {"1", "true", "yes"}:
+        raise RuntimeError("CTR_DATABASE_URL must be set (CTR_DB_REQUIRE_ENV is on); the built-in local default is not used")
+    return explicit or DEFAULT_DSN
 
 
 def ensure_postgres() -> str:
@@ -95,8 +98,17 @@ def ensure_postgres() -> str:
 
 
 def connect(schema: str = "public") -> CompatConnection:
+    from ctr_db import default_schema
+
     dsn = ensure_postgres()
     connection = psycopg.connect(dsn, row_factory=dict_row)
+    configured = default_schema()
+    if schema == "public" and configured:
+        # The bank's existing schema: used as is, never created or altered by the app.
+        wrapped = CompatConnection(connection, configured)
+        wrapped.execute(f'SET search_path TO "{configured}"')
+        wrapped.commit()
+        return wrapped
     wrapped = CompatConnection(connection, schema)
     if schema != "public":
         wrapped.execute(f'CREATE SCHEMA IF NOT EXISTS "{schema}"')

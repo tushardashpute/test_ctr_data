@@ -286,7 +286,7 @@ class CompatConnection:
     def _list_tables(self) -> _ListCursor:
         prefix = prefix_for(self.schema)
         cursor = self._connection.cursor()
-        cursor.execute("SELECT LOWER(table_name) FROM user_tables")
+        cursor.execute("SELECT LOWER(table_name) FROM all_tables WHERE owner = SYS_CONTEXT('USERENV','CURRENT_SCHEMA')")
         names = [r[0] for r in cursor.fetchall()]
         if prefix:
             names = [n[len(prefix):] for n in names if n.startswith(prefix)]
@@ -297,7 +297,7 @@ class CompatConnection:
     def _list_columns(self, sql: str) -> _ListCursor:
         table = re.search(r"table_name\s*=\s*'(\w+)'", sql, re.I).group(1)
         cursor = self._connection.cursor()
-        cursor.execute("SELECT LOWER(column_name) FROM user_tab_columns WHERE table_name = :1", [(prefix_for(self.schema) + table).upper()])
+        cursor.execute("SELECT LOWER(column_name) FROM all_tab_columns WHERE owner = SYS_CONTEXT('USERENV','CURRENT_SCHEMA') AND table_name = :1", [(prefix_for(self.schema) + table).upper()])
         return _ListCursor([{"column_name": r[0]} for r in cursor.fetchall()])
 
     def executescript(self, script: str) -> None:
@@ -347,7 +347,15 @@ def ensure_oracle() -> str:
 
 
 def connect(schema: str = "public") -> CompatConnection:
-    return CompatConnection(_pool().acquire(), schema)
+    from ctr_db import default_schema
+
+    connection = _pool().acquire()
+    owner = default_schema()
+    if owner and schema == "public":
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_$#]*", owner):
+            raise RuntimeError("CTR_DB_SCHEMA is not a valid Oracle identifier")
+        connection.cursor().execute(f"ALTER SESSION SET CURRENT_SCHEMA = {owner}")
+    return CompatConnection(connection, schema)
 
 
 _POOL: oracledb.ConnectionPool | None = None

@@ -1,0 +1,54 @@
+# Configuration (environment variables) and database scripts
+
+Nothing about the database is hard-coded. Every connection setting comes from an environment variable, so a bank
+can point the application at an existing database and schema. **Never commit values; inject them from your secret manager.**
+`.env.example` lists the names with placeholders only.
+
+## Database
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CTR_DB_BACKEND` | `postgres` | `postgres` or `oracle` |
+| `CTR_DATABASE_URL` | local dev URL | PostgreSQL connection URL, `postgresql://user:***@host:port/db` |
+| `CTR_DB_REQUIRE_ENV` | `false` | `true` = refuse to start if `CTR_DATABASE_URL` is not set (use in the bank so the dev default is never used) |
+| `CTR_ORACLE_DSN` | – | Oracle `host:port/service` (or TNS alias) |
+| `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` | – | Oracle login (the application user) |
+| `CTR_ORACLE_POOL_MAX` | `6` | connections per process |
+| `CTR_DB_SCHEMA` | login's own schema | existing schema/owner holding the tables. PostgreSQL: `search_path` is set to it. Oracle: `ALTER SESSION SET CURRENT_SCHEMA` |
+| `CTR_DB_AUTO_DDL` | `true` | `false` = the application never runs DDL; it only checks that the tables exist and tells you which are missing. Use with the scripts in `deploy/ddl/` |
+| `CTR_UI_SEED_DEMO_USERS` | `true` | `false` = do not create the demo UI accounts |
+| `CTR_POC_DB` | `data/runtime/ctr_poc.sqlite` | name of the ledger. The default maps to the main schema; any other value creates a separate scratch ledger (needs CREATE TABLE, so test use only) |
+| `CTR_POC_DATA` | `data/` | input data folder |
+
+## Agents and filing
+
+| Variable | Meaning |
+|---|---|
+| `CTR_HEARTBEAT_SECONDS`, `CTR_HEARTBEAT_TIMEOUT_SECONDS` | agent health-check timing |
+| `CTR_SDTM_ENABLED` | `true` to allow a real FinCEN upload (default off; also needs `--sdtm --confirm-real-filing`) |
+| `CTR_SDTM_HOST`, `_PORT`, `_USERNAME`, `_KEY_PATH`, `_KEY_PASSPHRASE`, `_PASSWORD`, `_HOST_KEY_FINGERPRINT`, `_SUBMIT_DIR`, `_ACK_DIR` | SDTM connection; host-key fingerprint is mandatory |
+
+## Pointing at an existing bank database
+
+1. DBA runs `deploy/ddl/<backend>/00_*` (skip the schema/owner part if the bank already has one) and creates the application login.
+2. Schema owner runs `01_ledger`, `02_search_index`, `03_grants` (Oracle 23ai+ only: `04_vector_store`).
+3. Set, for the application only (the app login has DML rights but cannot change tables):
+
+```
+CTR_DB_BACKEND=oracle            # or postgres
+CTR_ORACLE_DSN=...  CTR_ORACLE_USER=...  CTR_ORACLE_PASSWORD=...     # or CTR_DATABASE_URL=...
+CTR_DB_SCHEMA=<owner schema>
+CTR_DB_AUTO_DDL=false
+CTR_UI_SEED_DEMO_USERS=false
+CTR_DB_REQUIRE_ENV=true          # PostgreSQL
+```
+
+The scripts are generated from the code (`python deploy/generate_ddl.py --schema <name> --app-user <login>`), and a test
+fails if the committed scripts drift from the code. Oracle scripts have no `IF NOT EXISTS`, so they also run on 19c.
+The default names are schema `ctr` and application user `ctr_app`; use the generator flags to change them.
+
+Verified: the scripts were applied on Oracle AI Database 26ai Free and on PostgreSQL 17, and a full batch was run with the
+application login, `CTR_DB_AUTO_DDL=false` and `CTR_DB_SCHEMA` set.
+
+Known limits: UI accounts need to be created by the bank's own process when seeding is off (SSO/LDAP not yet built);
+use of a non-default `CTR_POC_DB` needs CREATE TABLE.

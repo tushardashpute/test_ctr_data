@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import json
 
-from ctr_db import is_oracle
+from ctr_db import auto_ddl, is_oracle
 import re
 from typing import Any, Iterable, Protocol
 
@@ -75,7 +75,7 @@ def build_document(alert_id: str, batch_id: str, payload: dict[str, Any], status
 class PostgresSearchIndex:
     def __init__(self, store: Any) -> None:
         self.store = store
-        if store.schema not in _READY_SCHEMAS:
+        if auto_ddl() and store.schema not in _READY_SCHEMAS:
             with store.connect() as db:
                 db.executescript(ORACLE_INDEX_SQL if is_oracle() else INDEX_SQL)
             _READY_SCHEMAS.add(store.schema)

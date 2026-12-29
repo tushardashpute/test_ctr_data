@@ -51,3 +51,23 @@ def ensure_database() -> str:
     import ctr_postgres
 
     return ctr_postgres.ensure_postgres()
+
+
+def _flag(name: str, default: str) -> bool:
+    return os.environ.get(name, default).strip().lower() in {"1", "true", "yes", "y"}
+
+
+def auto_ddl() -> bool:
+    """CTR_DB_AUTO_DDL (default true). Set false where a DBA creates the tables from deploy/ddl/ and the app user cannot."""
+    return _flag("CTR_DB_AUTO_DDL", "true")
+
+
+def seed_demo_users() -> bool:
+    """CTR_UI_SEED_DEMO_USERS (default true for development). Must be false outside a laptop: the demo passwords are public."""
+    return _flag("CTR_UI_SEED_DEMO_USERS", "true")
+
+
+def default_schema() -> str | None:
+    """CTR_DB_SCHEMA: schema (PostgreSQL) or owner schema (Oracle) that holds the ledger tables. None = connecting user's own."""
+    value = os.environ.get("CTR_DB_SCHEMA", "").strip()
+    return value or None

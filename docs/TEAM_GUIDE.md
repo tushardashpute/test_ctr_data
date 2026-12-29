@@ -23,6 +23,8 @@ Oracle version actually used and tested: `Oracle AI Database 26ai Free Release 2
 so pin that digest (or a version tag) in anything shared:
 `ORACLE_IMAGE=container-registry.oracle.com/database/free@sha256:f5a1791b...`.
 
+> Pointing at an existing bank database/schema and using the DDL scripts: see [CONFIGURATION.md](CONFIGURATION.md).
+
 ## 0b. Choose the ledger database: PostgreSQL or Oracle
 
 The whole ledger (alerts, aggregations, audit, users, search index) runs on **either** database. The team picks one per
