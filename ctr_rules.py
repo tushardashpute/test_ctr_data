@@ -34,6 +34,8 @@ class RuleSet:
     valid_directions: frozenset[str]
     valid_exemption_statuses: frozenset[str]
     valid_party_roles: frozenset[str]
+    # Channels where the conductor may be unknown (e.g. ATM, night deposit). Empty = conductor always required.
+    conductor_optional_channels: frozenset[str] = frozenset()
 
     def is_effective(self, business_date: date) -> bool:
         return self.effective_from <= business_date and (
@@ -107,6 +109,9 @@ class RuleRegistry:
                     valid_directions=frozenset(value.lower() for value in raw_rules.get("validDirections", [])),
                     valid_exemption_statuses=frozenset(value.upper() for value in raw_rules.get("validExemptionStatuses", [])),
                     valid_party_roles=frozenset(raw_rules.get("validPartyRoles", [])),
+                    conductor_optional_channels=frozenset(
+                        "".join(ch for ch in str(v).lower() if ch.isalnum()) for v in raw_rules.get("conductorOptionalChannels", [])
+                    ),
                 )
             )
 

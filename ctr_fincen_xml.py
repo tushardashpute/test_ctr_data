@@ -104,6 +104,19 @@ class SeqCounter:
         return self.value
 
 
+CHANNEL_INDICATORS = {
+    "atm": "ATMIndicator",
+    "nightdeposit": "NightDepositIndicator",
+    "armoredcar": "ArmoredCarServiceIndicator",
+    "maildeposit": "MailDepositShipmentIndicator",
+    "sharedbranching": "SharedBranchingIndicator",
+}
+
+
+def _normalise_channel(value: str) -> str:
+    return "".join(ch for ch in str(value).lower() if ch.isalnum())
+
+
 def _el(parent: etree._Element, name: str, text: str | None = None, seq: int | None = None) -> etree._Element:
     element = etree.SubElement(parent, f"{{{FC2_NS}}}{name}")
     if seq is not None:
@@ -360,6 +373,7 @@ def build_ctrx_xml(
                 _el(association_node, "PartyAccountAssociationTypeCode", association_code)
 
         activity_detail = _el(activity, "CurrencyTransactionActivity", seq=seq.next())
+        used_indicators = {CHANNEL_INDICATORS.get(_normalise_channel(tx.get("channel", ""))) for tx in case_transactions}
         for indicator in (
             "AggregateTransactionIndicator",
             "ArmoredCarServiceIndicator",
@@ -368,7 +382,10 @@ def build_ctrx_xml(
             "NightDepositIndicator",
             "SharedBranchingIndicator",
         ):
-            _el(activity_detail, indicator)
+            # Item 24: "Y" when any part of the reported transactions used that method. "Aggregated
+            # transactions" (24e) applies only to unidentified-conductor, all-below-threshold cases, which
+            # this engine never reports, so it stays empty.
+            _el(activity_detail, indicator, "Y" if indicator in used_indicators else None)
         _el(activity_detail, "TotalCashInReceiveAmountText", whole_dollars(cash_in_total) if record_cash_in else "")
         _el(activity_detail, "TotalCashOutAmountText", whole_dollars(cash_out_total) if record_cash_out else "")
         _el(activity_detail, "TransactionDateText", yyyymmdd(decision.business_date))

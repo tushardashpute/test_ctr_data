@@ -46,7 +46,8 @@
       ],
       "validDirections": ["cash-in", "cash-out"],
       "validExemptionStatuses": ["NONE", "VALID", "INVALID"],
-      "validPartyRoles": ["2a", "2b", "2c"]
+      "validPartyRoles": ["2a", "2b", "2c"],
+      "conductorOptionalChannels": ["ATM", "NightDeposit"]
     }
   ]
 }

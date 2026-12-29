@@ -245,8 +245,11 @@ class CTRAgent:
             if row["on_behalf_of_party_id"].strip():
                 role_parties.add((applicable_party, "2c"))
             if direction == "cash-in" and not row["on_behalf_of_party_id"].strip():
+                # With no known conductor the owner is the person on whose behalf the deposit was made (2c),
+                # not someone known to have conducted it (2a).
+                owner_role = "2a" if conductor else "2c"
                 for owner in owners:
-                    role_parties.add((owner, "2a"))
+                    role_parties.add((owner, owner_role))
 
             unsupported_roles = {role for _, role in role_parties} - ruleset.valid_party_roles
             if unsupported_roles:
@@ -314,7 +317,10 @@ class CTRAgent:
     ) -> list[ValidationIssue]:
         transaction_id = row.get("transaction_id", "")
         issues: list[ValidationIssue] = []
+        channel = "".join(ch for ch in row.get("channel", "").lower() if ch.isalnum())
         for name in ruleset.transaction_required_fields:
+            if name == "conductor_party_id" and channel in ruleset.conductor_optional_channels:
+                continue  # ATM / night deposit: the conductor is often unknown
             if not row.get(name, "").strip():
                 issues.append(ValidationIssue(transaction_id, "MISSING_FIELD", f"{name} is required"))
         if issues:

@@ -461,7 +461,10 @@ def validate_loaded_data(
             if party_id:
                 related_parties.setdefault(party_id, set()).add(tx_id)
 
+        channel_key = "".join(ch for ch in transaction.get("channel", "").lower() if ch.isalnum())
         for field_name in ruleset.transaction_required_fields:
+            if field_name == "conductor_party_id" and channel_key in ruleset.conductor_optional_channels:
+                continue  # ATM / night deposit: conductor may be unknown
             if _blank(transaction, field_name):
                 category = "Transaction"
                 if field_name == "account_id":
