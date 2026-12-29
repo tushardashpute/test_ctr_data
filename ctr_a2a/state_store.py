@@ -153,6 +153,26 @@ CREATE TABLE IF NOT EXISTS performance_run (
     metrics_json TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rule_execution_audit (
+    audit_id BIGSERIAL PRIMARY KEY,
+    batch_id TEXT NOT NULL,
+    rule_id TEXT NOT NULL,
+    rule_name TEXT NOT NULL,
+    rule_set_version TEXT NOT NULL,
+    evaluated_count INTEGER NOT NULL,
+    matched_count INTEGER NOT NULL,
+    detail_json TEXT NOT NULL DEFAULT '{}',
+    executed_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rag_retrieval_audit (
+    audit_id BIGSERIAL PRIMARY KEY,
+    query_text TEXT NOT NULL,
+    purpose TEXT NOT NULL,
+    scenario_type TEXT NOT NULL DEFAULT '',
+    reused TEXT NOT NULL DEFAULT 'N',
+    results_json TEXT NOT NULL,
+    retrieved_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS ui_user (
     username TEXT PRIMARY KEY,
     display_name TEXT NOT NULL,

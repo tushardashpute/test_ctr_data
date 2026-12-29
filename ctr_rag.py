@@ -273,15 +273,20 @@ _SCENARIO_CACHE: dict[tuple[str, str, str], list[dict[str, Any]]] = {}
 _SCENARIO_STATS = {"searches": 0, "reused": 0}
 
 
-def retrieve_for_scenario(scenario_type: str, query: str, limit: int = 4) -> list[dict[str, Any]]:
+def retrieve_for_scenario(scenario_type: str, query: str, limit: int = 4, audit_store: Any = None) -> list[dict[str, Any]]:
     index = load_index()
     version = f"{index['chunkCount']}:{index.get('builtAt', '')}"
     key = (scenario_type, query, version)
-    if key in _SCENARIO_CACHE:
+    reused = key in _SCENARIO_CACHE
+    if reused:
         _SCENARIO_STATS["reused"] += 1
     else:
         _SCENARIO_STATS["searches"] += 1
         _SCENARIO_CACHE[key] = retrieve(query, limit)
+    if audit_store is not None:
+        from ctr_audit import record_retrieval
+
+        record_retrieval(audit_store, query, "scenario", _SCENARIO_CACHE[key], scenario_type, reused)
     return list(_SCENARIO_CACHE[key])
 
 

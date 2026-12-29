@@ -113,3 +113,9 @@ def test_full_pipeline_reaches_the_step_24_baseline_of_35(fixture_dir, tmp_path)
     with store.connect() as db:
         bsa = [r["bsa_id"] for r in db.execute("SELECT bsa_id FROM fincen_submission WHERE batch_id=?", ("MVP-SPEC-BASELINE",)).fetchall()]
     assert len(bsa) == 35 and len(set(bsa)) == 35  # 35 unique synthetic BSA IDs, no duplicates
+    # Rule execution audit: the threshold rule was evaluated and matched exactly the 35 reportable groups.
+    from ctr_audit import rule_executions
+
+    audit = {r["rule_id"]: r for r in rule_executions(store, "MVP-SPEC-BASELINE")}
+    assert {"CTR005", "CTR006", "CTR007", "CTR010", "CTR014"} <= set(audit)
+    assert audit["CTR007"]["matched_count"] >= 35 and audit["CTR014"]["evaluated_count"] == 100

@@ -129,6 +129,7 @@ class BusinessHandlers:
         threshold = RuleRegistry(self.config.rules_path).for_date(
             date.fromisoformat(transactions[0]["business_date"])
         ).threshold if transactions else None
+        self._audit_rule_execution(batch_id, result, threshold)
         if threshold is not None:
             parties = feed["parties"]
             incomplete_ids = {
@@ -234,6 +235,29 @@ class BusinessHandlers:
             "ruleSetVersions": sorted({case["ruleSetVersion"] for case in cases}),
             "candidateIds": [case["candidateId"] for case in cases],
         }
+
+    def _audit_rule_execution(self, batch_id: str, result: Any, threshold: Any) -> None:
+        """One audit row per rule evaluated by the detection step, with real counts from this run."""
+        from ctr_audit import record_rule_execution
+
+        decisions = result.decisions
+        statuses = list(result.transaction_statuses.values())
+        version = decisions[0].rule_set_version if decisions else "n/a"
+        limit = threshold
+        rows = (
+            ("CTR014", "Mandatory filing information", len(statuses), sum(s == "INCOMPLETE" for s in statuses),
+             {"matchedMeans": "transactions held as incomplete"}),
+            ("CTR010", "Exemption validation", len(statuses), sum(s == "EXEMPT" for s in statuses),
+             {"matchedMeans": "transactions excluded as validly exempt"}),
+            ("CTR005", "Cash-in aggregation", len(decisions), sum(d.total_cash_in > 0 for d in decisions),
+             {"matchedMeans": "aggregations with cash in"}),
+            ("CTR006", "Cash-out aggregation", len(decisions), sum(d.total_cash_out > 0 for d in decisions),
+             {"matchedMeans": "aggregations with cash out"}),
+            ("CTR007", "Reporting threshold (strictly greater than $10,000)", len(decisions),
+             sum(d.ctr_required for d in decisions), {"threshold": str(limit), "operator": "GT"}),
+        )
+        for rule_id, name, evaluated, matched, detail in rows:
+            record_rule_execution(self.store, batch_id, rule_id, name, version, evaluated, matched, detail)
 
     def create_alerts(self, request: dict[str, Any]) -> dict[str, Any]:
         batch_id = self._required(request, "batchId")
