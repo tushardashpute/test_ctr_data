@@ -593,6 +593,6 @@ now built once per schema fingerprint and moved into place atomically.
 The ledger runs on PostgreSQL (default) or Oracle; pick per environment with `CTR_DB_BACKEND=postgres|oracle`
 (`ctr_db.py`). Application SQL is written once in PostgreSQL style and `ctr_oracle.py` translates it (`ON CONFLICT` to
 `MERGE`, `LIMIT` to `FETCH FIRST`, types and identities). The full test suite passes on both (PostgreSQL 17: 134 passed;
-Oracle AI Database 26ai Free: 128 passed, the other tests being backend-neutral or PostgreSQL-only search internals).
+Oracle AI Database 26ai Free: 128 passed before the 6 backend-neutral translator tests were added).
 Oracle caveats, setup and the rules for keeping both green are in [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) section 0b.
 Not yet done on Oracle: the alert search uses `LIKE` (no Oracle Text index), and a full benchmark and load test.

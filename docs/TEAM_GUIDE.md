@@ -33,7 +33,7 @@ environment; the application code and tests are the same.
 | Select with | nothing (default) or `CTR_DB_BACKEND=postgres` | `CTR_DB_BACKEND=oracle` |
 | Settings | `CTR_DATABASE_URL` (optional) | `CTR_ORACLE_DSN`, `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` |
 | Alert search | PostgreSQL full-text (GIN index) | `LIKE` on a normalised document (fine to a few hundred thousand alerts; use Oracle Text or a search service beyond that) |
-| Tests | 134 passed, 1 skipped | 128 passed (same suite, run against Oracle 26ai Free) |
+| Tests | 134 passed, 1 skipped | 128 passed on the same suite before 6 backend-neutral translator tests were added (Oracle 26ai Free) |
 
 Oracle setup is step 8 below; then run everything with the three `CTR_ORACLE_*` variables and `CTR_DB_BACKEND=oracle`
 exported, for example:
