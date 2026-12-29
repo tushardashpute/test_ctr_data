@@ -53,3 +53,14 @@ pip install oracledb sentence-transformers
 .venv/bin/python -m pytest -q tests/test_vector_oracle_live.py   # creates the table, ingests, searches
 ```
 The live test skips itself unless `CTR_ORACLE_DSN` is set. Set `ORACLE_IMAGE` to a pinned tag or digest for the bank.
+
+### Verified against a real Oracle (2026-12-29)
+`container-registry.oracle.com/database/free:latest` pulled and started with the compose file; the live test passed
+(table created, 395 chunks ingested, `VECTOR_DISTANCE` cosine search, top hit § 1010.313(b)). Findings:
+- `SYSTEM` cannot hold `VECTOR` columns (ORA-43853, its tablespace is not automatic segment space management).
+  Use a dedicated user on `USERS`: `CREATE USER ctr_rag IDENTIFIED BY "<secret>" DEFAULT TABLESPACE USERS QUOTA 200M ON USERS;`
+  then `GRANT CREATE SESSION, CREATE TABLE TO ctr_rag;`.
+- Identity columns need extra privileges (ORA-01031), so the table uses `CHUNK_ID` as its primary key instead.
+- That run used a hashed bag-of-words stand-in for embeddings, because this machine could not reach huggingface.co.
+  It proves the Oracle path, not MiniLM retrieval quality. Run the live test where the model can be downloaded
+  (or copied in and `HF_HUB_OFFLINE=1`) to verify semantic retrieval.
