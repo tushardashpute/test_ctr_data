@@ -25,3 +25,16 @@ def test_every_ledger_table_is_granted():
     grants = (ROOT / "deploy/ddl/postgres/03_grants.sql").read_text()
     for table in re.findall(r"CREATE TABLE IF NOT EXISTS (\w+)", ledger):
         assert f".{table} " in grants, table
+
+
+def test_source_tables_match_bank_dictionary():
+    import ctr_source
+
+    names = {t for _, t in ctr_source.SPEC}
+    assert {"PARTY", "PARTY_ACCOUNT_RELATIONS", "PARTY_ADDRESS", "ACCOUNT", "BRANCH", "TRANSACTION_TYPE", "TRANSACTION_TYPE_MAPPING"} <= names
+    counts = {t: len(c) for (_, t), c in ctr_source.SPEC.items()}
+    assert counts["PARTY"] == 24 and counts["ACCOUNT"] == 12 and counts["BRANCH"] == 22
+    assert counts["PARTY_ADDRESS"] == 13 and counts["PARTY_ACCOUNT_RELATIONS"] == 4
+    assert ctr_source.PROPOSED == {("CORE", "CASH_TRANSACTION")}
+    for oracle in (True, False):
+        assert "CREATE TABLE CORE.PARTY" in ctr_source.ddl(oracle)["10_source_tables.sql"] or not oracle

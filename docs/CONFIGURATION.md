@@ -2,7 +2,7 @@
 
 Nothing about the database is hard-coded. Every connection setting comes from an environment variable, so a bank
 can point the application at an existing database and schema. **Never commit values; inject them from your secret manager.**
-`.env.example` lists the names with placeholders only.
+`.env.example` lists the names (the app does not read a `.env` file by itself: run `set -a; source .env; set +a` first) with placeholders only.
 
 ## Database
 
@@ -19,6 +19,15 @@ can point the application at an existing database and schema. **Never commit val
 | `CTR_UI_SEED_DEMO_USERS` | `true` | `false` = do not create the demo UI accounts |
 | `CTR_POC_DB` | `data/runtime/ctr_poc.sqlite` | name of the ledger. The default maps to the main schema; any other value creates a separate scratch ledger (needs CREATE TABLE, so test use only) |
 | `CTR_POC_DATA` | `data/` | input data folder |
+
+## Bank source tables (optional)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CTR_SOURCE_CORE_SCHEMA` | `CORE` | schema holding PARTY, ACCOUNT, BRANCH, PARTY_ADDRESS, PARTY_ACCOUNT_RELATIONS, CASH_TRANSACTION |
+| `CTR_SOURCE_REFERENCE_SCHEMA` | `REFERENCE` | schema holding TRANSACTION_TYPE, TRANSACTION_TYPE_MAPPING |
+
+They are read with the same database login (`python ctr_source.py --extract ...`). See [SOURCE_TABLES.md](SOURCE_TABLES.md).
 
 ## Agents and filing
 

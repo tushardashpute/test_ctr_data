@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT))
 
 from ctr_a2a.state_store import SCHEMA_SQL  # noqa: E402
 from ctr_oracle import _split_statements, translate_ddl  # noqa: E402
+import ctr_source  # noqa: E402
 from ctr_search import INDEX_SQL, ORACLE_INDEX_SQL  # noqa: E402
 from ctr_vector_oracle import DDL as VECTOR_DDL  # noqa: E402
 
@@ -93,8 +94,31 @@ def oracle(schema: str, app_user: str) -> dict[str, str]:
     }
 
 
+def source_files(is_oracle: bool, app_user: str) -> dict[str, str]:
+    """Bank source tables (CORE/REFERENCE). Run all three as a DBA, or skip them if the bank already owns these tables."""
+    app = app_user.upper() if is_oracle else app_user
+    owners = sorted({"CORE" if schema == "CORE" else "REFERENCE" for schema, _ in ctr_source.SPEC})
+    if is_oracle:
+        schemas = HEADER + "-- Run as a DBA. Skip if the CORE and REFERENCE schemas already exist.\n\n" + "\n".join(
+            f'CREATE USER {o} IDENTIFIED BY "<{o.lower()}-password>" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;' for o in owners) + "\n"
+    else:
+        schemas = HEADER + "-- Run as a DBA. Skip if the core and reference schemas already exist.\n\n" + "\n".join(
+            f"CREATE SCHEMA IF NOT EXISTS {o.lower()};" for o in owners) + "\n"
+    tables = ctr_source.ddl(is_oracle, "CORE" if is_oracle else "core", "REFERENCE" if is_oracle else "reference")["10_source_tables.sql"]
+    lines = []
+    for (schema, table) in ctr_source.SPEC:
+        owner = schema if is_oracle else schema.lower()
+        lines.append(f"GRANT SELECT" + (", INSERT" if False else "") + f" ON {owner}.{table} TO {app};")
+    grants = HEADER + "-- Run as a DBA. The application only READS the bank source tables.\n" + (
+        "" if is_oracle else "\n".join(f"GRANT USAGE ON SCHEMA {o.lower()} TO {app};" for o in owners) + "\n") + "\n".join(lines) + "\n"
+    return {"09_source_schemas_dba.sql": schemas, "10_source_tables.sql": tables, "11_source_grants.sql": grants}
+
+
 def render(schema: str = "ctr", app_user: str = "ctr_app") -> dict[str, dict[str, str]]:
-    return {"postgres": postgres(schema, app_user), "oracle": oracle(schema, app_user)}
+    pg, ora = postgres(schema, app_user), oracle(schema, app_user)
+    pg.update(source_files(False, app_user))
+    ora.update(source_files(True, app_user))
+    return {"postgres": pg, "oracle": ora}
 
 
 def main() -> int:

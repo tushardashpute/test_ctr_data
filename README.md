@@ -8,6 +8,152 @@ and `EFL_BatchAcknowledgementSchema.xsd`. Files are **not** submitted to BSA
 E-Filing. RAG over the official FinCEN PDFs is advisory for review and citation
 only.
 
+## Start here: deploy and run it from zero
+
+Follow the steps in order. Nothing is assumed. Everything here uses **synthetic data only**; nothing is sent to FinCEN.
+
+**What you will end up with:** a database holding the results, six small agent programs that find the CTRs (cash over
+$10,000 per person per day), official FinCEN XML files that pass the FinCEN schema check, a simulated acknowledgement,
+and a web screen (the UI) to look at it all.
+
+### Step 0 - What to install
+
+| You need | Check it with | Note |
+|---|---|---|
+| Git | `git --version` | |
+| Python 3.13 | `python3.13 --version` | |
+| Docker (only to run a database on your own machine) | `docker --version` | Not needed if the bank gives you a database |
+
+### Step 1 - Get the code and install Python packages
+
+```bash
+git clone https://github.com/tushardashpute/test_ctr_data.git
+cd test_ctr_data
+git checkout mvp-improvements          # until it is merged into main
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+(Windows: use `.venv\Scripts\python` and `.venv\Scripts\pip`.) All commands below are run from the `test_ctr_data` folder.
+
+### Step 2 - Choose your database (pick ONE: A, B or C)
+
+The application stores its results in **PostgreSQL** (default) or **Oracle**. You choose by setting environment variables
+in the terminal you will run the app from. **The app does not read a `.env` file by itself.** Either type the `export` lines,
+or copy `.env.example` to `.env`, fill it in, and load it with `set -a; source .env; set +a`.
+Do this in every new terminal, including the one that starts the UI.
+
+#### A. PostgreSQL on your machine (easiest)
+
+```bash
+docker compose -f deploy/docker-compose.postgres.yml up -d
+docker compose -f deploy/docker-compose.postgres.yml ps      # wait until it says "healthy"
+```
+
+No environment variable is needed. Go to Step 3.
+
+#### B. Oracle on your machine (Oracle AI Database Free in Docker)
+
+1. Start the database (the first start takes several minutes):
+```bash
+export ORACLE_PWD='choose-a-throwaway-password'
+docker compose -f deploy/docker-compose.oracle.yml up -d
+docker compose -f deploy/docker-compose.oracle.yml ps        # wait until "healthy"
+```
+2. Create the schema owner and the application user, then create the tables (these scripts are in `deploy/ddl/oracle/`):
+```bash
+export OWNER_PWD='choose-owner-password'; export APP_PWD='choose-app-password'
+# 2a. as the DBA (SYSTEM): creates the owner user CTR and the application user CTR_APP
+sed "s/<owner-password>/${OWNER_PWD}/; s/<app-password>/${APP_PWD}/" deploy/ddl/oracle/00_create_users_and_grants.sql \
+  | docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1"
+# 2b. as the schema owner CTR: ledger tables, search index, grants
+cat deploy/ddl/oracle/01_ledger.sql deploy/ddl/oracle/02_search_index.sql deploy/ddl/oracle/03_grants.sql \
+  | docker exec -i oracle-vector-db sqlplus -s "ctr/${OWNER_PWD}@localhost:1521/FREEPDB1"
+```
+3. **Set the Oracle environment variables** (in the terminal that will run the app):
+```bash
+export CTR_DB_BACKEND=oracle
+export CTR_ORACLE_DSN=localhost:1521/FREEPDB1        # host:port/service_name of your Oracle
+export CTR_ORACLE_USER=ctr_app                       # the application user (not SYSTEM)
+export CTR_ORACLE_PASSWORD="${APP_PWD}"
+export CTR_DB_SCHEMA=CTR                             # the schema that owns the tables
+export CTR_DB_AUTO_DDL=false                         # the tables already exist; the app must not create them
+```
+
+#### C. A bank database that already exists (PostgreSQL or Oracle)
+
+1. Ask the DBA to run the scripts in `deploy/ddl/postgres/` or `deploy/ddl/oracle/` (the `README` in that folder says which file is for whom),
+   or to point you at an existing schema that already holds the tables.
+2. Set the variables of the database you use (full list in [docs/CONFIGURATION.md](docs/CONFIGURATION.md)):
+
+| Variable | PostgreSQL | Oracle |
+|---|---|---|
+| `CTR_DB_BACKEND` | `postgres` | `oracle` |
+| Connection | `CTR_DATABASE_URL=postgresql://user:password@host:5432/dbname` | `CTR_ORACLE_DSN=host:1521/service` + `CTR_ORACLE_USER` + `CTR_ORACLE_PASSWORD` |
+| `CTR_DB_SCHEMA` | the existing schema | the existing schema (owner) |
+| `CTR_DB_AUTO_DDL` | `false` (tables were created by the scripts) | `false` |
+| `CTR_UI_SEED_DEMO_USERS` | `false` in the bank | `false` in the bank |
+
+### Step 3 - Check the setup
+
+```bash
+.venv/bin/python -m pytest -q
+```
+
+Expected: everything passes (one test is skipped: it needs Oracle with vectors). The tests create temporary tables, so run them
+only against a throwaway database: option A, or Oracle with a development user that may create tables. **Do not run them against a bank
+database, and skip this step for option B/C** (the application user there deliberately cannot create tables). If something fails, see
+"If something goes wrong" below.
+
+### Step 4 - Run the CTR detection on the sample data
+
+```bash
+.venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
+```
+
+This starts the six agents, finds the CTRs, creates the alerts, builds the FinCEN XML, checks it against the official XSD, and
+simulates the FinCEN acknowledgement. It prints a JSON summary at the end. A batch status of `COMPLETED_WITH_ERRORS` is normal
+for the sample data: it deliberately contains bad records so you can see the validation messages.
+
+### Step 5 - Look at the result in the UI
+
+```bash
+.venv/bin/streamlit run ctr_ui/app.py
+```
+
+Open http://localhost:8501 and log in with a demo account (synthetic, local only; shown on the login page): `admin` / `Admin123!`.
+
+### Step 6 - Use the bank's own source tables instead of the sample CSV files (optional)
+
+The input can come from the bank's `CORE` / `REFERENCE` tables (`CORE.PARTY`, `CORE.ACCOUNT`, `CORE.BRANCH`, `CORE.PARTY_ADDRESS`,
+`CORE.PARTY_ACCOUNT_RELATIONS`, `REFERENCE.TRANSACTION_TYPE`, ...). Their column lists and the scripts are in
+[docs/SOURCE_TABLES.md](docs/SOURCE_TABLES.md). In short:
+
+```bash
+# once: create the source tables (DBA) - skip if the bank already has them
+#   deploy/ddl/<postgres|oracle>/09_source_schemas_dba.sql, 10_source_tables.sql, 11_source_grants.sql
+# every run: copy the day's data from the tables into the CSV folder the engine reads
+.venv/bin/python ctr_source.py --extract data/extract --business-date 2026-12-21
+.venv/bin/python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
+```
+
+For a trial on your own machine only, you can fill the source tables with the synthetic data first:
+`.venv/bin/python ctr_source.py --load-demo data/ui_multidate`.
+
+### If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| `connection refused` / cannot connect | The database is not running or the variables are not set in this terminal. Run `env \| grep CTR_` to see what is set |
+| `ORA-01017 invalid username/password` | Wrong `CTR_ORACLE_USER` / `CTR_ORACLE_PASSWORD` |
+| `ORA-12516` | Too many connections for Oracle Free: `export CTR_ORACLE_POOL_MAX=2` |
+| `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
+| Port 8501 or 5434 already in use | Another copy is running; stop it or choose another port (`--server.port 8502`, `CTR_PG_PORT`) |
+| More help | [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) (day-to-day team guide), [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (every variable) |
+
+To stop everything: close the UI with Ctrl+C, then `docker compose -f deploy/docker-compose.<postgres|oracle>.yml down`
+(add `-v` to delete the data as well).
+
 ## Basic concepts
 
 - **Currency transaction:** A transaction involving physical currency (cash).
