@@ -35,7 +35,7 @@ environment; the application code and tests are the same.
 | Select with | nothing (default) or `CTR_DB_BACKEND=postgres` | `CTR_DB_BACKEND=oracle` |
 | Settings | `CTR_DATABASE_URL` (optional) | `CTR_ORACLE_DSN`, `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` |
 | Alert search | PostgreSQL full-text (GIN index) | `LIKE` on a normalised document (fine to a few hundred thousand alerts; use Oracle Text or a search service beyond that) |
-| Tests | 134 passed, 1 skipped | 128 passed on the same suite before 6 backend-neutral translator tests were added (Oracle 26ai Free) |
+| Tests | 146 passed, 1 skipped | Walked through by hand from a fresh clone on Oracle 26ai Free (batch, UI, source extract). The automated suite on Oracle is not yet a reliable check: some UI tests use the default PostgreSQL ledger |
 
 Oracle setup is step 8 below; then run everything with the three `CTR_ORACLE_*` variables and `CTR_DB_BACKEND=oracle`
 exported, for example:
@@ -163,7 +163,7 @@ Check it: `docker exec -i oracle-vector-db sqlplus -s ctr_rag/"${ORACLE_APP_PWD}
 The table DDL is the `DDL` string in `ctr_vector_oracle.py`. The live test creates it, loads all chunks and searches:
 
 ```bash
-.venv/bin/pip install oracledb sentence-transformers
+.venv/bin/pip install sentence-transformers
 export CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=ctr_rag CTR_ORACLE_PASSWORD="$ORACLE_APP_PWD"
 .venv/bin/python -m pytest -q -s tests/test_vector_oracle_live.py
 ```
