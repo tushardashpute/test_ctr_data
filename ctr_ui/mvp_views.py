@@ -500,3 +500,46 @@ def render_missed(ledger) -> None:
             pd.DataFrame(shown), width="stretch", hide_index=True,
             column_config={c: st.column_config.NumberColumn(c, format="dollar") for c in ("Cash in", "Cash out", "Over by")},
         )
+
+
+def _show_sources(sources: list[dict[str, Any]]) -> None:
+    if not sources:
+        st.caption("No matching passage in the regulation documents on file.")
+    for item in sources:
+        st.markdown(f"- **{item['citation']}**")
+        if item.get("text"):
+            st.caption(item["text"])
+
+
+def render_alert_guidance(ledger, detail: dict[str, Any]) -> None:
+    """Advisory regulation references for one alert. The rules engine decided; these only explain."""
+    from ctr_a2a.state_store import StateStore
+    from ctr_guidance import explain_alert
+
+    with st.expander("Why this CTR? Regulation references (advisory)"):
+        st.caption("Retrieved from the regulation documents on file. They explain the rules; they did not decide this alert.")
+        for item in explain_alert(detail, StateStore(ledger)):
+            st.markdown(f"**{item['topic']}** - {item['why']}")
+            _show_sources(item["sources"])
+
+
+def render_issue_guidance(ledger, issues: list[dict[str, Any]], alert_id: str) -> None:
+    from ctr_a2a.state_store import StateStore
+    from ctr_guidance import explain_validation
+
+    chosen = st.selectbox("Regulation help for", range(len(issues)), key=f"help_pick_{alert_id}",
+                          format_func=lambda i: str(issues[i].get("What is missing", "")))
+    result = explain_validation(str(issues[chosen].get("What is missing", "")), StateStore(ledger))
+    st.markdown(f"**{result['topic']}**")
+    _show_sources(result["sources"])
+
+
+def render_regulations(ledger) -> None:
+    """Free-text search over the regulation documents on file, with citations."""
+    from ctr_a2a.state_store import StateStore
+    from ctr_guidance import ask
+
+    st.caption("Search the FinCEN guides, eCFR sections and FAQ on file. Results are passages with citations, not decisions.")
+    question = st.text_input("Question", placeholder="e.g. multiple branches aggregation, exempt person, filing deadline", key="reg_question")
+    if question:
+        _show_sources(ask(question, StateStore(ledger)))

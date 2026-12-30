@@ -132,3 +132,9 @@ def test_fix_this_opens_edit_form_focused_on_the_record():
     assert at.session_state["fix_focus"] == record_id
     assert any(f"Fixing {record_id}" in str(i.value) for i in at.info)
     assert any("fix this" in e.label for e in at.expander)
+
+
+def test_alert_detail_has_regulation_references():
+    at = _app_for("viewer", "Viewer123!")
+    assert not at.exception
+    assert any("Regulation references" in e.label for e in at.expander)

@@ -28,6 +28,9 @@ from ctr_ui.alert_workflow import (
 from ctr_ui.auth import DEMO_USERS, authenticate, can_access, ensure_auth_store, list_users
 from ctr_ui.data_access import find_ledger, load_operations_view
 from ctr_ui.mvp_views import (
+    render_alert_guidance,
+    render_issue_guidance,
+    render_regulations,
     render_amendments,
     render_audit,
     render_coverage,
@@ -374,6 +377,7 @@ NAV_GROUPS = (
         "Compliance",
         (
             ("Missed CTRs", "missed"),
+            ("Ask the regulations", "regulations"),
             ("MVP coverage", "coverage"),
             ("Traceability", "traceability"),
             ("MIL", "mil"),
@@ -827,6 +831,7 @@ def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
             _field("Acknowledgement Date", _display_time(detail.get("acknowledgementDate")))
 
     st.markdown(_stepper_html(detail["filingStatus"]), unsafe_allow_html=True)
+    render_alert_guidance(ledger, detail)
     _render_alert_actions(ledger, detail, role)
     notice = st.session_state.pop("edit_notice", "")
     if notice:
@@ -869,6 +874,8 @@ def _render_alert_view(ledger, rows: list[dict], role: str) -> None:
         if detail["blockingIssues"]:
             st.error("Validations are open on this alert. Ready to e-file stays blocked until they are cleared.")
             st.dataframe(pd.DataFrame(detail["blockingIssues"]), width="stretch", hide_index=True)
+            with st.expander("Regulation help for these validations"):
+                render_issue_guidance(ledger, detail["blockingIssues"], detail["alertId"])
             if can_edit_alert(role, detail["filingStatus"]):
                 issues = detail["blockingIssues"]
                 fix_col, go_col = st.columns([5, 1])
@@ -1134,3 +1141,6 @@ if "retention" in tab_map:
 if "missed" in tab_map:
     with tab_map["missed"]:
         render_missed(ledger)
+if "regulations" in tab_map:
+    with tab_map["regulations"]:
+        render_regulations(ledger)

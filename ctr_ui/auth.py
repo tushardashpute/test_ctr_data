@@ -18,10 +18,10 @@ ROLE_LABELS = {
     "admin": "Admin",
 }
 ROLE_PERMISSIONS = {
-    "viewer": {"alerts", "coverage", "mil", "doep", "reports", "traceability"},
-    "analyst": {"alerts", "validation", "held", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "reconciliation", "performance", "traceability", "missed"},
-    "filer": {"alerts", "efile", "ack", "coverage", "doep", "amendments", "reports", "autofile", "reconciliation", "performance", "traceability", "missed"},
-    "admin": {"alerts", "validation", "efile", "ack", "held", "users", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "purge", "autofile", "reconciliation", "performance", "traceability", "missed"},
+    "viewer": {"alerts", "regulations", "coverage", "mil", "doep", "reports", "traceability"},
+    "analyst": {"alerts", "validation", "held", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "reconciliation", "performance", "traceability", "missed", "regulations"},
+    "filer": {"alerts", "efile", "ack", "coverage", "doep", "amendments", "reports", "autofile", "reconciliation", "performance", "traceability", "missed", "regulations"},
+    "admin": {"alerts", "validation", "efile", "ack", "held", "users", "edit", "coverage", "mil", "doep", "queue", "qa", "amendments", "audit", "reports", "purge", "autofile", "reconciliation", "performance", "traceability", "missed", "regulations"},
 }
 DEMO_USERS = (
     {

@@ -681,6 +681,18 @@ synthetic User Test placeholders, including TCC `TBSATEST`. There is no
 production authorization, PII protection, or BSA E-Filing connection. Do not
 send real customer data to this fixture or use its output as a filing decision
 without an approved control framework and compliance review.
+## Regulation guidance (RAG in the UI)
+
+Retrieval only, no model, nothing here decides eligibility. `ctr_guidance.py` picks topics from facts the rules engine already computed
+(over $10,000, several transactions, several branches, cash-in and cash-out, several persons, missing details) and shows the matching
+regulation passages with citations:
+- **Alert detail:** "Why this CTR? Regulation references (advisory)".
+- **Validation errors:** "Regulation help for these validations" (TIN, address, date of birth, identification, name, ...).
+- **Compliance > Ask the regulations:** free-text search over the documents on file.
+
+Repeated lookups of the same scenario reuse one search and every lookup is written to `rag_retrieval_audit`. Team write-up of what we
+learned: [docs/LEARNINGS.md](docs/LEARNINGS.md).
+
 ## Search, paging and missed CTRs
 
 - **CTR = alert.** Each CTR is one alert; the UI labels both.
