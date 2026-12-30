@@ -21,26 +21,38 @@ and a web screen (the UI) to look at it all.
 | You need | Check it with | Note |
 |---|---|---|
 | Git | `git --version` | |
-| Python 3.13 | `python3.13 --version` | |
+| Python 3.13 or 3.14 | Windows: `py -3.14 --version` · macOS/Linux: `python3.14 --version` | Install 3.14 from python.org if that command fails. 3.13 still works. |
 | Docker (only to run a database on your own machine) | `docker --version` | Not needed if the bank gives you a database |
 
 ### Step 1 - Get the code and install Python packages
+
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/tushardashpute/test_ctr_data.git
+cd test_ctr_data
+git checkout mvp-improvements          # until it is merged into main
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+macOS/Linux:
 
 ```bash
 git clone https://github.com/tushardashpute/test_ctr_data.git
 cd test_ctr_data
 git checkout mvp-improvements          # until it is merged into main
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-(Windows: use `.venv\Scripts\python` and `.venv\Scripts\pip`.) All commands below are run from the `test_ctr_data` folder.
+If only Python 3.13 is installed, use `py -3.13` or `python3.13` in the same commands. All later commands are run from the `test_ctr_data` folder.
 
 ### Step 2 - Choose your database (pick ONE: A, B or C)
 
 The application stores its results in **PostgreSQL** (default) or **Oracle**. You choose by setting environment variables
-in the terminal you will run the app from. **The app does not read a `.env` file by itself.** Either type the `export` lines,
-or copy `.env.example` to `.env`, fill it in, and load it with `set -a; source .env; set +a`.
+in the terminal you will run the app from. **The app does not read a `.env` file by itself.**
+Windows: set `$env:NAME = "value"` in that PowerShell window. macOS/Linux: `export NAME=value`, or copy `.env.example` to `.env`, fill it in, and load it with `set -a; source .env; set +a`.
 Do this in every new terminal, including the one that starts the UI.
 
 #### A. PostgreSQL on your machine (easiest)
@@ -54,23 +66,114 @@ No environment variable is needed. Go to Step 3.
 
 #### B. Oracle on your machine (Oracle AI Database Free in Docker)
 
-1. Start the database (the first start takes several minutes):
+The scripts live in `deploy/ddl/oracle/`. Each file lists the users or tables it creates. Run them in this order:
+
+| Order | File | Who runs it | What has to be created |
+|---|---|---|---|
+| 1 | `00_create_users_and_grants.sql` | SYSTEM (DBA) | users/schemas `CTR` (table owner) and `CTR_APP` (application login) |
+| 2 | `01_ledger.sql` | `CTR` | ledger tables listed at the top of that file (`CTR_ALERT`, `UI_USER`, `ALERT_NOTE`, `ALERT_ATTACHMENT`, ...) |
+| 3 | `02_search_index.sql` | `CTR` | `CTR_SEARCH_INDEX` |
+| 4 | `03_grants.sql` | `CTR` | DML grants on those tables to `CTR_APP` |
+| optional | `04_vector_store.sql` | `CTR` | `FINCEN_DOCUMENT_VECTORS` (Oracle 23ai or later) |
+| optional | `09` / `10` / `11` | SYSTEM | `CORE` and `REFERENCE` source schemas and tables (Step 6) |
+
+Skip `00` if `CTR` and `CTR_APP` already exist. Skip `01`/`02` if those tables already exist. Oracle scripts have no `IF NOT EXISTS`.
+
+You do not need Oracle client tools on the PC. The commands below run `sqlplus` **inside** the Docker container.
+
+1. Start the database (the first start takes several minutes). If `oracle-vector-db` is already `healthy`, skip to step 2.
+   `ORACLE_PWD` is stored in the Docker volume on first start. If the container already exists, reuse that same password.
+
+Windows:
+
+```powershell
+$env:ORACLE_PWD = "choose-a-throwaway-password"
+docker compose -f deploy/docker-compose.oracle.yml up -d
+docker compose -f deploy/docker-compose.oracle.yml ps        # wait until "healthy"
+```
+
+macOS/Linux:
+
 ```bash
 export ORACLE_PWD='choose-a-throwaway-password'
 docker compose -f deploy/docker-compose.oracle.yml up -d
 docker compose -f deploy/docker-compose.oracle.yml ps        # wait until "healthy"
 ```
-2. Create the schema owner and the application user, then create the tables (these scripts are in `deploy/ddl/oracle/`):
+
+2. Create the users, tables, search index, and grants.
+
+Windows:
+
+```powershell
+$env:OWNER_PWD = "choose-owner-password"
+$env:APP_PWD = "choose-app-password"
+# 2a. as SYSTEM: creates CTR and CTR_APP
+$sql = (Get-Content deploy/ddl/oracle/00_create_users_and_grants.sql -Raw).Replace("<owner-password>", $env:OWNER_PWD).Replace("<app-password>", $env:APP_PWD)
+$sql | docker exec -i oracle-vector-db sqlplus -s "system/$($env:ORACLE_PWD)@localhost:1521/FREEPDB1"
+# 2b. as CTR: ledger tables, search index, grants to CTR_APP
+Get-Content deploy/ddl/oracle/01_ledger.sql, deploy/ddl/oracle/02_search_index.sql, deploy/ddl/oracle/03_grants.sql |
+  docker exec -i oracle-vector-db sqlplus -s "ctr/$($env:OWNER_PWD)@localhost:1521/FREEPDB1"
+# optional: regulation vectors
+Get-Content deploy/ddl/oracle/04_vector_store.sql |
+  docker exec -i oracle-vector-db sqlplus -s "ctr/$($env:OWNER_PWD)@localhost:1521/FREEPDB1"
+```
+
+macOS/Linux:
+
 ```bash
 export OWNER_PWD='choose-owner-password'; export APP_PWD='choose-app-password'
-# 2a. as the DBA (SYSTEM): creates the owner user CTR and the application user CTR_APP
+# 2a. as SYSTEM: creates CTR and CTR_APP
 sed "s/<owner-password>/${OWNER_PWD}/; s/<app-password>/${APP_PWD}/" deploy/ddl/oracle/00_create_users_and_grants.sql \
   | docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1"
-# 2b. as the schema owner CTR: ledger tables, search index, grants
+# 2b. as CTR: ledger tables, search index, grants to CTR_APP
 cat deploy/ddl/oracle/01_ledger.sql deploy/ddl/oracle/02_search_index.sql deploy/ddl/oracle/03_grants.sql \
   | docker exec -i oracle-vector-db sqlplus -s "ctr/${OWNER_PWD}@localhost:1521/FREEPDB1"
+# optional: regulation vectors
+docker exec -i oracle-vector-db sqlplus -s "ctr/${OWNER_PWD}@localhost:1521/FREEPDB1" < deploy/ddl/oracle/04_vector_store.sql
 ```
-3. **Set the Oracle environment variables** (in the terminal that will run the app):
+
+3. Confirm the objects exist (as SYSTEM). Connect to `FREEPDB1`, not the container root database.
+
+Windows:
+
+```powershell
+@"
+SELECT username FROM dba_users WHERE username IN ('CTR','CTR_APP');
+SELECT table_name FROM all_tables WHERE owner = 'CTR' ORDER BY 1;
+SELECT COUNT(*) AS grants_to_ctr_app FROM dba_tab_privs WHERE grantee = 'CTR_APP' AND owner = 'CTR';
+"@ | docker exec -i oracle-vector-db sqlplus -s "system/$($env:ORACLE_PWD)@localhost:1521/FREEPDB1"
+```
+
+macOS/Linux:
+
+```bash
+docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1" <<'SQL'
+SELECT username FROM dba_users WHERE username IN ('CTR','CTR_APP');
+SELECT table_name FROM all_tables WHERE owner = 'CTR' ORDER BY 1;
+SELECT COUNT(*) AS grants_to_ctr_app FROM dba_tab_privs WHERE grantee = 'CTR_APP' AND owner = 'CTR';
+SQL
+```
+
+You must see users `CTR` and `CTR_APP`, the 60 ledger tables named in `01_ledger.sql`, plus `CTR_SEARCH_INDEX` from `02_search_index.sql`. `grants_to_ctr_app` must be 244 (`SELECT`/`INSERT`/`UPDATE`/`DELETE` on those 61 tables). `CORE` / `REFERENCE` and `FINCEN_DOCUMENT_VECTORS` are optional and are not created by steps 00-03.
+
+4. **Set the Oracle environment variables** (in every terminal that will run the batch or the UI). Use `CTR_APP`, not SYSTEM.
+   After login, `CTR_APP` starts in its own empty schema. `CTR_DB_SCHEMA=CTR` is required so the app reads the ledger tables.
+
+Windows:
+
+```powershell
+$env:CTR_DB_BACKEND = "oracle"
+$env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
+$env:CTR_ORACLE_USER = "ctr_app"
+$env:CTR_ORACLE_PASSWORD = $env:APP_PWD
+$env:CTR_DB_SCHEMA = "CTR"
+$env:CTR_DB_AUTO_DDL = "false"
+$env:CTR_ORACLE_POOL_MAX = "2"
+$env:CTR_UI_SEED_DEMO_USERS = "true"
+```
+
+macOS/Linux:
+
 ```bash
 export CTR_DB_BACKEND=oracle
 export CTR_ORACLE_DSN=localhost:1521/FREEPDB1        # host:port/service_name of your Oracle
@@ -78,6 +181,8 @@ export CTR_ORACLE_USER=ctr_app                       # the application user (not
 export CTR_ORACLE_PASSWORD="${APP_PWD}"
 export CTR_DB_SCHEMA=CTR                             # the schema that owns the tables
 export CTR_DB_AUTO_DDL=false                         # the tables already exist; the app must not create them
+export CTR_ORACLE_POOL_MAX=2                         # Oracle Free session limit
+export CTR_UI_SEED_DEMO_USERS=true                   # local demo logins only
 ```
 
 #### C. A bank database that already exists (PostgreSQL or Oracle)
@@ -96,6 +201,14 @@ export CTR_DB_AUTO_DDL=false                         # the tables already exist;
 
 ### Step 3 - Check the setup
 
+Windows:
+
+```powershell
+.venv\Scripts\python -m pytest -q
+```
+
+macOS/Linux:
+
 ```bash
 .venv/bin/python -m pytest -q
 ```
@@ -107,6 +220,16 @@ database, and skip this step for option B/C** (the application user there delibe
 
 ### Step 4 - Run the CTR detection on the sample data
 
+Keep the database variables from Step 2 set in this terminal. For Oracle that means `CTR_DB_BACKEND=oracle` and the other `CTR_ORACLE_*` values.
+
+Windows:
+
+```powershell
+.venv\Scripts\python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
+```
+
+macOS/Linux:
+
 ```bash
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
 ```
@@ -116,6 +239,16 @@ simulates the FinCEN acknowledgement. It prints a JSON summary at the end. A bat
 for the sample data: it deliberately contains bad records so you can see the validation messages.
 
 ### Step 5 - Look at the result in the UI
+
+Keep the same database variables set in the UI terminal.
+
+Windows:
+
+```powershell
+.venv\Scripts\streamlit run ctr_ui/app.py
+```
+
+macOS/Linux:
 
 ```bash
 .venv/bin/streamlit run ctr_ui/app.py
@@ -133,17 +266,44 @@ The input can come from the bank's `CORE` / `REFERENCE` tables (`CORE.PARTY`, `C
 # once: create the source tables (DBA) - skip if the bank already has them
 #   deploy/ddl/<postgres|oracle>/09_source_schemas_dba.sql, 10_source_tables.sql, 11_source_grants.sql
 # every run: copy the day's data from the tables into the CSV folder the engine reads
+# Windows: .venv\Scripts\python    macOS/Linux: .venv/bin/python
 .venv/bin/python ctr_source.py --extract data/extract --business-date 2026-12-21
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
 ```
 
-Creating the source tables on **Oracle** (as the DBA; the scripts ask for two schema passwords):
+Windows extract:
+
+```powershell
+.venv\Scripts\python ctr_source.py --extract data/extract --business-date 2026-12-21
+.venv\Scripts\python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
+```
+
+These scripts create:
+
+- `09_source_schemas_dba.sql`: Oracle users/schemas `CORE` and `REFERENCE`
+- `10_source_tables.sql`: `CORE.PARTY`, `CORE.PARTY_ACCOUNT_RELATIONS`, `CORE.PARTY_ADDRESS`, `CORE.ACCOUNT`, `CORE.BRANCH`, `CORE.CASH_TRANSACTION`, `REFERENCE.TRANSACTION_TYPE`, `REFERENCE.TRANSACTION_TYPE_MAPPING`
+- `11_source_grants.sql`: `SELECT` on those tables for `CTR_APP`
+
+Creating the source tables on **Oracle** (as the DBA; replace the two schema passwords first):
+
+Windows:
+
+```powershell
+foreach ($f in @("09_source_schemas_dba", "10_source_tables", "11_source_grants")) {
+  $sql = (Get-Content "deploy/ddl/oracle/$f.sql" -Raw).Replace("<core-password>", "choose-core-password").Replace("<reference-password>", "choose-reference-password")
+  $sql | docker exec -i oracle-vector-db sqlplus -s "system/$($env:ORACLE_PWD)@localhost:1521/FREEPDB1"
+}
+```
+
+macOS/Linux:
+
 ```bash
 for f in 09_source_schemas_dba 10_source_tables 11_source_grants; do
   sed "s/<core-password>/choose-core-password/; s/<reference-password>/choose-reference-password/" deploy/ddl/oracle/$f.sql \
     | docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1"
 done
 ```
+
 On PostgreSQL run the same three files with `psql -f`. The application login only gets read access to them.
 
 For a trial on your own machine only, you can fill the source tables with the synthetic data first (this needs a login that may write to them, for example `CTR_ORACLE_USER=system`; the normal application login cannot):
@@ -153,10 +313,14 @@ For a trial on your own machine only, you can fill the source tables with the sy
 
 | What you see | What to do |
 |---|---|
-| `connection refused` / cannot connect | The database is not running or the variables are not set in this terminal. Run `env \| grep CTR_` to see what is set |
+| `connection refused` / cannot connect | The database is not running or the variables are not set in this terminal. Windows: `Get-ChildItem Env:CTR_*` · macOS/Linux: `env \| grep CTR_` |
 | `ORA-01017 invalid username/password` | Wrong `CTR_ORACLE_USER` / `CTR_ORACLE_PASSWORD` |
-| `ORA-12516` | Too many connections for Oracle Free: `export CTR_ORACLE_POOL_MAX=2` |
+| `ORA-12516` | Too many connections for Oracle Free: set `CTR_ORACLE_POOL_MAX=2` |
+| `ORA-01920 user name conflicts with another user` | `CTR` / `CTR_APP` already exist. Skip `00_create_users_and_grants.sql` |
+| `ORA-00955 name is already used by an existing object` | The tables already exist. Skip `01_ledger.sql` / `02_search_index.sql` |
 | `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
+| Oracle UI starts but finds no ledger | The UI terminal is missing `CTR_DB_BACKEND=oracle` and the other `CTR_ORACLE_*` variables, or `CTR_DB_SCHEMA` is not `CTR` |
+| `ORA-00942 table or view does not exist` after Oracle login | `CTR_APP` is looking in its own schema. Set `CTR_DB_SCHEMA=CTR` |
 | Port 8501 or 5434 already in use | Another copy is running; stop it or choose another port (`--server.port 8502`, `CTR_PG_PORT`) |
 | More help | [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) (day-to-day team guide), [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (every variable) |
 
@@ -258,8 +422,8 @@ For this six-agent workflow, the default input is the dedicated Phase 1 target
 fixture at `data/phase1/`. Generate it before running:
 
 ```powershell
-py -3.13 generate_phase1_fixture.py
-py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-001 --simulate-approval
+py -3.14 generate_phase1_fixture.py
+py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-001 --simulate-approval
 ```
 
 | Agent | Responsibility | Current POC behavior |
@@ -286,7 +450,7 @@ flowchart TD
 Run the end-to-end local A2A workflow from this project directory:
 
 ```powershell
-py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001
+py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001
 ```
 
 By default, the run stops awaiting authorization. To exercise the entire
@@ -294,7 +458,7 @@ synthetic path, including a **test-only simulated approval** and local mock
 acknowledgment, run:
 
 ```powershell
-py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001 --simulate-approval
+py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-LOCAL-001 --simulate-approval
 ```
 
 This never uses the configured `OPENAI_API_KEY`, does not invoke an LLM, does
@@ -303,7 +467,7 @@ copy. Exception review may retrieve official FinCEN citations through local RAG.
 Run the filing operations UI in another terminal:
 
 ```powershell
-py -3.13 -m streamlit run ctr_ui/app.py
+py -3.14 -m streamlit run ctr_ui/app.py
 ```
 
 The UI requires login. Demo roles are `viewer`, `analyst`, `filer`, and `admin`.
@@ -360,7 +524,7 @@ aggregation behavior, retry after correcting source data, alert-level failure
 and retry, duplicate alert prevention, orphaned A2A task recovery, stale
 heartbeat/offline reporting, a simulated database write outage, and a real
 five-process A2A end-to-end run repeated with the same idempotency keys. The
-complete local test command is `py -3.13 -m pytest`. A dedicated Phase 1 A2A test
+complete local test command is `py -3.14 -m pytest`. A dedicated Phase 1 A2A test
 also verifies the 75/25 transaction split, 35 alerts, 5 manual-review alerts,
 30 XML reports, and 30 official-format acknowledgments.
 
@@ -524,17 +688,16 @@ submission controls still need authoritative specification and implementation.
 
 ## Team setup (start here)
 
-Step-by-step setup (PostgreSQL ledger, optional Oracle vector store, tests, batch, UI) and the team working
+Step-by-step setup (PostgreSQL or Oracle ledger, optional Oracle vector store, tests, batch, UI) and the team working
 agreement are in [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md).
 
 ## Run
 
-Use Python 3.10 or later. On this machine, `py -3.13` is the interpreter with
-the project packages installed. Install the project dependencies, then run
+Use Python 3.13 or 3.14. Install the project dependencies, then run
 these commands from the project directory:
 
 ```powershell
-py -3.13 -m pip install -r requirements.txt
+py -3.14 -m pip install -r requirements.txt
 ```
 
 On macOS/Linux use a virtual environment and a local PostgreSQL (the ledger
@@ -551,12 +714,12 @@ The UI needs a processed batch first, e.g.
 Demo logins are synthetic local accounts listed under "Demo accounts" on the
 login page. Screenshots are in [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md).
 
-1. `py -3.13 generate_fixture.py` regenerates the synthetic CSV files in `data/`.
-2. `py -3.13 ctr_agent.py` screens the data with `rules/ctr_rules.json` and prints a JSON result.
-3. `py -3.13 ctr_agent.py --rules rules/ctr_rules.json --output results.json` selects the rule configuration and writes the JSON result.
-4. `py -3.13 ctr_efile.py --rules rules/ctr_rules.json` writes `data/sample_efile_draft.xml` and
+1. `py -3.14 generate_fixture.py` regenerates the synthetic CSV files in `data/`.
+2. `py -3.14 ctr_agent.py` screens the data with `rules/ctr_rules.json` and prints a JSON result.
+3. `py -3.14 ctr_agent.py --rules rules/ctr_rules.json --output results.json` selects the rule configuration and writes the JSON result.
+4. `py -3.14 ctr_efile.py --rules rules/ctr_rules.json` writes `data/sample_efile_draft.xml` and
   `data/sample_efile_validation.json`.
-5. `py -3.13 -m pytest` runs the fixture, screening, CTRX, acknowledgement, and A2A tests.
+5. `py -3.14 -m pytest` runs the fixture, screening, CTRX, acknowledgement, and A2A tests.
 
 The generated batch contains one official CTRX `Activity` for each of the 19
 reportable scenarios in the fixture. The validation report should say

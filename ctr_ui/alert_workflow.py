@@ -20,33 +20,71 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_DIR / "data" / "runtime"
 FILING_STEPS = (
     "Validation hold",
-    "CTR created",
-    "Ready to e-file",
-    "Submitted to FinCEN",
-    "FinCEN accepted",
+    "In Process",
+    "Ready for QA",
+    "QA In Process",
+    "Ready for E-File",
+    "IRS",
+    "ACK",
 )
-MIL_STEPS = ("Validation hold", "MIL created", "Reviewed")
-DOEP_STEPS = ("Validation hold", "Manual Review", "Ready to file", "Submitted to FinCEN", "FinCEN accepted")
+MIL_STEPS = ("Validation hold", "In Process", "QA In Process", "Complete")
+DOEP_STEPS = (
+    "Validation hold",
+    "DOEP New",
+    "DOEP Compliance Review",
+    "DOEP Compliance Approved",
+    "DOEP Active Ready to File",
+    "DOEP Active IRS",
+    "DOEP Active ACK",
+)
 STEPS_FOR_KIND = {"CTR": FILING_STEPS, "MIL": MIL_STEPS, "DOEP": DOEP_STEPS}
+LEGACY_STATUS = {
+    "CTR": {
+        "CTR created": "In Process",
+        "Ready to e-file": "Ready for E-File",
+        "Submitted to FinCEN": "IRS",
+        "FinCEN accepted": "ACK",
+    },
+    "MIL": {
+        "MIL created": "In Process",
+        "Reviewed": "Complete",
+    },
+    "DOEP": {
+        "Manual Review": "DOEP Compliance Review",
+        "Ready to file": "DOEP Active Ready to File",
+        "Submitted to FinCEN": "DOEP Active IRS",
+        "FinCEN accepted": "DOEP Active ACK",
+        "Filed": "DOEP Active ACK",
+    },
+}
 NEXT_STATUS = {
-    "Validation hold": "CTR created",
-    "CTR created": "Ready to e-file",
-    "Ready to e-file": "Submitted to FinCEN",
-    "Submitted to FinCEN": "FinCEN accepted",
+    current: FILING_STEPS[index + 1]
+    for index, current in enumerate(FILING_STEPS[:-1])
 }
 ALERT_STATUS_FOR = {
     "Validation hold": "PENDING_REVIEW",
-    "CTR created": "CREATED",
-    "Ready to e-file": "AUTHORIZED",
-    "Submitted to FinCEN": "SUBMITTED",
-    "FinCEN accepted": "ACKNOWLEDGED",
+    "In Process": "CREATED",
+    "Ready for QA": "CREATED",
+    "QA In Process": "CREATED",
+    "Ready for E-File": "AUTHORIZED",
+    "IRS": "SUBMITTED",
+    "ACK": "ACKNOWLEDGED",
 }
 ROLE_TARGETS = {
     "viewer": set(),
-    "analyst": {"Validation hold", "CTR created", "Ready to e-file"},
-    "filer": {"Submitted to FinCEN", "FinCEN accepted"},
+    "analyst": {"Validation hold", "In Process", "Ready for QA", "QA In Process", "Ready for E-File"},
+    "filer": {"IRS", "ACK"},
     "admin": set(FILING_STEPS),
 }
+READY_STEPS = {"Ready for E-File", "DOEP Active Ready to File", "Complete"}
+FILED_STEPS = {"IRS", "ACK", "DOEP Active IRS", "DOEP Active ACK"}
+ACK_STEPS = {"ACK", "DOEP Active ACK", "Complete"}
+START_STATUS = {"CTR": "In Process", "MIL": "In Process", "DOEP": "DOEP New"}
+
+
+def normalize_filing_status(kind: str, status: str | None) -> str:
+    value = str(status or "").strip()
+    return LEGACY_STATUS.get(kind, {}).get(value, value)
 
 
 class AlertWorkflowError(ValueError):
@@ -66,22 +104,54 @@ def _connect(db_path: str | Path):
     return StateStore(db_path).connect()
 
 
-def next_filing_status(current: str) -> str | None:
-    return NEXT_STATUS.get(current)
+def next_filing_status(current: str, kind: str = "CTR") -> str | None:
+    steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
+    status = normalize_filing_status(kind, current)
+    if status not in steps:
+        return None
+    index = steps.index(status)
+    if index + 1 >= len(steps):
+        return None
+    return steps[index + 1]
 
 
-def can_change_to(role: str, current: str, target: str) -> bool:
-    if target == current or target not in FILING_STEPS:
+def can_change_to(role: str, current: str, target: str, kind: str = "CTR") -> bool:
+    steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
+    current = normalize_filing_status(kind, current)
+    target = normalize_filing_status(kind, target)
+    if target == current or target not in steps:
         return False
     if role == "admin":
         return True
-    if target not in ROLE_TARGETS.get(role, set()):
+    if role == "viewer":
         return False
-    if current == "Validation hold" and target == "CTR created":
+    if kind != "CTR":
         return True
-    if current == "CTR created" and target in {"Ready to e-file", "Validation hold"}:
-        return True
-    return NEXT_STATUS.get(current) == target
+    return target in ROLE_TARGETS.get(role, set())
+
+
+def eligible_filing_steps(
+    role: str,
+    current: str,
+    kind: str = "CTR",
+    *,
+    blocking: bool = False,
+    has_xml: bool = False,
+) -> list[str]:
+    steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
+    current = normalize_filing_status(kind, current)
+    eligible: list[str] = []
+    for target in steps:
+        if not can_change_to(role, current, target, kind):
+            continue
+        if blocking and target != "Validation hold":
+            continue
+        if kind == "CTR" and target == "ACK" and not has_xml and current != "IRS":
+            continue
+        if kind == "DOEP" and target == "DOEP Active ACK" and not has_xml and current != "DOEP Active IRS":
+            continue
+        eligible.append(target)
+    return eligible
 
 
 def _issue_related_ids(issue: dict[str, Any]) -> set[str]:
@@ -119,7 +189,7 @@ def alert_blocking_issues(detail: dict[str, Any], source_issues: list[dict[str, 
             issues.append({
                 "Category": "Alert",
                 "Record ID": detail.get("alertId", ""),
-                "What is missing": "Alert is incomplete and cannot move to Ready to e-file",
+                "What is missing": "Alert is incomplete and cannot move to Ready for E-File",
             })
     for person in detail.get("involvedCustomers") or []:
         if not str(person.get("tax_id") or "").strip():
@@ -200,7 +270,7 @@ def load_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | No
         "completeness": row["completeness_status"],
         "missingFields": missing_fields,
         "missingFieldLabels": [describe_missing_party_field(item) for item in missing_fields],
-        "filingStatus": row["filing_status"] or "CTR created",
+        "filingStatus": normalize_filing_status("CTR", row["filing_status"] or "In Process"),
         "businessDate": row["business_date"] or payload.get("businessDate", ""),
         "party": row["subject_customer_id"] or payload.get("applicablePartyId", ""),
         "cashIn": row["cash_in_total"] or payload.get("totalCashIn", 0),
@@ -211,7 +281,7 @@ def load_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | No
         "ackPath": row["ack_path"] or "",
         "createdAt": row["created_at"] or "",
         "updatedAt": row["updated_at"] or "",
-        "acknowledgementDate": row["updated_at"] if (row["filing_status"] == "FinCEN accepted") else "",
+        "acknowledgementDate": row["updated_at"] if normalize_filing_status("CTR", row["filing_status"]) == "ACK" else "",
         "transactionIds": payload.get("transactionIds") or [],
         "payload": payload,
         "involvedCustomers": [dict(item) for item in involved],
@@ -227,7 +297,7 @@ def load_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | No
         detail,
         (source or {}).get("issues") if source else None,
     )
-    detail["nextStatus"] = next_filing_status(detail["filingStatus"])
+    detail["nextStatus"] = next_filing_status(detail["filingStatus"], "CTR")
     _enrich_alert_packet(detail, db_path)
     try:
         from ctr_mvp.guide_ops import load_ops_alert
@@ -284,11 +354,11 @@ def _load_typed_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, An
         "alertType": kind,
         "batchId": row.get("batch_id") or "",
         "candidateId": row.get("source_id") or "",
-        "alertStatus": row.get("filing_status") or "",
+        "alertStatus": normalize_filing_status(kind, row.get("filing_status") or ""),
         "completeness": row.get("completeness_status") or "COMPLETE",
         "missingFields": missing,
         "missingFieldLabels": [str(item) for item in missing],
-        "filingStatus": row.get("filing_status") or "",
+        "filingStatus": normalize_filing_status(kind, row.get("filing_status") or ""),
         "businessDate": row.get("business_date") or "",
         "party": row.get("party_id") or "",
         "cashIn": row.get("cash_amount") or 0,
@@ -299,7 +369,7 @@ def _load_typed_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, An
         "ackPath": ack_path,
         "createdAt": row.get("created_at") or "",
         "updatedAt": row.get("updated_at") or "",
-        "acknowledgementDate": row.get("updated_at") if row.get("filing_status") == "FinCEN accepted" else "",
+        "acknowledgementDate": row.get("updated_at") if normalize_filing_status(kind, row.get("filing_status")) in ACK_STEPS else "",
         "transactionIds": tx_ids,
         "payload": payload,
         "involvedCustomers": [],
@@ -580,15 +650,18 @@ def change_alert_status(
         raise AlertWorkflowError(f"Alert {alert_id} was not found.")
     current = detail["filingStatus"]
     kind = detail.get("alertType") or "CTR"
+    target_status = normalize_filing_status(kind, target_status)
     allowed_steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
     if target_status not in allowed_steps:
         raise AlertWorkflowError(f"{target_status} is not a valid filing step.")
     with _connect(db_path) as db:
         ctr_row = db.execute("SELECT alert_id FROM ctr_alert WHERE alert_id=?", (alert_id,)).fetchone()
     if kind != "CTR" or ctr_row is None:
-        if role == "viewer":
-            raise AlertWorkflowError("Viewer cannot change alert steps.")
-        if target_status in {"MIL created", "Ready to file", "Reviewed", "Manual Review", "CTR created", "Ready to e-file"} and detail["blockingIssues"]:
+        if not can_change_to(role, current, target_status, kind):
+            raise AlertWorkflowError(
+                f"{role.title()} cannot move alert {alert_id} from {current} to {target_status}."
+            )
+        if target_status != "Validation hold" and detail["blockingIssues"]:
             reasons = "; ".join(issue["What is missing"] for issue in detail["blockingIssues"])
             raise AlertWorkflowError(
                 f"Cannot move {alert_id} to {target_status} while validations remain: {reasons}"
@@ -596,7 +669,7 @@ def change_alert_status(
         xml_path = detail.get("xmlPath") or ""
         ack_path = detail.get("ackPath") or ""
         bsa_id = detail.get("bsaId") or ""
-        if kind == "DOEP" and target_status == "Submitted to FinCEN":
+        if kind == "DOEP" and target_status == "DOEP Active IRS":
             from ctr_mvp.engine import OUTPUT_DIR
 
             output = OUTPUT_DIR / "doep"
@@ -619,7 +692,7 @@ def change_alert_status(
                 encoding="utf-8",
             )
             xml_path = str(packet)
-        if kind == "DOEP" and target_status == "FinCEN accepted":
+        if kind == "DOEP" and target_status == "DOEP Active ACK":
             from ctr_mvp.engine import OUTPUT_DIR
             import hashlib
 
@@ -648,11 +721,11 @@ def change_alert_status(
 
             write_audit(StateStore(db_path), role, "CHANGE_STEP", kind, alert_id, {"from": current, "to": target_status})
         return load_alert_detail(db_path, alert_id) or detail
-    if not can_change_to(role, current, target_status):
+    if not can_change_to(role, current, target_status, "CTR"):
         raise AlertWorkflowError(
             f"{role.title()} cannot move alert {alert_id} from {current} to {target_status}."
         )
-    if target_status in {"CTR created", "Ready to e-file"} and detail["blockingIssues"]:
+    if target_status in {"In Process", "Ready for QA", "QA In Process", "Ready for E-File"} and detail["blockingIssues"]:
         reasons = "; ".join(issue["What is missing"] for issue in detail["blockingIssues"])
         raise AlertWorkflowError(
             f"Cannot move {alert_id} to {target_status} while validations remain: {reasons}"
@@ -665,15 +738,15 @@ def change_alert_status(
         "ack_path": detail.get("ackPath") or "",
         "bsa_id": detail.get("bsaId") or "",
     }
-    if target_status == "Submitted to FinCEN":
+    if target_status == "IRS":
         generated = _generate_alert_efile(detail)
         updates["xml_path"] = generated["xmlPath"]
         updates["efile_status"] = generated["efileStatus"]
-    if target_status == "FinCEN accepted":
+    if target_status == "ACK":
         acknowledged = _simulate_alert_ack({**detail, "xmlPath": updates["xml_path"]})
         updates["ack_path"] = acknowledged["ackPath"]
         updates["bsa_id"] = acknowledged["bsaId"]
-    if target_status in {"Validation hold", "CTR created"}:
+    if target_status in {"Validation hold", "In Process"}:
         updates["xml_path"] = ""
         updates["efile_status"] = ""
         updates["ack_path"] = ""
@@ -701,7 +774,7 @@ def change_alert_status(
             "UPDATE ctr_alert SET status=?, completeness_status=? WHERE alert_id=?",
             (ALERT_STATUS_FOR[target_status], updates["completeness_status"], alert_id),
         )
-        if target_status == "FinCEN accepted":
+        if target_status == "ACK":
             db.execute(
                 """INSERT INTO fincen_submission(batch_id,case_id,status,bsa_id,file_hash,updated_at)
                    VALUES(?,?,?,?,?,?) ON CONFLICT(batch_id,case_id) DO UPDATE SET
@@ -717,7 +790,7 @@ def change_alert_status(
 
 
 def refresh_alert_holds(db_path: str | Path, batch_id: str | None = None) -> None:
-    """Recompute Validation hold vs CTR created from current alert validations."""
+    """Recompute Validation hold vs In Process from current alert validations."""
     store = StateStore(db_path)
     with store.connect() as db:
         if batch_id:
@@ -728,20 +801,20 @@ def refresh_alert_holds(db_path: str | Path, batch_id: str | None = None) -> Non
         detail = load_alert_detail(db_path, row["alert_id"])
         if detail is None:
             continue
-        if detail["filingStatus"] not in {"Validation hold", "CTR created", "Ready to e-file"}:
+        if detail["filingStatus"] not in {"Validation hold", "In Process", "Ready for QA", "QA In Process", "Ready for E-File"}:
             continue
         if detail["blockingIssues"]:
             target = "Validation hold"
-        elif detail["filingStatus"] == "Ready to e-file":
+        elif detail["filingStatus"] in {"Ready for QA", "QA In Process", "Ready for E-File"}:
             continue
         else:
-            target = "CTR created"
+            target = "In Process"
         if target == detail["filingStatus"] and (
             (target == "Validation hold") == (detail["completeness"] == "INCOMPLETE")
         ):
             continue
         missing = [issue["What is missing"] for issue in detail["blockingIssues"]]
-        if target == "CTR created":
+        if target == "In Process":
             missing = []
         with store.connect() as db:
             db.execute(
@@ -777,18 +850,19 @@ def refresh_alert_holds(db_path: str | Path, batch_id: str | None = None) -> Non
         consolidated = [
             dict(item)
             for item in db.execute(
-                "SELECT alert_id, filing_status FROM ops_alert WHERE payload_json LIKE ?",
+                "SELECT alert_id, alert_kind, filing_status FROM ops_alert WHERE payload_json LIKE ?",
                 ("%consolidationKind%",),
             ).fetchall()
         ]
     for item in consolidated:
-        if item["filing_status"] not in {"Validation hold", "CTR created", "MIL created"}:
+        kind = item.get("alert_kind") or "CTR"
+        stored = normalize_filing_status(kind, item["filing_status"])
+        if stored not in {"Validation hold", START_STATUS.get(kind, "In Process")}:
             continue
         detail = load_alert_detail(db_path, item["alert_id"])
         if detail is None:
             continue
-        kind = detail.get("alertType") or "CTR"
-        target = "Validation hold" if detail["blockingIssues"] else ("CTR created" if kind == "CTR" else "MIL created")
+        target = "Validation hold" if detail["blockingIssues"] else START_STATUS.get(kind, "In Process")
         missing = [issue["What is missing"] for issue in detail["blockingIssues"]]
         with store.connect() as db:
             db.execute(

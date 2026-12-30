@@ -1,7 +1,7 @@
 # DRAFT application image for the CTR POC UI/agents. Not active: copy to ./Dockerfile yourself after review.
-# Bank notes: replace BASE_IMAGE with the bank's approved, scanned Python 3.13 image (pin by digest), and
+# Bank notes: replace BASE_IMAGE with the bank's approved, scanned Python 3.14 image (pin by digest), and
 # mirror pip to the bank's package proxy. No secrets are baked in; all CTR_* settings arrive at run time.
-ARG BASE_IMAGE=python:3.13-slim
+ARG BASE_IMAGE=python:3.14-slim
 FROM ${BASE_IMAGE}
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1

@@ -10,12 +10,13 @@ from typing import Any
 
 from ctr_a2a.state_store import StateStore
 from ctr_db import ensure_database
-from ctr_ui.alert_workflow import FILING_STEPS
+from ctr_ui.alert_workflow import FILING_STEPS, normalize_filing_status
 from ctr_ui.source_validation import DATA_CANDIDATES, describe_missing_party_field, find_data_dir, load_source_validation
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_LEDGER = PROJECT_DIR / "data" / "runtime" / "ctr_poc.sqlite"
+_READY_LEDGER: Path | None = None
 
 
 def ui_alert_id(alert_id: str) -> str:
@@ -43,12 +44,17 @@ def resolve_alert_id(token: str, alerts: list[dict[str, Any]] | None = None) -> 
 
 
 def find_ledger(explicit: str | Path | None = None) -> Path | None:
+    global _READY_LEDGER
+    path = Path(explicit) if explicit else DEFAULT_LEDGER
+    if explicit is None and _READY_LEDGER is not None:
+        return _READY_LEDGER
     try:
         ensure_database()
     except Exception:
         return None
-    path = Path(explicit) if explicit else DEFAULT_LEDGER
     StateStore(path)
+    if explicit is None:
+        _READY_LEDGER = path
     return path
 
 
@@ -80,20 +86,21 @@ def _alert_filing_status(
     submission_status: str | None,
     stored_status: str | None = None,
 ) -> str:
-    if stored_status in FILING_STEPS:
-        return stored_status
+    mapped = normalize_filing_status("CTR", stored_status)
+    if mapped in FILING_STEPS:
+        return mapped
     if completeness_status == "INCOMPLETE" or alert_status == "PENDING_REVIEW":
         return "Validation hold"
     if submission_status == "ACKNOWLEDGED" or alert_status == "ACKNOWLEDGED":
-        return "FinCEN accepted"
+        return "ACK"
     if alert_status == "SUBMITTED":
-        return "Submitted to FinCEN"
+        return "IRS"
     if efile_status == "VALIDATION_FAILED":
         return "E-file validation failed"
     if alert_status == "AUTHORIZED":
-        return "Ready to e-file"
+        return "Ready for E-File"
     if alert_status == "CREATED":
-        return "CTR created"
+        return "In Process"
     if alert_status == "ALERT_FAILED":
         return "Alert creation failed"
     return alert_status.replace("_", " ").title()
@@ -108,7 +115,7 @@ def _typed_alert_row(row: dict[str, Any]) -> dict[str, Any]:
         "Alert type": kind,
         "Business date": row.get("business_date") or "",
         "Party": row.get("party_id") or "",
-        "Filing status": row.get("filing_status") or "",
+        "Filing status": normalize_filing_status(kind, row.get("filing_status") or ""),
         "Validation errors": len(missing) if isinstance(missing, list) else 0,
         "Missing fields": "; ".join(str(item) for item in missing) if isinstance(missing, list) else str(missing),
         "Completeness": row.get("completeness_status") or "",
@@ -221,7 +228,7 @@ def load_operations_view(db_path: Path) -> dict[str, Any]:
             )
     dates = sorted(dates)
     _enrich_alert_list_rows(db_path, alerts, source_validations)
-    accepted = sum(1 for row in alerts if row["Filing status"] == "FinCEN accepted")
+    accepted = sum(1 for row in alerts if row["Filing status"] in {"ACK", "DOEP Active ACK", "Complete"})
     authorized = sum(1 for row in alerts if row["Alert status"] == "AUTHORIZED")
     created = len(alerts)
     holds = sum(1 for row in alerts if row["Filing status"] == "Validation hold")
@@ -330,12 +337,12 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
             "Last update date": row["updated_at"] or row["created_at"] or "",
             "Creation date": row["created_at"] or "",
         })
-        if submission or filing_status == "FinCEN accepted":
+        if submission or filing_status == "ACK":
             submission_rows_for_ui.append({
                 "Alert ID": row["alert_id"],
                 "Business date": business_date,
                 "Party": payload.get("applicablePartyId", ""),
-                "Status": "FinCEN accepted" if (submission and submission["status"] == "ACKNOWLEDGED") or filing_status == "FinCEN accepted" else (submission["status"] if submission else filing_status),
+                "Status": "ACK" if (submission and submission["status"] == "ACKNOWLEDGED") or filing_status == "ACK" else (submission["status"] if submission else filing_status),
                 "BSA ID": row["packet_bsa_id"] or (submission["bsa_id"] if submission else ""),
                 "Updated": submission["updated_at"] if submission else "",
                 "Batch": batch_id,
@@ -383,10 +390,10 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
     pipeline = [
         {"step": "Transactions screened", "done": bool(batch), "detail": f"{(batch['successful_count'] if batch else 0)} evaluated"},
         {"step": "CTR alerts created", "done": created > 0, "detail": f"{created} alerts"},
-        {"step": "Ready to e-file", "done": authorized > 0, "detail": f"{authorized} authorized"},
+        {"step": "Ready for E-File", "done": authorized > 0, "detail": f"{authorized} authorized"},
         {"step": "CTR XML created", "done": efile_status == "XML_VALIDATED", "detail": efile_status or "Not created"},
-        {"step": "Submitted to FinCEN", "done": accepted > 0, "detail": "Local mock submission" if accepted else "Not submitted"},
-        {"step": "FinCEN accepted", "done": accepted > 0, "detail": f"{accepted} simulated acknowledgements"},
+        {"step": "IRS", "done": accepted > 0, "detail": "Local mock submission" if accepted else "Not submitted"},
+        {"step": "ACK", "done": accepted > 0, "detail": f"{accepted} simulated acknowledgements"},
     ]
     return {
         "batch": dict(batch) if batch else {},

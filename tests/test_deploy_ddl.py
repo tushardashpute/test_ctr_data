@@ -11,6 +11,19 @@ def test_committed_ddl_matches_generator():
     assert result.returncode == 0, result.stdout
 
 
+def test_oracle_scripts_list_created_objects():
+    users = (ROOT / "deploy/ddl/oracle/00_create_users_and_grants.sql").read_text()
+    ledger = (ROOT / "deploy/ddl/oracle/01_ledger.sql").read_text()
+    search = (ROOT / "deploy/ddl/oracle/02_search_index.sql").read_text()
+    source = (ROOT / "deploy/ddl/oracle/10_source_tables.sql").read_text()
+    assert "user/schema CTR" in users and "user CTR_APP" in users
+    assert "Creates these ledger tables:" in ledger
+    assert "--   CTR_ALERT" in ledger and "--   UI_USER" in ledger
+    assert "--   ALERT_NOTE" in ledger and "--   ALERT_ATTACHMENT" in ledger
+    assert "--   CTR_SEARCH_INDEX" in search
+    assert "--   CORE.PARTY" in source and "--   CORE.CASH_TRANSACTION" in source
+
+
 def test_oracle_scripts_portable_and_no_secrets():
     for path in (ROOT / "deploy" / "ddl" / "oracle").glob("0[1-4]*.sql"):
         body = "\n".join(l for l in path.read_text().splitlines() if not l.startswith("--"))

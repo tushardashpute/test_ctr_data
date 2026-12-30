@@ -14,7 +14,7 @@ can point the application at an existing database and schema. **Never commit val
 | `CTR_ORACLE_DSN` | – | Oracle `host:port/service` (or TNS alias) |
 | `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` | – | Oracle login (the application user) |
 | `CTR_ORACLE_POOL_MAX` | `6` | connections per process |
-| `CTR_DB_SCHEMA` | login's own schema | existing schema/owner holding the tables. PostgreSQL: `search_path` is set to it. Oracle: `ALTER SESSION SET CURRENT_SCHEMA` |
+| `CTR_DB_SCHEMA` | login's own schema | existing schema/owner holding the tables. PostgreSQL: `search_path` is set to it. Oracle: `ALTER SESSION SET CURRENT_SCHEMA`. Required for Oracle when the login is `CTR_APP` and the tables are owned by `CTR` |
 | `CTR_DB_AUTO_DDL` | `true` | `false` = the application never runs DDL; it only checks that the tables exist and tells you which are missing. Use with the scripts in `deploy/ddl/` |
 | `CTR_UI_SEED_DEMO_USERS` | `true` | `false` = do not create the demo UI accounts |
 | `CTR_POC_DB` | `data/runtime/ctr_poc.sqlite` | name of the ledger. The default maps to the main schema; any other value creates a separate scratch ledger (needs CREATE TABLE, so test use only) |
@@ -40,7 +40,9 @@ They are read with the same database login (`python ctr_source.py --extract ...`
 ## Pointing at an existing bank database
 
 1. DBA runs `deploy/ddl/<backend>/00_*` (skip the schema/owner part if the bank already has one) and creates the application login.
+   Oracle `00` creates users `CTR` and `CTR_APP`.
 2. Schema owner runs `01_ledger`, `02_search_index`, `03_grants` (Oracle 23ai+ only: `04_vector_store`).
+   The top of each script lists the tables or grants it creates. Optional source tables are `09`, `10`, `11`.
 3. Set, for the application only (the app login has DML rights but cannot change tables):
 
 ```

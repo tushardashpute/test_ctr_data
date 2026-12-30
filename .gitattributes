@@ -1,0 +1,6 @@
+# Official hashed files must keep the intake bytes (LF) on every OS.
+# Git core.autocrlf=true would otherwise rewrite them to CRLF on Windows and fail the manifest check.
+schemas/fincen/*.xsd text eol=lf
+rag-documents/**/*.xml text eol=lf
+rag-documents/**/*.html text eol=lf
+rag-documents/MANIFEST.md text eol=lf

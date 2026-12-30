@@ -10,7 +10,7 @@ The FinCEN accepted state is a local simulated acknowledgement. The UI does not 
 
 MVP coverage tabs show multi-TIN and conductor aggregation, exemptions, MIL, DOEP validation and filing, assignment, GetNext, QA sampling, amendments, audit, retention, purge, internal reporting, and a local automated filing queue.
 
-The page requires login. Demo accounts are stored in PostgreSQL with hashed passwords:
+The page requires login. Demo accounts are stored in the ledger database (PostgreSQL or Oracle) with hashed passwords:
 
 | Username | Password | Role | Access |
 |---|---|---|---|
@@ -26,21 +26,31 @@ Use **Log out** to end the session.
 To load alerts for 2026-12-21 through 2026-12-24:
 
 ```powershell
-py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate
+py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate
 ```
 
-From the project root, after a workflow has written the PostgreSQL `ctr_poc` database:
+From the project root, after a workflow has written the ledger. Set the same database variables in the UI terminal.
+
+PostgreSQL (default):
 
 ```powershell
-py -3.13 -m streamlit run ctr_ui/app.py
+py -3.14 -m streamlit run ctr_ui/app.py
 ```
 
-Optional ledger override:
+Oracle:
 
 ```powershell
-$env:CTR_DATABASE_URL = "postgresql://postgres@127.0.0.1:5434/ctr_poc"
-py -3.13 -m streamlit run ctr_ui/app.py
+$env:CTR_DB_BACKEND = "oracle"
+$env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
+$env:CTR_ORACLE_USER = "ctr_app"
+$env:CTR_ORACLE_PASSWORD = "<app-password>"
+$env:CTR_DB_SCHEMA = "CTR"
+$env:CTR_DB_AUTO_DDL = "false"
+$env:CTR_ORACLE_POOL_MAX = "2"
+py -3.14 -m streamlit run ctr_ui/app.py
 ```
+
+Python 3.13 also works: use `py -3.13` in the same commands.
 
 ## Operations views added for the MVP
 

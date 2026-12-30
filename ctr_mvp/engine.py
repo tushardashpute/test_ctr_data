@@ -386,7 +386,7 @@ def _ensure_supplemental_alert(
         batch_id,
         alert_id,
         payload,
-        existing["filing_status"] if existing else "CTR created",
+        existing["filing_status"] if existing else "In Process",
         existing["completeness_status"] if existing else "COMPLETE",
         data_dir,
     )
@@ -661,7 +661,7 @@ def refresh_mvp_coverage(
             )
             doep_id = _stable_id("DOEP", row.get("designation_id", ""))
             existing = db.execute("SELECT doep_id, filing_status FROM doep_filing WHERE doep_id=?", (doep_id,)).fetchone()
-            filing_status = existing["filing_status"] if existing else ("Validation hold" if issues else "Ready to file")
+            filing_status = existing["filing_status"] if existing else ("Validation hold" if issues else "DOEP New")
             db.execute(
                 """INSERT INTO doep_filing(
                        doep_id, designation_id, party_id, filing_status, validation_status,
@@ -671,7 +671,7 @@ def refresh_mvp_coverage(
                        validation_status=excluded.validation_status,
                        validation_issues_json=excluded.validation_issues_json,
                        filing_status=CASE
-                           WHEN doep_filing.filing_status IN ('Filed', 'FinCEN accepted') THEN doep_filing.filing_status
+                           WHEN doep_filing.filing_status IN ('Filed', 'FinCEN accepted', 'DOEP Active ACK') THEN doep_filing.filing_status
                            ELSE excluded.filing_status
                        END,
                        updated_at=excluded.updated_at""",
@@ -730,7 +730,7 @@ def refresh_mvp_coverage(
                 alert["alert_id"],
                 alert.get("business_date") or "",
                 alert.get("subject_customer_id") or "",
-                alert.get("filing_status") or "CTR created",
+                alert.get("filing_status") or "In Process",
             )
             _upsert_retention(db, "CTR", alert["alert_id"], alert.get("business_date") or "")
 
@@ -857,7 +857,7 @@ def build_coverage_snapshot(
             "purged": db.execute("SELECT COUNT(*) AS n FROM retention_record WHERE purged='Y'").fetchone()["n"],
             "queuedFilings": db.execute("SELECT COUNT(*) AS n FROM filing_queue").fetchone()["n"],
             "accepted": db.execute(
-                "SELECT COUNT(*) AS n FROM filing_packet WHERE filing_status='FinCEN accepted'"
+                "SELECT COUNT(*) AS n FROM filing_packet WHERE filing_status IN ('FinCEN accepted', 'ACK')"
             ).fetchone()["n"],
         }
         multi_tin_alerts = db.execute(
@@ -1060,11 +1060,11 @@ def file_doep(db_path: str | Path, doep_id: str, actor: str) -> dict[str, Any]:
             """UPDATE doep_filing
                SET filing_status=?, xml_path=?, ack_path=?, bsa_id=?, updated_at=?
                WHERE doep_id=?""",
-            ("FinCEN accepted", str(xml_path), str(ack_path), bsa_id, utc_now(), doep_id),
+            ("DOEP Active ACK", str(xml_path), str(ack_path), bsa_id, utc_now(), doep_id),
         )
         db.execute(
             "UPDATE work_item SET status=?, updated_at=? WHERE work_type='DOEP' AND source_id=?",
-            ("FinCEN accepted", utc_now(), doep_id),
+            ("DOEP Active ACK", utc_now(), doep_id),
         )
     write_audit(store, actor, "FILE_DOEP", "DOEP", doep_id, {"bsaId": bsa_id})
     return load_mvp_view(db_path)
@@ -1088,8 +1088,8 @@ def create_amendment(
         ).fetchone()
     if packet is None or candidate is None:
         raise MvpError(f"Alert {alert_id} was not found.")
-    if packet["filing_status"] != "FinCEN accepted":
-        raise MvpError("Amendments are available after FinCEN acceptance. Use Edit alert for earlier corrections.")
+    if packet["filing_status"] not in {"FinCEN accepted", "ACK"}:
+        raise MvpError("Amendments are available after ACK. Use Edit alert for earlier corrections.")
     if not packet.get("bsa_id"):
         raise MvpError("The accepted alert has no prior BSA ID to amend.")
     payload = json.loads(candidate["payload_json"])
@@ -1164,7 +1164,7 @@ def file_ready_ctrs(db_path: str | Path, actor: str, data_dir: str | Path) -> di
         ready = [
             dict(row)
             for row in db.execute(
-                "SELECT alert_id FROM filing_packet WHERE filing_status='Ready to e-file'"
+                "SELECT alert_id FROM filing_packet WHERE filing_status IN ('Ready to e-file', 'Ready for E-File')"
             ).fetchall()
         ]
     filed = []
@@ -1175,8 +1175,8 @@ def file_ready_ctrs(db_path: str | Path, actor: str, data_dir: str | Path) -> di
         if detail and detail.get("blockingIssues"):
             blocked.append(alert_id)
             continue
-        change_alert_status(db_path, alert_id, "Submitted to FinCEN", "admin")
-        accepted = change_alert_status(db_path, alert_id, "FinCEN accepted", "admin")
+        change_alert_status(db_path, alert_id, "IRS", "admin")
+        accepted = change_alert_status(db_path, alert_id, "ACK", "admin")
         queue_id = _stable_id("QUEUE", alert_id)
         with store.connect() as db:
             db.execute(
@@ -1188,7 +1188,7 @@ def file_ready_ctrs(db_path: str | Path, actor: str, data_dir: str | Path) -> di
                 (
                     queue_id,
                     alert_id,
-                    "FinCEN accepted",
+                    "ACK",
                     accepted.get("xmlPath") or "",
                     accepted.get("ackPath") or "",
                     accepted.get("bsaId") or "",

@@ -41,8 +41,9 @@ not a column in `CORE.ACCOUNT`, so it is left blank. Environment: `CTR_SOURCE_CO
 (default `REFERENCE`).
 
 Verified: on PostgreSQL 17 the synthetic fixture was loaded into these tables and extracted again; the row counts matched and the engine
-produced the same group decisions (31+2+2+2) and validation count as from the original CSV files. The Oracle versions of the same scripts were
-generated but not run against a live Oracle database in this change.
+produced the same group decisions (31+2+2+2) and validation count as from the original CSV files. The Oracle scripts in
+`deploy/ddl/oracle/09_source_schemas_dba.sql`, `10_source_tables.sql` and `11_source_grants.sql` create the same `CORE` /
+`REFERENCE` tables. Run them as SYSTEM after the ledger scripts if you want the extract path. The sample CSV workflow does not need them.
 
 # Transcription review (SOURCE_TABLES_REVIEW)
 

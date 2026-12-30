@@ -2,6 +2,7 @@ from pathlib import Path
 
 from ctr_efile import generate_efile
 from ctr_ui.alert_workpaper import (
+    delete_alert_attachment,
     load_alert_workpaper,
     record_alert_rfi_reply,
     save_alert_attachment,
@@ -59,6 +60,15 @@ def test_alert_notes_attachments_and_rfi_reply_round_trip(tmp_path):
         "text/plain",
         b"synthetic attachment",
     )
+    large = save_alert_attachment(
+        ledger,
+        alert_id,
+        "analyst",
+        "analyst",
+        "large_review.txt",
+        "text/plain",
+        b"x" * (5 * 1024 * 1024 + 1),
+    )
     sent = send_alert_rfi(
         ledger,
         alert_id,
@@ -81,6 +91,12 @@ def test_alert_notes_attachments_and_rfi_reply_round_trip(tmp_path):
     paper = load_alert_workpaper(ledger, alert_id)
     assert any(item["note_text"] == "Workpaper note for review" for item in paper["notes"])
     assert any(item["attachment_id"] == saved["attachmentId"] for item in paper["attachments"])
+    assert any(item["attachment_id"] == large["attachmentId"] for item in paper["attachments"])
+    delete_alert_attachment(ledger, alert_id, saved["attachmentId"], "analyst", "analyst")
+    delete_alert_attachment(ledger, alert_id, large["attachmentId"], "analyst", "analyst")
+    paper = load_alert_workpaper(ledger, alert_id)
+    assert not any(item["attachment_id"] == saved["attachmentId"] for item in paper["attachments"])
+    assert not any(item["attachment_id"] == large["attachmentId"] for item in paper["attachments"])
     inbound = [item for item in paper["rfiMessages"] if item["message_id"] == reply["messageId"]]
     assert inbound
     assert inbound[0]["in_reply_to_message_id"] == sent["messageId"]

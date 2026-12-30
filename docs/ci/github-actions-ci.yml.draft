@@ -24,7 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip }
+        with: { python-version: "3.14", cache: pip }
       - run: pip install -r requirements.txt
       # UI tests need a processed batch in the ledger.
       - run: python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate
@@ -36,7 +36,7 @@ jobs:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
+        with: { python-version: "3.14" }
       - run: pip install pip-audit && pip-audit -r requirements.txt
       - name: Secret scan
         uses: gitleaks/gitleaks-action@v2
@@ -90,6 +90,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.13", cache: pip }
+        with: { python-version: "3.14", cache: pip }
       - run: pip install -r requirements.txt oracledb sentence-transformers
       - run: python -m pytest -q tests/test_vector_oracle_live.py

@@ -336,7 +336,7 @@ class BusinessHandlers:
                     batch_id,
                     alert_id,
                     payload,
-                    "Validation hold" if missing_fields else "CTR created",
+                    "Validation hold" if missing_fields else "In Process",
                     completeness_status,
                     self.config.data_dir,
                 )
@@ -406,7 +406,7 @@ class BusinessHandlers:
             if status == "XML_VALIDATED":
                 db.execute(
                     "UPDATE filing_packet SET filing_status=?, updated_at=? WHERE batch_id=?",
-                    ("Ready to e-file", utc_now(), batch_id),
+                    ("Ready for E-File", utc_now(), batch_id),
                 )
         self.store.set_checkpoint(batch_id, "EFILE", "BATCH", status)
         if status != "XML_VALIDATED":
@@ -504,7 +504,7 @@ class BusinessHandlers:
                     """UPDATE filing_packet SET filing_status=?, bsa_id=?, updated_at=?
                        WHERE batch_id=? AND subject_customer_id=? AND business_date=?""",
                     (
-                        "FinCEN accepted",
+                        "ACK",
                         record["bsaId"],
                         now,
                         batch_id,

@@ -29,6 +29,12 @@ def _tables(script: str) -> list[str]:
     return re.findall(r"CREATE TABLE(?: IF NOT EXISTS)?\s+(\w+)", script, re.I)
 
 
+def _inventory(title: str, names: list[str]) -> str:
+    lines = [f"-- {title}"]
+    lines.extend(f"--   {name}" for name in names)
+    return "\n".join(lines) + "\n"
+
+
 def _block(statements: list[str]) -> str:
     return "\n\n".join(s.rstrip().rstrip(";") + ";" for s in statements) + "\n"
 
@@ -41,14 +47,23 @@ def postgres(schema: str, app_user: str) -> dict[str, str]:
         "00_create_schema_and_roles.sql": (
             HEADER + f"-- Run once by a DBA. Create the login separately, e.g.\n"
             f"--   CREATE ROLE {app_user} LOGIN PASSWORD '<set-by-your-secret-manager>';\n"
-            f"-- Skip CREATE SCHEMA if the bank supplies an existing schema (then set CTR_DB_SCHEMA to it).\n\n"
+            f"-- Skip CREATE SCHEMA if the bank supplies an existing schema (then set CTR_DB_SCHEMA to it).\n"
+            + _inventory("Creates:", [f"schema {schema}", f"USAGE on schema {schema} for {app_user}"])
+            + "\n"
             f"CREATE SCHEMA IF NOT EXISTS {schema};\n"
             f"GRANT USAGE ON SCHEMA {schema} TO {app_user};\n"
         ),
-        "01_ledger.sql": HEADER + f"-- Run as the schema owner.\nSET search_path TO {schema};\n\n" + _block(ledger),
-        "02_search_index.sql": HEADER + f"SET search_path TO {schema};\n\n" + _block(search),
+        "01_ledger.sql": (
+            HEADER + f"-- Run as the schema owner.\n"
+            + _inventory("Creates these ledger tables:", _tables(SCHEMA_SQL))
+            + f"SET search_path TO {schema};\n\n" + _block(ledger)
+        ),
+        "02_search_index.sql": (
+            HEADER + _inventory("Creates:", _tables(INDEX_SQL)) + f"SET search_path TO {schema};\n\n" + _block(search)
+        ),
         "03_grants.sql": (
             HEADER + "-- Run as the schema owner after 01/02. Least privilege: DML only, no DDL.\n"
+            + _inventory(f"Grants SELECT/INSERT/UPDATE/DELETE on these tables to {app_user}:", tables)
             + "\n".join(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {schema}.{t} TO {app_user};" for t in tables)
             + f"\nGRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA {schema} TO {app_user};\n"
         ),
@@ -73,22 +88,43 @@ def oracle(schema: str, app_user: str) -> dict[str, str]:
     return {
         "00_create_users_and_grants.sql": (
             HEADER + "-- Run once by a DBA. Replace the password placeholders through your secret manager.\n"
-            "-- Skip the owner user if the bank supplies an existing schema (then set CTR_DB_SCHEMA to it).\n\n"
+            "-- Skip the owner user if the bank supplies an existing schema (then set CTR_DB_SCHEMA to it).\n"
+            + _inventory(
+                "Creates:",
+                [
+                    f"user/schema {owner} (owns the ledger tables; quota on USERS)",
+                    f"user {app} (application login; CREATE SESSION only)",
+                    f"grants to {owner}: CREATE SESSION, CREATE TABLE, CREATE SEQUENCE",
+                    f"grant to {app}: CREATE SESSION",
+                ],
+            )
+            + "\n"
             f"CREATE USER {owner} IDENTIFIED BY \"<owner-password>\" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;\n"
             f"GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO {owner};\n\n"
             f"CREATE USER {app} IDENTIFIED BY \"<app-password>\";\n"
             f"GRANT CREATE SESSION TO {app};\n"
         ),
-        "01_ledger.sql": HEADER + f"-- Run connected as {owner}. Statements have no IF NOT EXISTS (works on 19c and later).\n\n" + _block(convert(SCHEMA_SQL)),
-        "02_search_index.sql": HEADER + f"-- Run connected as {owner}.\n\n" + _block(convert(ORACLE_INDEX_SQL)),
+        "01_ledger.sql": (
+            HEADER + f"-- Run connected as {owner}. Statements have no IF NOT EXISTS (works on 19c and later).\n"
+            + _inventory("Creates these ledger tables:", [t.upper() for t in _tables(SCHEMA_SQL)])
+            + "\n" + _block(convert(SCHEMA_SQL))
+        ),
+        "02_search_index.sql": (
+            HEADER + f"-- Run connected as {owner}.\n"
+            + _inventory("Creates:", [t.upper() for t in _tables(ORACLE_INDEX_SQL)])
+            + "\n" + _block(convert(ORACLE_INDEX_SQL))
+        ),
         "03_grants.sql": (
             HEADER + f"-- Run connected as {owner} after 01/02. Least privilege: DML only, no DDL.\n"
+            + _inventory(f"Grants SELECT/INSERT/UPDATE/DELETE on these tables to {app}:", [t.upper() for t in tables])
             + "\n".join(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {owner}.{t.upper()} TO {app};" for t in tables)
             + "\n"
         ),
         "04_vector_store.sql": (
             HEADER + f"-- OPTIONAL, Oracle Database 23ai or later only (VECTOR type). Run connected as {owner}\n"
-            "-- (or the separate user that holds the regulation vectors).\n\n" + VECTOR_DDL.strip() + ";\n"
+            "-- (or the separate user that holds the regulation vectors).\n"
+            + _inventory("Creates:", ["FINCEN_DOCUMENT_VECTORS", f"DML on FINCEN_DOCUMENT_VECTORS for {app}"])
+            + "\n" + VECTOR_DDL.strip() + ";\n"
             f"GRANT SELECT, INSERT, UPDATE, DELETE ON FINCEN_DOCUMENT_VECTORS TO {app};\n"
         ),
     }
@@ -99,17 +135,27 @@ def source_files(is_oracle: bool, app_user: str) -> dict[str, str]:
     app = app_user.upper() if is_oracle else app_user
     owners = sorted({"CORE" if schema == "CORE" else "REFERENCE" for schema, _ in ctr_source.SPEC})
     if is_oracle:
-        schemas = HEADER + "-- Run as a DBA. Skip if the CORE and REFERENCE schemas already exist.\n\n" + "\n".join(
+        schemas = HEADER + "-- Run as a DBA. Skip if the CORE and REFERENCE schemas already exist.\n" + _inventory(
+            "Creates:",
+            [f"user/schema {o} (quota on USERS)" for o in owners],
+        ) + "\n" + "\n".join(
             f'CREATE USER {o} IDENTIFIED BY "<{o.lower()}-password>" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;' for o in owners) + "\n"
     else:
-        schemas = HEADER + "-- Run as a DBA. Skip if the core and reference schemas already exist.\n\n" + "\n".join(
+        schemas = HEADER + "-- Run as a DBA. Skip if the core and reference schemas already exist.\n" + _inventory(
+            "Creates:",
+            [f"schema {o.lower()}" for o in owners],
+        ) + "\n" + "\n".join(
             f"CREATE SCHEMA IF NOT EXISTS {o.lower()};" for o in owners) + "\n"
     tables = ctr_source.ddl(is_oracle, "CORE" if is_oracle else "core", "REFERENCE" if is_oracle else "reference")["10_source_tables.sql"]
     lines = []
     for (schema, table) in ctr_source.SPEC:
         owner = schema if is_oracle else schema.lower()
         lines.append(f"GRANT SELECT" + (", INSERT" if False else "") + f" ON {owner}.{table} TO {app};")
-    grants = HEADER + "-- Run as a DBA. The application only READS the bank source tables.\n" + (
+    source_tables = [f"{(schema if is_oracle else schema.lower())}.{table}" for schema, table in ctr_source.SPEC]
+    grants = HEADER + "-- Run as a DBA. The application only READS the bank source tables.\n" + _inventory(
+        f"Grants SELECT on these tables to {app}:",
+        source_tables,
+    ) + (
         "" if is_oracle else "\n".join(f"GRANT USAGE ON SCHEMA {o.lower()} TO {app};" for o in owners) + "\n") + "\n".join(lines) + "\n"
     return {"09_source_schemas_dba.sql": schemas, "10_source_tables.sql": tables, "11_source_grants.sql": grants}
 

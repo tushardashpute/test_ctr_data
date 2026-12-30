@@ -198,7 +198,7 @@ def render_qa(ledger, username: str) -> None:
 def render_amendments(ledger, batch_id: str | None, role: str, username: str, alerts: list[dict[str, Any]]) -> None:
     view = load_mvp_view(ledger)
     st.caption("Accepted CTRs can be amended. Earlier corrections stay on Edit alert.")
-    accepted = [row["Alert ID"] for row in alerts if row.get("Filing status") == "FinCEN accepted"]
+    accepted = [row["Alert ID"] for row in alerts if row.get("Filing status") in {"FinCEN accepted", "ACK"}]
     if accepted and role in {"analyst", "filer", "admin"}:
         alert_id = st.selectbox("Accepted alert", accepted)
         reason = st.text_input("Amendment reason", value="Correct synthetic filing details")
@@ -209,7 +209,7 @@ def render_amendments(ledger, batch_id: str | None, role: str, username: str, al
             except MvpError as error:
                 st.error(str(error))
     elif not accepted:
-        st.info("Move a CTR to FinCEN accepted before creating an amendment.")
+        st.info("Move a CTR to ACK before creating an amendment.")
     if view["amendments"]:
         st.dataframe(pd.DataFrame(view["amendments"]), width="stretch", hide_index=True)
 
@@ -492,7 +492,7 @@ def render_retention(ledger, role: str, username: str, batch_id: str | None) -> 
         result = purge_expired_records(ledger, username)
         st.success(f"Purged {len(result['purged'])} expired records.")
         st.rerun()
-    if can_access(role, "autofile") and st.button("File all Ready to e-file CTRs"):
+    if can_access(role, "autofile") and st.button("File all Ready for E-File CTRs"):
         result = file_ready_ctrs(ledger, username, _data_dir(batch_id))
         st.success(f"Filed {len(result['filed'])} CTRs. Blocked {len(result['blocked'])}.")
         st.rerun()

@@ -2,6 +2,9 @@
 -- Run once by a DBA. Create the login separately, e.g.
 --   CREATE ROLE ctr_app LOGIN PASSWORD '<set-by-your-secret-manager>';
 -- Skip CREATE SCHEMA if the bank supplies an existing schema (then set CTR_DB_SCHEMA to it).
+-- Creates:
+--   schema ctr
+--   USAGE on schema ctr for ctr_app
 
 CREATE SCHEMA IF NOT EXISTS ctr;
 GRANT USAGE ON SCHEMA ctr TO ctr_app;

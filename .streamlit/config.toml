@@ -8,6 +8,8 @@ font = "sans serif"
 
 [server]
 headless = true
+maxUploadSize = 10240
+maxMessageSize = 10240
 
 [browser]
 gatherUsageStats = false

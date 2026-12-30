@@ -40,10 +40,10 @@ def _restore_p04a_tin() -> None:
 
 def test_only_analyst_and_admin_can_edit_open_alerts() -> None:
     assert can_edit_alert("analyst", "Validation hold")
-    assert can_edit_alert("admin", "CTR created")
+    assert can_edit_alert("admin", "In Process")
     assert not can_edit_alert("viewer", "Validation hold")
-    assert not can_edit_alert("filer", "CTR created")
-    assert not can_edit_alert("analyst", "Submitted to FinCEN")
+    assert not can_edit_alert("filer", "In Process")
+    assert not can_edit_alert("analyst", "IRS")
 
 
 def test_saving_missing_tin_clears_p04a_validations() -> None:
@@ -62,7 +62,7 @@ def test_saving_missing_tin_clears_p04a_validations() -> None:
     person["tin"] = "TEST-ONLY-P04A"
     updated = save_alert_corrections(ledger, blocked["Alert ID"], "analyst", model)
     try:
-        assert updated["filingStatus"] == "CTR created"
+        assert updated["filingStatus"] == "In Process"
         assert not updated["blockingIssues"]
         detail = load_alert_detail(ledger, blocked["Alert ID"])
         assert detail is not None

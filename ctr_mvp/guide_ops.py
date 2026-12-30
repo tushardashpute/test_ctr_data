@@ -341,7 +341,10 @@ def _upsert_ops_alert(
                party_id=excluded.party_id,
                filing_status=CASE
                    WHEN ops_alert.filing_status IN (
-                       'Submitted to FinCEN', 'FinCEN accepted', 'Reviewed', 'Obsolete', 'Manual Review'
+                       'Submitted to FinCEN', 'FinCEN accepted', 'Reviewed', 'Obsolete', 'Manual Review',
+                       'Ready for QA', 'QA In Process', 'Ready for E-File', 'IRS', 'ACK', 'Complete',
+                       'DOEP Compliance Review', 'DOEP Compliance Approved', 'DOEP Active Ready to File',
+                       'DOEP Active IRS', 'DOEP Active ACK'
                    )
                    THEN ops_alert.filing_status
                    ELSE excluded.filing_status
@@ -405,7 +408,7 @@ def sync_typed_alerts(store: StateStore, batch_id: str, data_dir: Path) -> dict[
                 batch_id=row.get("batch_id") or batch_id,
                 business_date=row.get("business_date") or payload.get("businessDate") or "",
                 party_id=row.get("subject_customer_id") or payload.get("applicablePartyId") or "",
-                filing_status=row.get("filing_status") or "CTR created",
+                filing_status=row.get("filing_status") or "In Process",
                 completeness_status=row.get("completeness_status") or "COMPLETE",
                 missing_fields=json.loads(row.get("missing_fields_json") or "[]"),
                 cash_amount=cash,
@@ -430,7 +433,7 @@ def sync_typed_alerts(store: StateStore, batch_id: str, data_dir: Path) -> dict[
         mil_index = json.loads(logs[0]["setting_value"]) if logs else {}
         for source_id, payload in mil_index.items():
             missing = [] if payload.get("purchaser_party_id") else ["purchaser_party_id"]
-            status = "Validation hold" if missing else "MIL created"
+            status = "Validation hold" if missing else "In Process"
             alert_id = alert_id_for("MIL", source_id)
             _upsert_ops_alert(
                 db,
@@ -454,8 +457,8 @@ def sync_typed_alerts(store: StateStore, batch_id: str, data_dir: Path) -> dict[
         for row in doep_rows:
             designation = designations.get(row.get("designation_id", ""), {})
             issues = json.loads(row.get("validation_issues_json") or "[]")
-            status = row.get("filing_status") or ("Validation hold" if issues else "Ready to file")
-            if status == "Ready to file" and issues:
+            status = row.get("filing_status") or ("Validation hold" if issues else "DOEP New")
+            if status in {"Ready to file", "DOEP New", "DOEP Active Ready to File"} and issues:
                 status = "Validation hold"
             alert_id = alert_id_for("DOEP", row["doep_id"])
             _upsert_ops_alert(
@@ -608,9 +611,23 @@ def apply_amount_adjustments(
                 if tx_id not in tx_ids:
                     continue
                 next_status = alert["filing_status"]
-                if next_status == "Submitted to FinCEN":
+                if next_status in {"Submitted to FinCEN", "IRS", "DOEP Active IRS"}:
                     next_status = "Submitted - Adjusted"
-                elif next_status in {"FinCEN accepted", "CTR created", "MIL created", "Ready to e-file"}:
+                elif next_status in {
+                    "FinCEN accepted",
+                    "CTR created",
+                    "MIL created",
+                    "Ready to e-file",
+                    "In Process",
+                    "Ready for QA",
+                    "QA In Process",
+                    "Ready for E-File",
+                    "ACK",
+                    "Complete",
+                    "DOEP New",
+                    "DOEP Active Ready to File",
+                    "DOEP Active ACK",
+                }:
                     next_status = "Validation hold"
                 db.execute(
                     "UPDATE ops_alert SET filing_status=?, updated_at=? WHERE alert_id=?",
@@ -624,6 +641,11 @@ CONSOLIDATION_EXCLUDE_STATUSES = {
     "Submitted to FinCEN",
     "FinCEN accepted",
     "Reviewed",
+    "IRS",
+    "ACK",
+    "Complete",
+    "DOEP Active IRS",
+    "DOEP Active ACK",
 }
 
 
@@ -642,7 +664,7 @@ def _consolidation_eligible(alert: dict[str, Any]) -> bool:
         return False
     if payload.get("ingested"):
         return False
-    if payload.get("manual") and alert.get("filing_status") not in {"Ready to e-file", "Ready to file"}:
+    if payload.get("manual") and alert.get("filing_status") not in {"Ready to e-file", "Ready to file", "Ready for E-File", "DOEP Active Ready to File"}:
         return False
     if payload.get("consolidationKind"):
         return False
@@ -725,7 +747,7 @@ def _merge_consolidated_alert(
         batch_id=members[0].get("batch_id") or "",
         business_date=business_date,
         party_id=members[0].get("party_id") or "",
-        filing_status="Validation hold" if held or missing_fields else ("CTR created" if kind == "CTR" else "MIL created"),
+        filing_status="Validation hold" if held or missing_fields else "In Process",
         completeness_status="INCOMPLETE" if held or missing_fields else "COMPLETE",
         missing_fields=missing_fields,
         cash_amount=str(cash),
@@ -761,8 +783,8 @@ def consolidate_alerts(store: StateStore) -> list[dict[str, Any]]:
         for row in stale:
             db.execute("DELETE FROM consolidation_link WHERE consolidated_alert_id=?", (row["alert_id"],))
             db.execute("DELETE FROM ops_alert WHERE alert_id=?", (row["alert_id"],))
-        db.execute("UPDATE ops_alert SET filing_status='MIL created' WHERE alert_kind='MIL' AND filing_status='Obsolete'")
-        db.execute("UPDATE ops_alert SET filing_status='CTR created' WHERE alert_kind='CTR' AND filing_status='Obsolete'")
+        db.execute("UPDATE ops_alert SET filing_status='In Process' WHERE alert_kind='MIL' AND filing_status='Obsolete'")
+        db.execute("UPDATE ops_alert SET filing_status='In Process' WHERE alert_kind='CTR' AND filing_status='Obsolete'")
         alerts = [dict(row) for row in db.execute("SELECT * FROM ops_alert").fetchall()]
         remaining = {row["alert_id"]: row for row in alerts if _consolidation_eligible(row)}
 
@@ -871,7 +893,7 @@ def create_manual_alert(
     missing = [field for field, value in (("party_id", party_id), ("business_date", business_date)) if not str(value).strip()]
     if kind == "DOEP" and not tin.strip():
         missing.append("tin")
-    status = "Validation hold" if missing else {"CTR": "CTR created", "MIL": "MIL created", "DOEP": "Ready to file"}[kind]
+    status = "Validation hold" if missing else {"CTR": "In Process", "MIL": "In Process", "DOEP": "DOEP New"}[kind]
     with store.connect() as db:
         _upsert_ops_alert(
             db,
@@ -927,7 +949,7 @@ def modify_ops_alert(
     if missing:
         status = "Validation hold"
     elif status == "Validation hold":
-        status = {"CTR": "CTR created", "MIL": "MIL created", "DOEP": "Ready to file"}[current["alert_kind"]]
+        status = {"CTR": "In Process", "MIL": "In Process", "DOEP": "DOEP New"}[current["alert_kind"]]
     with store.connect() as db:
         db.execute(
             """UPDATE ops_alert
@@ -1012,7 +1034,7 @@ def run_scheduled_jobs(db_path: str | Path, actor: str) -> list[dict[str, Any]]:
                         for row in db.execute(
                             "SELECT doep_id, validation_status, filing_status FROM doep_filing"
                         ).fetchall()
-                        if row["validation_status"] == "VALID" and row["filing_status"] not in {"FinCEN accepted", "Filed"}
+                        if row["validation_status"] == "VALID" and row["filing_status"] not in {"FinCEN accepted", "Filed", "DOEP Active ACK"}
                     ]
                 for doep_id in ready:
                     try:
@@ -1047,7 +1069,7 @@ def ingest_external_forms(store: StateStore, data_dir: Path, batch_id: str) -> i
             ingest_id = _stable_id("ING", kind, row.get("source_ref", ""), row.get("party_id", ""))
             alert_id = alert_id_for(kind, ingest_id)
             missing = [field for field in ("party_id", "business_date") if not str(row.get(field, "")).strip()]
-            status = "Validation hold" if missing else {"CTR": "CTR created", "MIL": "MIL created", "DOEP": "Ready to file"}[kind]
+            status = "Validation hold" if missing else {"CTR": "In Process", "MIL": "In Process", "DOEP": "DOEP New"}[kind]
             db.execute(
                 """INSERT INTO ingested_form(ingest_id, form_kind, source_ref, validation_status, alert_id, payload_json, created_at)
                    VALUES(?,?,?,?,?,?,?)
@@ -1090,8 +1112,8 @@ def apply_doep_review_dates(store: StateStore, review_days: int = 365) -> int:
             next_review = start + timedelta(days=review_days)
             payload["nextCertificationDate"] = next_review.isoformat()
             status = row["filing_status"]
-            if next_review <= today and status not in {"Validation hold", "Obsolete", "Manual Review"}:
-                status = "Manual Review"
+            if next_review <= today and status not in {"Validation hold", "Obsolete", "Manual Review", "DOEP Compliance Review"}:
+                status = "DOEP Compliance Review"
             db.execute(
                 "UPDATE ops_alert SET payload_json=?, filing_status=?, updated_at=? WHERE alert_id=?",
                 (json.dumps(payload, default=str), status, utc_now(), row["alert_id"]),

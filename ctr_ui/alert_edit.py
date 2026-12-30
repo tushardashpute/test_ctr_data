@@ -17,7 +17,22 @@ from ctr_ui.alert_workflow import (
 from ctr_ui.auth import can_access
 
 
-EDITABLE_STATUSES = {"Validation hold", "CTR created", "Ready to e-file", "MIL created", "Ready to file", "Manual Review"}
+EDITABLE_STATUSES = {
+    "Validation hold",
+    "In Process",
+    "Ready for QA",
+    "QA In Process",
+    "Ready for E-File",
+    "DOEP New",
+    "DOEP Compliance Review",
+    "DOEP Compliance Approved",
+    "DOEP Active Ready to File",
+    "CTR created",
+    "Ready to e-file",
+    "MIL created",
+    "Ready to file",
+    "Manual Review",
+}
 PERSON_CSV_FIELDS = {
     "partyType": "party_type",
     "legalName": "legal_name",
@@ -358,7 +373,7 @@ def _refresh_related_packets(db_path: str | Path, data_dir: Path, party_ids: set
             row["batch_id"],
             row["alert_id"],
             payload,
-            row["filing_status"] or "CTR created",
+            row["filing_status"] or "In Process",
             row["completeness_status"] or "COMPLETE",
             data_dir,
             row["bsa_id"] or "",
@@ -371,7 +386,7 @@ def _recompute_after_correction(db_path: str | Path, alert_id: str) -> dict[str,
         raise AlertEditError(f"Alert {alert_id} was not found after save.")
     refresh_alert_holds(db_path, detail["batchId"])
     detail = load_alert_detail(db_path, alert_id) or detail
-    if detail["blockingIssues"] and detail["filingStatus"] == "Ready to e-file":
+    if detail["blockingIssues"] and detail["filingStatus"] == "Ready for E-File":
         store = StateStore(db_path)
         missing = [issue["What is missing"] for issue in detail["blockingIssues"]]
         with store.connect() as db:

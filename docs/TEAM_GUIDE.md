@@ -37,11 +37,31 @@ environment; the application code and tests are the same.
 | Alert search | PostgreSQL full-text (GIN index) | `LIKE` on a normalised document (fine to a few hundred thousand alerts; use Oracle Text or a search service beyond that) |
 | Tests | 146 passed, 1 skipped | Walked through by hand from a fresh clone on Oracle 26ai Free (batch, UI, source extract). The automated suite on Oracle is not yet a reliable check: some UI tests use the default PostgreSQL ledger |
 
-Oracle setup is step 8 below; then run everything with the three `CTR_ORACLE_*` variables and `CTR_DB_BACKEND=oracle`
-exported, for example:
+Oracle **ledger** setup is the README section "B. Oracle on your machine": create `CTR` and `CTR_APP`, then run
+`01_ledger.sql`, `02_search_index.sql` and `03_grants.sql`. Do not run the ledger as `SYSTEM` or as `ctr_rag`.
+`ctr_rag` is only the optional vector-store user in step 8.
+
+After the scripts succeed, run the batch and UI with the application login:
+
+Windows:
+
+```powershell
+$env:CTR_DB_BACKEND = "oracle"
+$env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
+$env:CTR_ORACLE_USER = "ctr_app"
+$env:CTR_ORACLE_PASSWORD = "<app-password>"
+$env:CTR_DB_SCHEMA = "CTR"
+$env:CTR_DB_AUTO_DDL = "false"
+$env:CTR_ORACLE_POOL_MAX = "2"
+.venv\Scripts\python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
+.venv\Scripts\streamlit run ctr_ui/app.py
+```
+
+macOS/Linux:
 
 ```bash
-export CTR_DB_BACKEND=oracle CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=ctr_rag CTR_ORACLE_PASSWORD="$ORACLE_APP_PWD"
+export CTR_DB_BACKEND=oracle CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=ctr_app CTR_ORACLE_PASSWORD="$APP_PWD"
+export CTR_DB_SCHEMA=CTR CTR_DB_AUTO_DDL=false CTR_ORACLE_POOL_MAX=2
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
 .venv/bin/streamlit run ctr_ui/app.py
 ```
@@ -62,7 +82,7 @@ Things to know about the Oracle backend (details in `ctr_oracle.py`):
 
 ## 1. Prerequisites
 
-- Git, Python 3.13, Docker (Docker Desktop, Colima or Podman-compatible; a bank may have its own policy).
+- Git, Python 3.13 or 3.14, Docker (Docker Desktop, Colima or Podman-compatible; a bank may have its own policy).
 - About 6 GB of free disk for the Oracle image, and 2 GB of RAM free for it.
 - Network access to `container-registry.oracle.com` and PyPI. Downloading the MiniLM model also needs
   `huggingface.co` (see step 9 if it is blocked).
@@ -77,12 +97,21 @@ git checkout -b feature/<short-description> origin/mvp-improvements   # until it
 
 ## 3. Python environment
 
+Windows:
+
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+macOS/Linux:
+
 ```bash
-python3.13 -m venv .venv
+python3.14 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
 
-Every command below uses `.venv/bin/python`. (On Windows: `.venv\Scripts\python`.)
+Python 3.13 also works (`py -3.13` / `python3.13`). Every command below uses `.venv/bin/python`. On Windows: `.venv\Scripts\python`.
 
 ## 4. Start the PostgreSQL ledger
 
@@ -97,6 +126,10 @@ Port 5434 busy? `CTR_PG_PORT=5440 docker compose ... up -d` and set `CTR_DATABAS
 
 ## 5. Prove the setup: run the tests
 
+Windows: `.venv\Scripts\python -m pytest -q`
+
+macOS/Linux:
+
 ```bash
 .venv/bin/python -m pytest -q
 ```
@@ -105,6 +138,10 @@ Expected: all pass, with 1 skipped (the live Oracle test, until step 8). Some UI
 in the ledger; do step 6 first if you see "no ledger" skips or errors.
 
 ## 6. Process a batch (detect, alert, XML, mock acknowledgement)
+
+Windows: `.venv\Scripts\python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval`
+
+macOS/Linux:
 
 ```bash
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
@@ -117,6 +154,10 @@ For the 100-transaction, 35-CTR baseline:
 `... orchestrator --batch-id MVP-1 --data data/mvp_spec --simulate-approval --sftp`.
 
 ## 7. Run the UI
+
+Windows: `.venv\Scripts\streamlit run ctr_ui/app.py`
+
+macOS/Linux:
 
 ```bash
 .venv/bin/streamlit run ctr_ui/app.py
@@ -266,6 +307,7 @@ reviewed by someone else; the pipeline (when enabled) is green.
 | `ModuleNotFoundError: ctr_ui` | Run commands from the repo root with `.venv/bin/python` |
 | UI shows "no ledger / no batches" | Process a batch (step 6) |
 | `ORA-01017 invalid credential` | Wrong password, or the Oracle volume was created with an earlier `ORACLE_PWD`. `down -v` and start again |
+| Oracle ledger tables missing after login as `ctr_app` | Set `CTR_DB_SCHEMA=CTR`. `CTR_APP` starts in its own empty schema |
 | `ORA-43853 VECTOR type cannot be used in ... SYSTEM` | You connected as `SYSTEM`. Use the `ctr_rag` user (8.2) |
 | `ORA-01031 insufficient privileges` on CREATE TABLE | Missing grant. Re-run 8.2 |
 | Model download fails (`huggingface.co`) | Step 8.4 |

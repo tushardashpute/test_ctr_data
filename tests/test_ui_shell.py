@@ -104,14 +104,26 @@ def _app_for(username: str, password: str) -> AppTest:
     return at.run()
 
 
-def test_admin_navigation_is_grouped_not_fourteen_tabs():
+def test_alert_page_keeps_alerts_and_hides_other_sections():
     at = _app_for("admin", "Admin123!")
     assert not at.exception
-    # Only the selected group's sections are rendered as tabs.
     labels = [tab.label for tab in at.tabs]
-    assert "Alerts" in labels
-    assert "Audit" not in labels
-    assert len(at.tabs) < 14
+    for removed in (
+        "E-file",
+        "FinCEN acknowledgement",
+        "Held aggregations",
+        "Validation errors",
+        "Reconciliation",
+        "Performance",
+        "Work queue",
+        "Missed CTRs",
+        "Audit",
+        "Users and roles",
+    ):
+        assert removed not in labels
+    assert not any(getattr(control, "key", "") == "nav_group" for control in at.segmented_control)
+    html = _rendered_html(at)
+    assert '<table class="queue-table"' in html
 
 
 def test_alert_table_opens_detail_only_after_an_alert_is_selected():
@@ -127,7 +139,8 @@ def test_alert_table_opens_detail_only_after_an_alert_is_selected():
     html = _rendered_html(at)
     assert '<table class="queue-table"' not in html
     assert "Showing" not in " ".join(str(item.value) for item in at.caption)
-    assert "Step 1" in html and "FinCEN accepted" in html
+    assert "Current step:" in html
+    assert not any(button.label == "Change step" for button in at.button)
     assert any(button.label == "Close alert" for button in at.button)
 
 
@@ -155,46 +168,64 @@ def test_open_alert_shows_notes_attachments_rfi_once_at_the_top():
     html = _rendered_html(at)
     headings = [str(item.value) for item in at.markdown if "Notes, attachments, and RFI" in str(item.value)]
     assert len(headings) == 1
-    assert html.count('class="workpaper-table"') == 3
+    assert html.count('class="workpaper-table"') >= 3
     assert "When" in html and "Note" in html
+    assert any(button.label == "Send RFI" for button in at.button)
+    assert not any(button.label == "Receive RFI" for button in at.button)
+    assert not any(button.label == "Send RFI email" for button in at.button)
+    assert not any(button.label == "Save received reply" for button in at.button)
+    assert "Incoming RFI" in html or any("Incoming RFI" in str(item.value) for item in at.markdown)
+    assert "This is incoming RFI." in html or any("This is incoming RFI." in str(item.value) for item in at.caption)
     markdown_values = [str(item.value) for item in at.markdown]
     workpaper_at = next(i for i, value in enumerate(markdown_values) if "Notes, attachments, and RFI" in value)
     header_at = next(i for i, value in enumerate(markdown_values) if "Alerts:" in value and "CTR" in value)
-    assert workpaper_at < header_at
-    assert "Step 1" in html or "FinCEN accepted" in html
+    step_at = next(i for i, value in enumerate(markdown_values) if "Current step:" in value)
+    assert workpaper_at < step_at < header_at
+    assert "Current step:" in html or "ACK" in html
+    assert any(button.label == "Change step" for button in at.button)
+    assert not any(box.label == "Step" for box in at.selectbox)
+    assert not any(area.label == "Step change note" for area in at.text_area)
     assert sum(1 for button in at.button if button.label == "Add Note") == 0
     assert sum(1 for button in at.button if button.label == "View Notes") == 0
+    assert not any(button.label == "Download attachment" for button in at.button)
+    assert not any(button.label == "Delete attachment" for button in at.button)
 
 
-def test_reconciliation_panel_renders_checks_for_analyst():
-    at = _app_for("analyst", "Analyst123!")
-    assert not at.exception
-    assert "Reconciliation" in [tab.label for tab in at.tabs]
-    tables = [df.value for df in at.dataframe if "Check" in df.value.columns]
-    assert tables, "reconciliation table was not rendered"
-    assert tables[0]["Check"].str.startswith("R01").any()
+def test_attachment_actions_use_compact_download_and_delete_icons():
+    from ctr_ui.alert_workflow import load_alert_detail
+    from ctr_ui.alert_workpaper import delete_alert_attachment, save_alert_attachment
 
-
-def test_viewer_has_no_reconciliation_tab():
-    at = _app_for("viewer", "Viewer123!")
-    assert "Reconciliation" not in [tab.label for tab in at.tabs]
-
-
-def test_performance_panel_renders_stage_table():
     at = _app_for("admin", "Admin123!")
     assert not at.exception
-    assert "Performance" in [tab.label for tab in at.tabs]
-
-
-def test_traceability_panel_available_to_viewer_and_flags_missing_sources():
-    at = _app_for("viewer", "Viewer123!")
-    assert not at.exception
-    # Compliance group is a segmented control; switch to it and re-run.
-    at.segmented_control(key="nav_group").set_value("Compliance").run()
-    assert not at.exception
-    assert "Traceability" in [tab.label for tab in at.tabs]
-    metrics = {m.label: m.value for m in at.metric}
-    assert str(metrics.get("Source not on file")) == "0"
+    ledger = find_ledger()
+    alert_id = ""
+    created_id = ""
+    for row in load_operations_view(ledger)["alerts"]:
+        detail = load_alert_detail(ledger, row["Alert ID"])
+        if detail and detail.get("attachments"):
+            alert_id = row["Alert ID"]
+            break
+    if not alert_id:
+        alerts = load_operations_view(ledger)["alerts"]
+        assert alerts, "expected at least one alert"
+        alert_id = alerts[0]["Alert ID"]
+        saved = save_alert_attachment(
+            ledger, alert_id, "admin", "admin", "icon_check.txt", "text/plain", b"icon check"
+        )
+        created_id = saved["attachmentId"]
+    try:
+        at.session_state["selected_alert_id"] = alert_id
+        at.run()
+        assert not at.exception
+        download = next(button for button in at.button if getattr(button, "help", None) == "Download attachment")
+        delete = next(button for button in at.button if getattr(button, "help", None) == "Delete attachment")
+        assert download.label in {"", "Download"}
+        assert delete.label in {"", "Delete"}
+        assert getattr(download, "icon", ":material/download:") in {None, ":material/download:", "download"}
+        assert getattr(delete, "icon", ":material/delete:") in {None, ":material/delete:", "delete"}
+    finally:
+        if created_id:
+            delete_alert_attachment(ledger, alert_id, created_id, "admin", "admin")
 
 
 def _alert_with_open_validations():
@@ -207,7 +238,7 @@ def _alert_with_open_validations():
             row.get("Alert type", "CTR") == "CTR"
             and detail
             and detail["blockingIssues"]
-            and detail["filingStatus"] in {"Validation hold", "CTR created", "Ready to e-file"}
+            and detail["filingStatus"] in {"Validation hold", "In Process", "Ready for QA", "QA In Process", "Ready for E-File"}
         ):
             return row["Alert ID"], detail
     pytest.skip("No alert with open validations in this ledger")

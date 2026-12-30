@@ -12,7 +12,6 @@ from ctr_mvp.guide_ops import add_alert_note
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 ATTACHMENT_ROOT = PROJECT_DIR / "data" / "runtime" / "alert_attachments"
-MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024
 ALLOWED_ATTACHMENT_TYPES = {
     "application/pdf",
     "image/png",
@@ -70,6 +69,29 @@ def save_alert_note(db_path: str | Path, alert_id: str, role: str, actor: str, n
     add_alert_note(db_path, alert_id, actor, note_text)
 
 
+def _report_progress(progress, done: int, total: int) -> None:
+    if progress is None or total <= 0:
+        return
+    progress(min(100, int(done * 100 / total)))
+
+
+def read_attachment_bytes(path: str | Path, progress=None) -> bytes:
+    file_path = Path(path)
+    total = file_path.stat().st_size
+    chunks: list[bytes] = []
+    done = 0
+    with file_path.open("rb") as handle:
+        while True:
+            chunk = handle.read(256 * 1024)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            done += len(chunk)
+            _report_progress(progress, done, total)
+    _report_progress(progress, total or 1, total or 1)
+    return b"".join(chunks)
+
+
 def save_alert_attachment(
     db_path: str | Path,
     alert_id: str,
@@ -78,13 +100,12 @@ def save_alert_attachment(
     file_name: str,
     content_type: str,
     payload: bytes,
+    progress=None,
 ) -> dict[str, Any]:
     if role not in ATTACH_ROLES:
         raise MvpError("This role can view attachments and cannot add them.")
     if not payload:
         raise MvpError("Attachment file is empty.")
-    if len(payload) > MAX_ATTACHMENT_BYTES:
-        raise MvpError("Attachment is larger than 5 MB.")
     guessed = (content_type or "application/octet-stream").split(";")[0].strip().lower()
     if guessed not in ALLOWED_ATTACHMENT_TYPES:
         raise MvpError("Attachment type is not allowed. Use PDF, PNG, JPEG, TXT, CSV, XLSX, or DOCX.")
@@ -92,7 +113,11 @@ def save_alert_attachment(
     folder = _safe_alert_dir(alert_id)
     folder.mkdir(parents=True, exist_ok=True)
     stored = folder / f"{attachment_id}_{_safe_name(file_name)}"
-    stored.write_bytes(payload)
+    total = len(payload)
+    with stored.open("wb") as handle:
+        for offset in range(0, total, 256 * 1024):
+            handle.write(payload[offset : offset + 256 * 1024])
+            _report_progress(progress, min(total, offset + 256 * 1024), total)
     store = StateStore(db_path)
     with store.connect() as db:
         db.execute(
@@ -111,7 +136,46 @@ def save_alert_attachment(
             ),
         )
     write_audit(store, actor, "ADD_ATTACHMENT", "ALERT", alert_id, {"attachmentId": attachment_id, "fileName": _safe_name(file_name)})
+    _report_progress(progress, total, total)
     return {"attachmentId": attachment_id, "path": str(stored)}
+
+
+def delete_alert_attachment(
+    db_path: str | Path,
+    alert_id: str,
+    attachment_id: str,
+    role: str,
+    actor: str,
+) -> None:
+    if role not in ATTACH_ROLES:
+        raise MvpError("This role can view attachments and cannot delete them.")
+    store = StateStore(db_path)
+    with store.connect() as db:
+        row = db.execute(
+            "SELECT * FROM alert_attachment WHERE alert_id=? AND attachment_id=?",
+            (alert_id, attachment_id),
+        ).fetchone()
+        if row is None:
+            raise MvpError("The selected attachment was not found on this alert.")
+        db.execute(
+            "DELETE FROM alert_attachment WHERE alert_id=? AND attachment_id=?",
+            (alert_id, attachment_id),
+        )
+    stored = Path(row["storage_path"])
+    try:
+        stored.resolve().relative_to(ATTACHMENT_ROOT.resolve())
+    except ValueError:
+        stored = None
+    if stored is not None and stored.exists():
+        stored.unlink()
+    write_audit(
+        store,
+        actor,
+        "DELETE_ATTACHMENT",
+        "ALERT",
+        alert_id,
+        {"attachmentId": attachment_id, "fileName": row["file_name"]},
+    )
 
 
 def send_alert_rfi(

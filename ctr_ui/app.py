@@ -20,19 +20,16 @@ import streamlit as st
 from ctr_ui.alert_edit import AlertEditError, can_edit_alert, load_alert_edit_model, save_alert_corrections
 from ctr_ui.alert_workflow import (
     AlertWorkflowError,
-    can_change_to,
-    FILING_STEPS,
     change_alert_status,
+    eligible_filing_steps,
     load_alert_detail,
     next_filing_status,
 )
 from ctr_ui.auth import (
     DEMO_USERS,
     authenticate,
-    can_access,
     ensure_auth_store,
     forget_ui_session,
-    list_users,
     load_ui_session,
     remember_ui_session,
 )
@@ -40,28 +37,49 @@ from ctr_ui.data_access import find_ledger, load_operations_view, resolve_alert_
 from ctr_ui.mvp_views import (
     render_alert_guidance,
     render_issue_guidance,
-    render_regulations,
-    render_amendments,
-    render_audit,
-    render_coverage,
-    render_doep,
-    render_mil,
-    render_qa,
-    render_performance,
-    render_queue,
-    render_missed,
-    render_reconciliation,
-    render_reports,
-    render_retention,
-    render_traceability,
 )
+
+
+def _ui_data_nonce() -> int:
+    return int(st.session_state.get("ui_data_nonce", 0))
+
+
+def _invalidate_ui_data() -> None:
+    st.session_state["ui_data_nonce"] = _ui_data_nonce() + 1
+
+
+def _rerun_after_write() -> None:
+    _invalidate_ui_data()
+    st.rerun()
+
+
+@st.cache_data(show_spinner=False)
+def _cached_operations_view(ledger_path: str, nonce: int) -> dict:
+    return load_operations_view(Path(ledger_path))
+
+
+@st.cache_data(show_spinner=False)
+def _cached_alert_detail(ledger_path: str, alert_id: str, nonce: int) -> dict | None:
+    return load_alert_detail(ledger_path, alert_id)
 
 
 st.set_page_config(page_title="CTR Alert Work Item", page_icon="CTR", layout="wide")
 st.markdown(
     """
     <style>
-      .block-container {padding-top: 1.4rem; padding-bottom: 1.4rem;}
+      html, body, [data-testid="stAppViewContainer"], [data-testid="stMain"] {
+        width: 100%;
+        max-width: 100%;
+      }
+      .block-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        padding-top: 1.1rem !important;
+        padding-bottom: 1.3rem !important;
+        padding-left: clamp(0.7rem, 1.5vw, 1.6rem) !important;
+        padding-right: clamp(0.7rem, 1.5vw, 1.6rem) !important;
+      }
+      [data-testid="stHorizontalBlock"] {gap: 0.45rem 0.7rem;}
       .work-banner {
         background: #0b3a5b;
         color: white; border-radius: 0; padding: 0.7rem 1rem; margin-bottom: 0.55rem;
@@ -98,20 +116,41 @@ st.markdown(
       }
       .field-missing {color:#b91c1c; font-weight:700;}
       a.item-id-link {color:#0b57d0; font-weight:650; text-decoration:underline;}
-      .queue-table-wrap {overflow-x:auto; border:1px solid #c5d0da; margin: 0.35rem 0 0.8rem 0;}
-      table.queue-table {border-collapse:collapse; width:100%; min-width:1100px; background:#fff;}
+      .queue-table-wrap {overflow-x:auto; max-width:100%; border:1px solid #c5d0da; margin: 0.35rem 0 0.8rem 0;}
+      table.queue-table {border-collapse:collapse; width:100%; min-width:980px; background:#fff;}
       table.queue-table th, table.queue-table td {border:1px solid #d9e2ec; padding:0.38rem 0.5rem; font-size:0.82rem; white-space:nowrap; text-align:left;}
       table.queue-table th {background:#eef3f7; color:#0b3a5b; font-weight:700;}
       table.queue-table tr:nth-child(even) td {background:#f8fafc;}
-      .workpaper-table-wrap {overflow-x:auto; border:1px solid #c5d0da; margin: 0.35rem 0 0.7rem 0;}
+      .workpaper-table-wrap {overflow-x:auto; max-width:100%; border:1px solid #c5d0da; margin: 0.35rem 0 0.7rem 0;}
       table.workpaper-table {border-collapse:collapse; width:100%; background:#fff;}
       table.workpaper-table th, table.workpaper-table td {border:1px solid #d9e2ec; padding:0.38rem 0.5rem; font-size:0.82rem; text-align:left; vertical-align:top;}
       table.workpaper-table th {background:#eef3f7; color:#0b3a5b; font-weight:700; white-space:nowrap;}
-      table.workpaper-table td {white-space:normal;}
+      table.workpaper-table td {white-space:normal; word-break:break-word;}
       table.workpaper-table tr:nth-child(even) td {background:#f8fafc;}
+      button[kind][aria-label="Download attachment"],
+      button[kind][aria-label="Delete attachment"],
+      button[title="Download attachment"],
+      button[title="Delete attachment"] {
+        min-width: 2.45rem !important;
+        width: 2.45rem !important;
+        height: 2.45rem !important;
+        padding: 0.15rem !important;
+      }
       .section-flag {color:#b91c1c; font-weight:700;}
       .step .label {font-size:0.78rem; color:#52606d; text-transform:uppercase; letter-spacing:0.04em;}
       .step .value {font-size:0.98rem; font-weight:650; color:#102a43; margin-top:0.2rem;}
+      @media (max-width: 1280px) {
+        .block-container {padding-left: 0.85rem !important; padding-right: 0.85rem !important;}
+        table.queue-table th, table.queue-table td,
+        table.workpaper-table th, table.workpaper-table td {font-size: 0.78rem; padding: 0.32rem 0.42rem;}
+      }
+      @media (max-width: 1100px) {
+        [data-testid="stHorizontalBlock"] {flex-wrap: wrap;}
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+          min-width: min(100%, 14rem);
+          flex: 1 1 14rem;
+        }
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -119,27 +158,37 @@ st.markdown(
 
 STATUS_ICON = {
     "Validation hold": "🔴",
-    "CTR created": "🔵",
-    "MIL created": "🔵",
-    "Ready to e-file": "🟢",
-    "Ready to file": "🟢",
-    "Reviewed": "✅",
-    "Manual Review": "🟠",
-    "Submitted to FinCEN": "🟠",
-    "FinCEN accepted": "✅",
+    "In Process": "🔵",
+    "Ready for QA": "🟢",
+    "QA In Process": "🟠",
+    "Ready for E-File": "🟢",
+    "IRS": "🟠",
+    "ACK": "✅",
+    "Complete": "✅",
+    "DOEP New": "🔵",
+    "DOEP Compliance Review": "🟠",
+    "DOEP Compliance Approved": "🟢",
+    "DOEP Active Ready to File": "🟢",
+    "DOEP Active IRS": "🟠",
+    "DOEP Active ACK": "✅",
     "Obsolete": "⚪",
 }
 
 STATUS_CLASS = {
     "Validation hold": "status-hold",
-    "CTR created": "status-created",
-    "MIL created": "status-created",
-    "Ready to e-file": "status-ready",
-    "Ready to file": "status-ready",
-    "Reviewed": "status-accepted",
-    "Manual Review": "status-submitted",
-    "Submitted to FinCEN": "status-submitted",
-    "FinCEN accepted": "status-accepted",
+    "In Process": "status-created",
+    "Ready for QA": "status-ready",
+    "QA In Process": "status-submitted",
+    "Ready for E-File": "status-ready",
+    "IRS": "status-submitted",
+    "ACK": "status-accepted",
+    "Complete": "status-accepted",
+    "DOEP New": "status-created",
+    "DOEP Compliance Review": "status-submitted",
+    "DOEP Compliance Approved": "status-ready",
+    "DOEP Active Ready to File": "status-ready",
+    "DOEP Active IRS": "status-submitted",
+    "DOEP Active ACK": "status-accepted",
 }
 
 def _clear_alert_query() -> None:
@@ -202,23 +251,6 @@ def _logout() -> None:
 def _status_html(status: str) -> str:
     css = STATUS_CLASS.get(status, "status-created")
     return f'<span class="status-pill {css}">{status}</span>'
-
-
-def _stepper_html(current: str) -> str:
-    steps = list(FILING_STEPS)
-    reached = steps.index(current) if current in steps else -1
-    cells = []
-    for index, step in enumerate(steps):
-        done = index <= reached and current != "Validation hold"
-        state = "Current" if index == reached else ("Done" if done else "Pending")
-        css = "step done" if done else "step"
-        if index == reached:
-            css += " current"
-        cells.append(
-            f'<div class="{css}"><div class="label">Step {index + 1} · {state}</div>'
-            f'<div class="value">{step}</div></div>'
-        )
-    return '<div class="pipeline">' + "".join(cells) + "</div>"
 
 
 def _display_time(value: object) -> str:
@@ -349,7 +381,7 @@ def _render_login() -> None:
         st.markdown(
             """
             - **Viewer** sees the CTR alert view and filing status.
-            - **Analyst** reviews validations, edits an alert to correct them, and can move an alert to Ready to e-file.
+            - **Analyst** reviews validations, edits an alert to correct them, and can move an alert through QA to Ready for E-File.
             - **Filer** generates the CTR e-file from the alert and records the acknowledgement.
             - **Admin** can change every filing step and open the user directory.
             """
@@ -375,7 +407,7 @@ try:
     ensure_auth_store()
 except Exception:
     st.title("CTR Alert Work Item")
-    st.warning("PostgreSQL is not available. Start the local PostgreSQL 19 service, then refresh this page.")
+    st.warning("The ledger database is not available. Start PostgreSQL or Oracle, set the CTR_* variables in this terminal, then refresh this page.")
     st.stop()
 
 user = _current_user()
@@ -389,11 +421,11 @@ role = user["role"]
 db_override = os.environ.get("CTR_POC_DB")
 ledger = find_ledger(db_override)
 if ledger is None:
-    st.warning("PostgreSQL is not available. Start the local PostgreSQL 19 service, then refresh this page.")
-    st.code("py -3.13 -m ctr_a2a.orchestrator --batch-id CTR-PHASE1-UI --simulate-approval")
+    st.warning("The ledger database is not available. Start PostgreSQL or Oracle, set the CTR_* variables in this terminal, then refresh this page.")
+    st.code("py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval")
     st.stop()
 
-view = load_operations_view(ledger)
+view = _cached_operations_view(str(ledger), _ui_data_nonce())
 if not view["alerts"] and not view["batches"]:
     st.info("The ledger exists, but no batches have been processed yet.")
     st.stop()
@@ -557,64 +589,6 @@ if alert_query and not filtered_alerts:
             f"{len(other_matches)} matching alert(s) are in {', '.join(match_kinds)}. "
             "Switch the alert view to open them."
         )
-filtered_acks = [row for row in view["submissions"] if _matches_alert(row, selected_date, alert_query.strip())]
-filtered_held = [
-    row
-    for row in view["aggregations"]
-    if row["status"] == "HELD_INCOMPLETE_INPUT"
-    and (selected_date == "All dates" or row.get("business_date") == selected_date)
-]
-
-NAV_GROUPS = (
-    (
-        "Operations",
-        (
-            ("Alerts", "alerts"),
-            ("E-file", "efile"),
-            ("FinCEN acknowledgement", "ack"),
-            ("Held aggregations", "held"),
-            ("Validation errors", "validation"),
-            ("Reconciliation", "reconciliation"),
-            ("Performance", "performance"),
-            ("Work queue", "queue"),
-        ),
-    ),
-    (
-        "Compliance",
-        (
-            ("Missed CTRs", "missed"),
-            ("Ask the regulations", "regulations"),
-            ("MVP coverage", "coverage"),
-            ("Traceability", "traceability"),
-            ("MIL", "mil"),
-            ("DOEP and exemptions", "doep"),
-            ("QA sampling", "qa"),
-            ("Amendments", "amendments"),
-            ("Audit", "audit"),
-            ("Internal reporting", "reports"),
-        ),
-    ),
-    ("Admin", (("Users and roles", "users"), ("Retention and filing", "retention"))),
-)
-
-
-def _allowed(role: str, key: str) -> bool:
-    if key == "retention":
-        return can_access(role, "purge") or can_access(role, "autofile") or can_access(role, "reports")
-    return can_access(role, key)
-
-
-nav_groups = {
-    group: [(label, key) for label, key in items if _allowed(role, key)] for group, items in NAV_GROUPS
-}
-nav_groups = {group: items for group, items in nav_groups.items() if items}
-selected_group = st.segmented_control(
-    "Area", list(nav_groups), default=next(iter(nav_groups)), key="nav_group", label_visibility="collapsed"
-) or next(iter(nav_groups))
-tab_specs = nav_groups[selected_group]
-
-tabs = st.tabs([label for label, _ in tab_specs])
-tab_map = {key: tab for tab, (_, key) in zip(tabs, tab_specs)}
 
 
 def _packet_frame(rows: list[dict], columns: dict[str, str]) -> pd.DataFrame:
@@ -623,37 +597,61 @@ def _packet_frame(rows: list[dict], columns: dict[str, str]) -> pd.DataFrame:
     )
 
 
+@st.dialog("Change step")
+def _change_step_dialog(ledger, detail: dict, role: str, eligible: list[str]) -> None:
+    from ctr_mvp.engine import MvpError
+    from ctr_ui.alert_workpaper import save_alert_note
+
+    kind = detail.get("alertType") or "CTR"
+    current = detail["filingStatus"]
+    alert_id = detail["alertId"]
+    next_status = next_filing_status(current, kind)
+    default_index = eligible.index(next_status) if next_status in eligible else 0
+    st.caption(f"Current step: {current}")
+    st.caption("All allowed steps for this alert are listed.")
+    target = st.selectbox("Step", eligible, index=default_index, key=f"step_choice_{alert_id}")
+    note = st.text_area("Step change note", key=f"step_note_{alert_id}")
+    save_col, cancel_col = st.columns(2)
+    with save_col:
+        if st.button("Change step", type="primary", key=f"step_dialog_save_{alert_id}", width="stretch"):
+            try:
+                change_alert_status(ledger, alert_id, target, role)
+                note_text = f"Step changed from {current} to {target}."
+                if str(note or "").strip():
+                    note_text = f"{note_text} {str(note).strip()}"
+                save_alert_note(ledger, alert_id, role, _actor_name(role), note_text)
+                _rerun_after_write()
+            except (AlertWorkflowError, MvpError) as error:
+                st.error(str(error))
+    with cancel_col:
+        if st.button("Cancel", key=f"step_dialog_cancel_{alert_id}", width="stretch"):
+            st.rerun()
+
+
 def _render_alert_actions(ledger, detail: dict, role: str) -> None:
-    next_status = next_filing_status(detail["filingStatus"])
-    blocked = bool(detail["blockingIssues"]) and next_status in {"CTR created", "Ready to e-file"}
-    action_cols = st.columns([3, 2, 3])
-    with action_cols[0]:
-        if next_status and can_change_to(role, detail["filingStatus"], next_status):
-            if st.button(f"Move to {next_status}", disabled=blocked, type="primary"):
-                try:
-                    change_alert_status(ledger, detail["alertId"], next_status, role)
-                    st.rerun()
-                except AlertWorkflowError as error:
-                    st.error(str(error))
-        elif next_status:
-            st.caption(f"Your role cannot move this alert to {next_status}.")
-        else:
-            st.caption("This alert is at the final filing step.")
-    with action_cols[1]:
-        if detail["filingStatus"] == "CTR created" and can_change_to(role, "CTR created", "Validation hold"):
-            if st.button("Place on Validation hold"):
-                try:
-                    change_alert_status(ledger, detail["alertId"], "Validation hold", role)
-                    st.rerun()
-                except AlertWorkflowError as error:
-                    st.error(str(error))
-    with action_cols[2]:
-        if blocked:
-            st.error("This alert cannot move forward while validations remain.")
-        elif detail["blockingIssues"]:
-            st.warning("Validations are present on this alert.")
-        else:
-            st.success("No validations are blocking this alert.")
+    kind = detail.get("alertType") or "CTR"
+    current = detail["filingStatus"]
+    blocking = bool(detail["blockingIssues"])
+    eligible = eligible_filing_steps(
+        role,
+        current,
+        kind,
+        blocking=blocking,
+        has_xml=bool(detail.get("xmlPath")),
+    )
+    st.markdown(f"**Current step:** {current}")
+    if role == "viewer":
+        st.caption("This role can view the current step and cannot change it.")
+    elif not eligible:
+        st.caption("No allowed step change is available from the current step.")
+    elif st.button("Change step", key=f"step_open_{detail['alertId']}", type="primary"):
+        _change_step_dialog(ledger, detail, role, eligible)
+    if blocking:
+        st.error("This alert cannot move forward while validations remain.")
+    elif detail["blockingIssues"]:
+        st.warning("Validations are present on this alert.")
+    else:
+        st.success("No validations are blocking this alert.")
 
 
 PERSON_FIELDS = (
@@ -808,7 +806,7 @@ def _render_alert_edit(ledger, detail: dict, role: str) -> None:
                 st.session_state["edit_notice"] = "Corrections were saved, but validations still remain on this alert."
             else:
                 st.session_state["edit_notice"] = "Corrections were saved and this alert no longer has blocking validations."
-            st.rerun()
+            _rerun_after_write()
         except AlertEditError as error:
             st.error(str(error))
 
@@ -835,7 +833,7 @@ def _render_person_tab(detail: dict) -> None:
     person = persons[labels.index(selected)]
     missing_tin = not str(person.get("taxId") or "").strip()
     if missing_tin:
-        st.error(f"Party {person['partyId']} is missing TIN. This alert cannot move to Ready to e-file.")
+        st.error(f"Party {person['partyId']} is missing TIN. This alert cannot move to Ready for E-File.")
     individual = str(person.get("lastOrEntityName") or "") != "" and bool(str(person.get("firstName") or "").strip())
     alert_id = detail["alertId"]
     party_id = str(person.get("partyId") or "")
@@ -982,29 +980,70 @@ def _render_workpaper_table(headers: list[str], rows: list[list[object]], empty_
     )
 
 
+@st.dialog("Send RFI")
+def _send_rfi_dialog(ledger, alert_id: str, role: str, actor: str, default_to: str) -> None:
+    from ctr_mvp.engine import MvpError
+    from ctr_ui.alert_workpaper import send_alert_rfi
+
+    to_address = st.text_input("To", value=default_to, key=f"rfi_dialog_to_{alert_id}")
+    subject = st.text_input("Subject", value=f"RFI for {ui_alert_id(alert_id)}", key=f"rfi_dialog_subject_{alert_id}")
+    body = st.text_area("Message", key=f"rfi_dialog_body_{alert_id}")
+    send_col, cancel_col = st.columns(2)
+    with send_col:
+        if st.button("Send", type="primary", key=f"rfi_dialog_send_{alert_id}", width="stretch"):
+            try:
+                send_alert_rfi(ledger, alert_id, role, actor, to_address=to_address, subject=subject, body_text=body)
+                _rerun_after_write()
+            except MvpError as exc:
+                st.error(str(exc))
+    with cancel_col:
+        if st.button("Cancel", key=f"rfi_dialog_cancel_{alert_id}", width="stretch"):
+            st.rerun()
+
+
+@st.dialog("Delete attachment")
+def _delete_attachment_dialog(ledger, alert_id: str, selected: dict, role: str, actor: str) -> None:
+    from ctr_mvp.engine import MvpError
+    from ctr_ui.alert_workpaper import delete_alert_attachment
+
+    st.write(f"Delete {selected.get('file_name') or 'this attachment'} from this alert?")
+    delete_col, cancel_col = st.columns(2)
+    with delete_col:
+        if st.button("Delete", type="primary", key=f"attach_del_confirm_{selected['attachment_id']}", width="stretch"):
+            try:
+                delete_alert_attachment(ledger, alert_id, selected["attachment_id"], role, actor)
+                st.session_state.pop(f"attach_dl_bytes_{alert_id}_{selected['attachment_id']}", None)
+                _rerun_after_write()
+            except MvpError as exc:
+                st.error(str(exc))
+    with cancel_col:
+        if st.button("Cancel", key=f"attach_del_cancel_{selected['attachment_id']}", width="stretch"):
+            st.rerun()
+
+
 def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
     from ctr_mvp.engine import MvpError
     from ctr_ui.alert_workpaper import (
         ATTACH_ROLES,
         NOTE_ROLES,
         RFI_ROLES,
-        record_alert_rfi_reply,
+        delete_alert_attachment,
+        read_attachment_bytes,
         save_alert_attachment,
         save_alert_note,
-        send_alert_rfi,
     )
 
     alert_id = detail["alertId"]
     actor = _actor_name(role)
     st.markdown("### Notes, attachments, and RFI")
     focus = st.session_state.get("workpaper_focus") or "notes"
-    tab_order = ["Notes", "Attachments", "RFI email"]
+    tab_order = ["Notes", "Attachments", "RFI"]
     if focus == "attachments":
-        tab_order = ["Attachments", "Notes", "RFI email"]
+        tab_order = ["Attachments", "Notes", "RFI"]
     elif focus == "rfi":
-        tab_order = ["RFI email", "Notes", "Attachments"]
+        tab_order = ["RFI", "Notes", "Attachments"]
     tabs = dict(zip(tab_order, st.tabs(tab_order)))
-    note_tab, attach_tab, rfi_tab = tabs["Notes"], tabs["Attachments"], tabs["RFI email"]
+    note_tab, attach_tab, rfi_tab = tabs["Notes"], tabs["Attachments"], tabs["RFI"]
     with note_tab:
         notes = detail.get("notes") or []
         _render_workpaper_table(
@@ -1019,7 +1058,7 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
             if submitted:
                 try:
                     save_alert_note(ledger, alert_id, role, actor, note)
-                    st.rerun()
+                    _rerun_after_write()
                 except MvpError as exc:
                     st.error(str(exc))
         else:
@@ -1045,27 +1084,54 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
             chosen = st.selectbox("View Attachments", labels, key=f"attach_view_{alert_id}")
             selected = attachments[labels.index(chosen)]
             path = Path(selected["storage_path"])
-            if path.exists():
+            download_key = f"attach_dl_bytes_{alert_id}_{selected['attachment_id']}"
+            download_clicked = False
+            with st.container(horizontal=True, gap="small", wrap=False):
+                if path.exists():
+                    download_clicked = st.button(
+                        "",
+                        icon=":material/download:",
+                        help="Download attachment",
+                        key=f"attach_dl_prep_{alert_id}_{selected['attachment_id']}",
+                    )
+                else:
+                    st.warning("The stored attachment file is missing from disk.")
+                if role in ATTACH_ROLES:
+                    if st.button(
+                        "",
+                        icon=":material/delete:",
+                        help="Delete attachment",
+                        key=f"attach_del_{alert_id}_{selected['attachment_id']}",
+                    ):
+                        _delete_attachment_dialog(ledger, alert_id, selected, role, actor)
+            if download_clicked:
+                progress = st.progress(0, text="Preparing download...")
+                st.session_state[download_key] = read_attachment_bytes(
+                    path,
+                    progress=lambda pct: progress.progress(pct, text="Preparing download..."),
+                )
+                progress.progress(100, text="Download ready.")
+            if download_key in st.session_state:
                 st.download_button(
-                    "Download attachment",
-                    data=path.read_bytes(),
+                    "Save downloaded file",
+                    data=st.session_state[download_key],
                     file_name=selected["file_name"],
                     mime=selected.get("content_type") or "application/octet-stream",
+                    icon=":material/download:",
                     key=f"attach_dl_{alert_id}_{selected['attachment_id']}",
                 )
-            else:
-                st.warning("The stored attachment file is missing from disk.")
         if role in ATTACH_ROLES:
             with st.form(f"attach_form_{alert_id}"):
                 uploaded = st.file_uploader(
                     "Add Attachments",
                     type=["pdf", "png", "jpg", "jpeg", "txt", "csv", "xlsx", "docx"],
                 )
-                submitted = st.form_submit_button("Save attachment")
+                submitted = st.form_submit_button("Save attachment", icon=":material/upload:")
             if submitted:
                 try:
                     if uploaded is None:
                         raise MvpError("Choose a file before saving the attachment.")
+                    progress = st.progress(0, text="Saving attachment...")
                     save_alert_attachment(
                         ledger,
                         alert_id,
@@ -1074,8 +1140,10 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
                         uploaded.name,
                         uploaded.type or "application/octet-stream",
                         uploaded.getvalue(),
+                        progress=lambda pct: progress.progress(pct, text="Saving attachment..."),
                     )
-                    st.rerun()
+                    progress.progress(100, text="Attachment saved.")
+                    _rerun_after_write()
                 except MvpError as exc:
                     st.error(str(exc))
         else:
@@ -1096,54 +1164,34 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
                 ]
                 for item in messages
             ],
-            "No RFI email is stored on this alert.",
+            "No RFI is stored on this alert.",
         )
         persons = detail.get("persons") or []
         default_to = next((str(person.get("email") or "") for person in persons if person.get("email")), "")
+        inbound = [item for item in messages if item.get("direction") == "INBOUND"]
         if role in RFI_ROLES:
-            st.markdown("**Send RFI email**")
-            with st.form(f"rfi_send_form_{alert_id}"):
-                to_address = st.text_input("To", value=default_to)
-                subject = st.text_input("Subject", value=f"RFI for {alert_id}")
-                body = st.text_area("Message")
-                send_submitted = st.form_submit_button("Send RFI email")
-            if send_submitted:
-                try:
-                    send_alert_rfi(ledger, alert_id, role, actor, to_address=to_address, subject=subject, body_text=body)
-                    st.rerun()
-                except MvpError as exc:
-                    st.error(str(exc))
-            outbound = [item for item in messages if item.get("direction") == "OUTBOUND"]
-            st.markdown("**Record received reply**")
-            if outbound:
-                reply_labels = [f"{item['created_at']} · {item['subject']} · {item['message_id']}" for item in outbound]
-                with st.form(f"rfi_reply_form_{alert_id}"):
-                    reply_choice = st.selectbox("Reply to previously sent email", reply_labels)
-                    original = outbound[reply_labels.index(reply_choice)]
-                    reply_from = st.text_input("Reply from", value=original.get("to_address") or "")
-                    reply_subject = st.text_input("Reply subject", value=f"Re: {original.get('subject') or ''}")
-                    reply_body = st.text_area("Reply message")
-                    reply_submitted = st.form_submit_button("Save received reply")
-                if reply_submitted:
-                    try:
-                        record_alert_rfi_reply(
-                            ledger,
-                            alert_id,
-                            role,
-                            actor,
-                            in_reply_to_message_id=original["message_id"],
-                            from_address=reply_from,
-                            subject=reply_subject,
-                            body_text=reply_body,
-                        )
-                        st.rerun()
-                    except MvpError as exc:
-                        st.error(str(exc))
-            else:
-                st.caption("Send an RFI email first. A received reply is stored against that sent message.")
-            st.caption("RFI mail is stored on this local alert workpaper. Nothing is sent to a live mailbox.")
+            if st.button("Send RFI", key=f"rfi_send_btn_{alert_id}"):
+                _send_rfi_dialog(ledger, alert_id, role, actor, default_to)
         else:
-            st.caption("This role can view RFI email.")
+            st.caption("This role can view RFI.")
+        st.markdown("**Incoming RFI**")
+        st.caption("This is incoming RFI.")
+        _render_workpaper_table(
+            ["When", "From", "To", "Subject", "In reply to", "Message"],
+            [
+                [
+                    item.get("created_at"),
+                    item.get("from_address"),
+                    item.get("to_address"),
+                    item.get("subject"),
+                    item.get("in_reply_to_message_id"),
+                    item.get("body_text"),
+                ]
+                for item in inbound
+            ],
+            "No incoming RFI is stored on this alert.",
+        )
+        st.caption("RFI rows are stored on this local alert workpaper.")
 
 
 def _ack_error_frame(errors: list[dict]) -> pd.DataFrame:
@@ -1168,7 +1216,7 @@ def _render_ctr_header(detail: dict) -> None:
         f" &nbsp; {_status_html(detail['filingStatus'])}",
         unsafe_allow_html=True,
     )
-    if detail.get("filingStatus") in {"Submitted to FinCEN", "FinCEN accepted"}:
+    if detail.get("filingStatus") in {"IRS", "ACK"}:
         st.markdown('<div class="read-only-flag">Read-Only</div>', unsafe_allow_html=True)
     with st.container(border=True):
         h1, h2, h3 = st.columns(3)
@@ -1198,19 +1246,32 @@ def _render_alert_toolbar(ledger, detail: dict, role: str) -> None:
                     from ctr_mvp.guide_ops import set_legal_hold
 
                     set_legal_hold(ledger, alert_id, role, enable=False)
-                    st.rerun()
+                    _rerun_after_write()
             elif st.button("Legal Hold", key=f"tb_hold_on_{alert_id}", width="stretch"):
                 from ctr_mvp.guide_ops import set_legal_hold
 
                 set_legal_hold(ledger, alert_id, role, enable=True)
-                st.rerun()
+                _rerun_after_write()
     with buttons[1]:
         if st.button("Print", key=f"tb_print_{alert_id}", width="stretch"):
             st.session_state["print_alert_id"] = alert_id
     with buttons[2]:
         st.caption(f"Has notes: {'Y' if detail.get('notes') else 'N'}")
     if st.session_state.get("print_alert_id") == alert_id:
-        st.info("Use the browser print command to print this alert display.")
+        from ctr_ui.alert_print import alert_pdf_filename, build_alert_pdf
+
+        pdf_bytes = build_alert_pdf(detail)
+        st.download_button(
+            "Download alert PDF",
+            data=pdf_bytes,
+            file_name=alert_pdf_filename(detail),
+            mime="application/pdf",
+            key=f"tb_print_pdf_{alert_id}",
+        )
+        try:
+            st.pdf(pdf_bytes, height=720)
+        except Exception as exc:
+            st.warning(f"PDF preview is unavailable: {exc}")
 
 
 def _render_alert_footer(detail: dict) -> None:
@@ -1218,18 +1279,14 @@ def _render_alert_footer(detail: dict) -> None:
     with foot[0]:
         st.caption(f"Legal Hold: {detail.get('legalHold') or 'N'}")
     with foot[1]:
-        if st.button("Close", key=f"ft_close_{detail['alertId']}"):
-            st.session_state.pop("selected_alert_id", None)
-            st.session_state.pop("queue_pick", None)
-            _clear_alert_query()
-            st.session_state["alert_table_nonce"] = int(st.session_state.get("alert_table_nonce", 0)) + 1
-            st.rerun()
+        st.button("Close", key=f"ft_close_{detail['alertId']}", on_click=_close_open_alert)
 
 
 def _render_typed_alert_detail(ledger, detail: dict, role: str) -> None:
     kind = detail.get("alertType") or "CTR"
     _render_alert_workpaper(ledger, detail, role)
     _render_alert_toolbar(ledger, detail, role)
+    _render_alert_actions(ledger, detail, role)
     if kind == "CTR":
         _render_ctr_header(detail)
     else:
@@ -1272,20 +1329,16 @@ def _render_typed_alert_detail(ledger, detail: dict, role: str) -> None:
                     _field("Status", detail["filingStatus"])
                     _field("E-file status", detail.get("efileStatus") or detail["filingStatus"])
                     _field("Acknowledgment Date", _display_time(detail.get("acknowledgementDate")))
-    next_status = detail.get("nextStatus")
-    if kind == "CTR":
-        st.markdown(_stepper_html(detail["filingStatus"] if detail["filingStatus"] in FILING_STEPS else "CTR created"), unsafe_allow_html=True)
-    if next_status and role != "viewer":
-        if st.button(f"Change step to {next_status}", type="primary"):
-            try:
-                change_alert_status(ledger, detail["alertId"], next_status, role)
-                st.rerun()
-            except AlertWorkflowError as exc:
-                st.error(str(exc))
     if detail.get("sourceAlerts"):
         st.subheader("Source alerts")
         st.dataframe(pd.DataFrame(detail["sourceAlerts"]), width="stretch", hide_index=True)
-    if role in {"analyst", "admin"} and detail["filingStatus"] in {"Validation hold", "MIL created", "Ready to file", "Manual Review"}:
+    if role in {"analyst", "admin"} and detail["filingStatus"] in {
+        "Validation hold",
+        "In Process",
+        "DOEP New",
+        "DOEP Compliance Review",
+        "DOEP Active Ready to File",
+    }:
         with st.expander(f"Modify {kind} alert"):
             edit_party = st.text_input("Party ID", value=detail.get("party") or "", key=f"edit_party_{detail['alertId']}")
             edit_amount = st.text_input("Amount", value=str(detail.get("cashIn") or ""), key=f"edit_amount_{detail['alertId']}")
@@ -1307,7 +1360,7 @@ def _render_typed_alert_detail(ledger, detail: dict, role: str) -> None:
                         instrument_kind=edit_instrument,
                         exemption_type=edit_exemption,
                     )
-                    st.rerun()
+                    _rerun_after_write()
                 except MvpError as exc:
                     st.error(str(exc))
     tabs = (
@@ -1360,7 +1413,7 @@ def _render_typed_alert_detail(ledger, detail: dict, role: str) -> None:
 
             try:
                 mark_candidate_for_purge(ledger, detail["alertId"], role)
-                st.rerun()
+                _rerun_after_write()
             except Exception as exc:
                 st.error(str(exc))
     _render_alert_footer(detail)
@@ -1375,7 +1428,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
     alert_id = _queue_action_alert_id(rows)
     hold_col, add_col, view_col, refresh_col, action_col = st.columns([1.3, 1.5, 1.5, 1, 2])
     with hold_col:
-        if st.button("Legal Hold", key="queue_legal_hold", width="stretch"):
+        if st.button("Legal Hold", key="queue_legal_hold", width="stretch", wrap=True):
             if not alert_id:
                 st.warning("Click an Item ID hyperlink first, then use Legal Hold.")
             elif role != "admin":
@@ -1387,7 +1440,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 set_legal_hold(ledger, alert_id, role, enable=current.get("legal_hold") != "Y")
                 st.rerun()
     with add_col:
-        if st.button("Add Attachments", key="queue_add_attachments", width="stretch"):
+        if st.button("Add Attachments", key="queue_add_attachments", width="stretch", wrap=True):
             if not alert_id:
                 st.warning("Click an Item ID hyperlink first, then add attachments.")
             else:
@@ -1395,7 +1448,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.session_state["workpaper_focus"] = "attachments"
                 st.rerun()
     with view_col:
-        if st.button("View Attachments", key="queue_view_attachments", width="stretch"):
+        if st.button("View Attachments", key="queue_view_attachments", width="stretch", wrap=True):
             if not alert_id:
                 st.warning("Click an Item ID hyperlink first, then view attachments.")
             else:
@@ -1403,12 +1456,12 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.session_state["workpaper_focus"] = "attachments"
                 st.rerun()
     with refresh_col:
-        if st.button("Refresh", key="queue_refresh", width="stretch"):
-            st.rerun()
+        if st.button("Refresh", key="queue_refresh", width="stretch", wrap=True):
+            _rerun_after_write()
     with action_col:
         action = st.selectbox(
             "CTR Actions",
-            ["CTR Actions", "Open alert", "Add Note", "View Notes", "RFI email"],
+            ["CTR Actions", "Open alert", "Add Note", "View Notes", "RFI"],
             key="queue_ctr_actions",
             label_visibility="collapsed",
         )
@@ -1419,7 +1472,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.session_state["selected_alert_id"] = alert_id
                 if action == "Add Note" or action == "View Notes":
                     st.session_state["workpaper_focus"] = "notes"
-                elif action == "RFI email":
+                elif action == "RFI":
                     st.session_state["workpaper_focus"] = "rfi"
                 st.session_state["queue_ctr_actions"] = "CTR Actions"
                 st.rerun()
@@ -1481,34 +1534,43 @@ def _alert_row_ids(rows: list[dict]) -> list[str]:
     return [str(row.get("Internal alert ID") or row.get("Alert ID") or "") for row in rows]
 
 
+def _close_open_alert() -> None:
+    st.session_state.pop("selected_alert_id", None)
+    st.session_state.pop("queue_pick", None)
+    _clear_alert_query()
+    st.session_state["alert_table_nonce"] = int(st.session_state.get("alert_table_nonce", 0)) + 1
+
+
+def _open_alert_id(alert_id: str, rows: list[dict]) -> None:
+    st.session_state["selected_alert_id"] = alert_id
+    _set_alert_query(alert_id, rows)
+
+
 def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], role: str, rows: list[dict]) -> None:
     if selected_alert_id not in alert_ids:
         alert_ids = [selected_alert_id, *alert_ids]
     current_index = alert_ids.index(selected_alert_id)
     nav_prev, nav_close, nav_next, nav_count = st.columns([1, 2, 1, 2])
     with nav_prev:
-        if st.button("Previous", disabled=current_index == 0):
-            next_id = alert_ids[current_index - 1]
-            st.session_state["selected_alert_id"] = next_id
-            _set_alert_query(next_id, rows)
-            st.rerun()
+        st.button(
+            "Previous",
+            disabled=current_index == 0,
+            on_click=_open_alert_id,
+            args=(alert_ids[current_index - 1], rows) if current_index else (selected_alert_id, rows),
+        )
     with nav_close:
-        if st.button("Close alert", width="stretch"):
-            st.session_state.pop("selected_alert_id", None)
-            st.session_state.pop("queue_pick", None)
-            _clear_alert_query()
-            st.session_state["alert_table_nonce"] = int(st.session_state.get("alert_table_nonce", 0)) + 1
-            st.rerun()
+        st.button("Close alert", width="stretch", on_click=_close_open_alert)
     with nav_next:
-        if st.button("Next", disabled=current_index >= len(alert_ids) - 1):
-            next_id = alert_ids[current_index + 1]
-            st.session_state["selected_alert_id"] = next_id
-            _set_alert_query(next_id, rows)
-            st.rerun()
+        st.button(
+            "Next",
+            disabled=current_index >= len(alert_ids) - 1,
+            on_click=_open_alert_id,
+            args=(alert_ids[current_index + 1], rows) if current_index < len(alert_ids) - 1 else (selected_alert_id, rows),
+        )
     with nav_count:
         st.caption(f"Item {current_index + 1} of {len(alert_ids)}")
 
-    detail = load_alert_detail(ledger, selected_alert_id)
+    detail = _cached_alert_detail(str(ledger), selected_alert_id, _ui_data_nonce())
     if detail is None:
         st.warning("The selected alert could not be loaded.")
         return
@@ -1522,11 +1584,10 @@ def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], rol
 
     _render_alert_workpaper(ledger, detail, role)
     _render_alert_toolbar(ledger, detail, role)
+    _render_alert_actions(ledger, detail, role)
     _render_ctr_header(detail)
 
-    st.markdown(_stepper_html(detail["filingStatus"]), unsafe_allow_html=True)
     render_alert_guidance(ledger, detail)
-    _render_alert_actions(ledger, detail, role)
     notice = st.session_state.pop("edit_notice", "")
     if notice:
         if "still remain" in notice:
@@ -1538,12 +1599,9 @@ def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], rol
         edit_cols = st.columns([2, 6])
         with edit_cols[0]:
             if editing:
-                if st.button("Cancel edit"):
-                    st.session_state["editing_alert_id"] = ""
-                    st.rerun()
-            elif st.button("Edit alert"):
-                st.session_state["editing_alert_id"] = detail["alertId"]
-                st.rerun()
+                st.button("Cancel edit", on_click=lambda: st.session_state.update({"editing_alert_id": ""}))
+            else:
+                st.button("Edit alert", on_click=lambda alert_id=detail["alertId"]: st.session_state.update({"editing_alert_id": alert_id}))
         with edit_cols[1]:
             st.caption("Analyst and admin can correct missing or invalid alert fields, then save to recheck validations.")
     elif detail["blockingIssues"]:
@@ -1567,7 +1625,7 @@ def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], rol
     with section_tabs[0]:
         st.markdown(f"**Validation Issue(s) as of:** {_display_time(detail.get('updatedAt')) or '—'}")
         if detail["blockingIssues"]:
-            st.error("Validations are open on this alert. Ready to e-file stays blocked until they are cleared.")
+            st.error("Validations are open on this alert. Ready for E-File stays blocked until they are cleared.")
             st.dataframe(_validation_issue_frame(detail["blockingIssues"]), width="stretch", hide_index=True)
             with st.expander("Regulation help for these validations"):
                 render_issue_guidance(ledger, detail["blockingIssues"], detail["alertId"])
@@ -1590,18 +1648,18 @@ def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], rol
         else:
             st.success("No validations are open on this alert.")
         st.markdown("**Acknowledgement**")
-        if detail["filingStatus"] == "FinCEN accepted":
+        if detail["filingStatus"] == "ACK":
             st.write(f"**BSA ID:** `{detail['bsaId']}`")
             st.write(f"**Acknowledgement path:** `{detail['ackPath']}`")
             st.caption("This is a local simulated acknowledgement, not a live BSA E-Filing response.")
-        elif detail["filingStatus"] == "Submitted to FinCEN":
+        elif detail["filingStatus"] == "IRS":
             st.info("The CTR e-file was generated from this alert and is waiting for acknowledgement.")
             st.write(f"**XML path:** `{detail['xmlPath']}`")
         else:
             st.caption("Acknowledgement appears here after the alert e-file is submitted.")
         st.markdown(f"**E-file Acknowledgement Error(s) as of:** {_display_time(detail.get('acknowledgementDate')) or '—'}")
         st.dataframe(_ack_error_frame(detail.get("acknowledgementErrors") or []), width="stretch", hide_index=True)
-        if detail.get("xmlPath") and detail["filingStatus"] in {"Submitted to FinCEN", "FinCEN accepted"}:
+        if detail.get("xmlPath") and detail["filingStatus"] in {"IRS", "ACK"}:
             st.write(f"**E-file status:** {detail['efileStatus'] or 'XML created'}")
             st.write(f"**XML path:** `{detail['xmlPath']}`")
     with section_tabs[1]:
@@ -1820,16 +1878,24 @@ def _render_alert_view(ledger, rows: list[dict], role: str, all_alerts: list[dic
     page = min(max(1, st.session_state.get("queue_page", 1)), page_count)
     with prev_col:
         st.write("")
-        if st.button("◀ Previous", key="queue_prev", disabled=page <= 1, width="stretch"):
-            st.session_state["queue_page"] = page - 1
-            st.rerun()
+        st.button(
+            "◀ Previous",
+            key="queue_prev",
+            disabled=page <= 1,
+            width="stretch",
+            on_click=lambda current=page: st.session_state.update({"queue_page": current - 1}),
+        )
     with page_col:
         page = st.number_input("Page", min_value=1, max_value=page_count, value=page, step=1, key="queue_page")
     with next_col:
         st.write("")
-        if st.button("Next ▶", key="queue_next", disabled=page >= page_count, width="stretch"):
-            st.session_state["queue_page"] = page + 1
-            st.rerun()
+        st.button(
+            "Next ▶",
+            key="queue_next",
+            disabled=page >= page_count,
+            width="stretch",
+            on_click=lambda current=page: st.session_state.update({"queue_page": current + 1}),
+        )
     start = (page - 1) * page_size
     rows = all_rows[start:start + page_size]
     with range_col:
@@ -1851,177 +1917,4 @@ if requested_alert:
     if resolved:
         st.session_state["selected_alert_id"] = resolved
 
-if "alerts" in tab_map:
-    with tab_map["alerts"]:
-        _render_alert_view(ledger, filtered_alerts, role, view["alerts"])
-
-if "validation" in tab_map:
-    with tab_map["validation"]:
-        sources = view.get("sourceValidations") or []
-        if sources:
-            for source in sources:
-                st.caption(f"Loaded source data: `{source['dataDir']}`")
-                st.caption(source.get("fincenCitation", ""))
-                counts = source["loadedCounts"]
-                incomplete = source["incompleteCounts"]
-                roles = source.get("roleCounts") or {}
-                row1 = st.columns(3)
-                row2 = st.columns(3)
-                row1[0].metric("Parties loaded", counts["parties"], delta=f"{incomplete['Party']} with missing info", delta_color="inverse")
-                row1[1].metric("Accounts loaded", counts["accounts"], delta=f"{incomplete['Account']} with missing info", delta_color="inverse")
-                row1[2].metric("Relationships loaded", counts.get("relationships", 0), delta=f"{incomplete.get('Relationship', 0)} with missing info", delta_color="inverse")
-                row2[0].metric("Persons involved", counts.get("personsInvolved", 0), delta=f"{incomplete.get('Person involved', 0)} with missing info", delta_color="inverse")
-                row2[1].metric("Branches loaded", counts["branches"], delta=f"{incomplete['Branch']} with missing info", delta_color="inverse")
-                row2[2].metric("Transactions loaded", counts["transactions"], delta=f"{incomplete['Transaction']} incomplete", delta_color="inverse")
-                considered = source.get("consideredColumns") or {}
-                if considered:
-                    st.caption(
-                        "Columns considered in this flow: "
-                        + "; ".join(
-                            f"{group.replace('_', ' ')} ({len(columns)})"
-                            for group, columns in considered.items()
-                        )
-                    )
-                st.caption(
-                    "FinCEN Item 2 persons involved: "
-                    f"2a own behalf {roles.get('2a', 0)} · "
-                    f"2b for another {roles.get('2b', 0)} · "
-                    f"2c on whose behalf {roles.get('2c', 0)} · "
-                    f"2d common carrier {roles.get('2d', 0)}"
-                    + ("" if roles.get("2d", 0) else " · no 2d common carrier persons in the loaded transactions")
-                )
-
-                for category, empty_message in (
-                    ("Party", "No party information is missing in the loaded party data."),
-                    ("Account", "No account information is missing in the loaded account data."),
-                    ("Relationship", "No account-party relationship information is missing in the loaded relationship data."),
-                    ("Person involved", "No FinCEN Item 2a/2b/2c/2d person-involved information is missing in the loaded data."),
-                    ("Branch", "No branch information is missing in the loaded branch data."),
-                    ("Transaction", "No transaction fields are missing in the loaded transaction data."),
-                ):
-                    st.subheader(f"{category} validation")
-                    issue_rows = source["issuesByCategory"].get(category) or []
-                    if issue_rows:
-                        display_columns = [
-                            column
-                            for column in ("Record ID", "Missing field", "What is missing", "Related records")
-                            if column in issue_rows[0]
-                        ]
-                        st.dataframe(
-                            pd.DataFrame(issue_rows)[display_columns],
-                            width="stretch",
-                            hide_index=True,
-                            column_config={
-                                "What is missing": st.column_config.TextColumn("What is missing", width="large"),
-                                "Related records": st.column_config.TextColumn("Related records", width="medium"),
-                            },
-                        )
-                    else:
-                        st.success(empty_message)
-        else:
-            st.warning("Loaded source files were not found, so party, account, relationship, and person-involved checks could not be run.")
-
-if "efile" in tab_map:
-    with tab_map["efile"]:
-        alert_efiles = [row for row in filtered_alerts if row.get("XML path")]
-        if not view["efiles"] and not alert_efiles:
-            st.info("No CTR XML has been created yet.")
-        else:
-            efile_rows = [
-                {
-                    "Alert ID": row.get("Alert ID", ""),
-                    "Filing status": row.get("Filing status", ""),
-                    "XML path": row.get("XML path", ""),
-                    "Batch": row.get("Batch", ""),
-                }
-                for row in filtered_alerts
-                if row.get("XML path")
-            ]
-            if efile_rows:
-                st.dataframe(pd.DataFrame(efile_rows), width="stretch", hide_index=True)
-            else:
-                batch_rows = [
-                    {
-                        "Batch": row.get("batch_id", ""),
-                        "E-file status": row.get("status", ""),
-                        "XML path": row.get("xml_path", ""),
-                    }
-                    for row in view["efiles"]
-                ]
-                st.dataframe(pd.DataFrame(batch_rows), width="stretch", hide_index=True)
-
-if "ack" in tab_map:
-    with tab_map["ack"]:
-        if filtered_acks:
-            st.dataframe(pd.DataFrame(filtered_acks), width="stretch", hide_index=True)
-        else:
-            st.info("No FinCEN acknowledgement matches the selected date or alert ID.")
-
-if "held" in tab_map:
-    with tab_map["held"]:
-        if filtered_held:
-            held_rows = [
-                {
-                    "Business date": row.get("business_date", ""),
-                    "Party": row.get("applicable_party_id", ""),
-                    "Status": row.get("status", ""),
-                    "Reason": row.get("error_reason", ""),
-                    "Batch": row.get("batch_id", ""),
-                }
-                for row in filtered_held
-            ]
-            st.dataframe(pd.DataFrame(held_rows), width="stretch", hide_index=True)
-        else:
-            st.success("No aggregations are currently held for the selected date.")
-
-if "users" in tab_map:
-    with tab_map["users"]:
-        st.caption("Role-based access for this local operations UI.")
-        st.dataframe(pd.DataFrame(list_users()), width="stretch", hide_index=True)
-
-latest_batch = view["batches"][0]["batch_id"] if view.get("batches") else None
-username = user["username"]
-
-if "reconciliation" in tab_map:
-    with tab_map["reconciliation"]:
-        render_reconciliation(ledger, view.get("batches") or [], latest_batch)
-if "traceability" in tab_map:
-    with tab_map["traceability"]:
-        render_traceability(ledger, role)
-if "performance" in tab_map:
-    with tab_map["performance"]:
-        render_performance(ledger)
-if "coverage" in tab_map:
-    with tab_map["coverage"]:
-        render_coverage(ledger, latest_batch, role, username)
-if "queue" in tab_map:
-    with tab_map["queue"]:
-        render_queue(ledger, role, username)
-if "mil" in tab_map:
-    with tab_map["mil"]:
-        render_mil(ledger)
-if "doep" in tab_map:
-    with tab_map["doep"]:
-        render_doep(ledger, role, username)
-if "qa" in tab_map:
-    with tab_map["qa"]:
-        render_qa(ledger, username)
-if "amendments" in tab_map:
-    with tab_map["amendments"]:
-        render_amendments(ledger, latest_batch, role, username, view["alerts"])
-if "audit" in tab_map:
-    with tab_map["audit"]:
-        render_audit(ledger)
-if "reports" in tab_map:
-    with tab_map["reports"]:
-        render_reports(ledger)
-if "retention" in tab_map:
-    with tab_map["retention"]:
-        render_retention(ledger, role, username, latest_batch)
-
-if "missed" in tab_map:
-    with tab_map["missed"]:
-        render_missed(ledger)
-if "regulations" in tab_map:
-    with tab_map["regulations"]:
-        render_regulations(ledger)
+_render_alert_view(ledger, filtered_alerts, role, view["alerts"])
