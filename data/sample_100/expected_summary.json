@@ -1,0 +1,13 @@
+{
+  "totalTransactions": 100,
+  "day1": "2026-12-28",
+  "day2": "2026-12-29",
+  "day1Count": 50,
+  "day2Count": 50,
+  "primaryCtrs": 24,
+  "primaryCtrsByDate": {
+    "2026-12-28": 13,
+    "2026-12-29": 11
+  },
+  "testOnly": true
+}

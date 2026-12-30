@@ -1,0 +1,3 @@
+group_id,tin,tin_type,party_name,end_date,notes
+RTG-35,TEST-ONLY-C35A,EIN,Synthetic Business C35A,2027-12-31,Related entities that mix funds
+RTG-35,TEST-ONLY-C35B,EIN,Synthetic Business C35B,2027-12-31,Related entities that mix funds

@@ -47,6 +47,6 @@ def test_only_ctr_db_talks_to_postgres_directly():
     for path in list(ROOT.glob("*.py")) + list((ROOT / "ctr_ui").glob("*.py")) + list((ROOT / "ctr_a2a").glob("*.py")) + list((ROOT / "ctr_mvp").glob("*.py")):
         if path.name in allowed:
             continue
-        if re.search(r"^\s*(from|import)\s+ctr_postgres\b", path.read_text(), re.M):
+        if re.search(r"^\s*(from|import)\s+ctr_postgres\b", path.read_text(encoding="utf-8"), re.M):
             offenders.append(str(path.relative_to(ROOT)))
     assert offenders == []

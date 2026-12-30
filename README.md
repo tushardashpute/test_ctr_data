@@ -702,6 +702,13 @@ regulation passages with citations:
 Repeated lookups of the same scenario reuse one search and every lookup is written to `rag_retrieval_audit`. Team write-up of what we
 learned: [docs/LEARNINGS.md](docs/LEARNINGS.md).
 
+## CTR, MIL, and DOEP alerts
+
+- Alerts are created for three types: **CTR**, **MIL**, and **DOEP**.
+- Every alert ID uses the same `ALERT-` pattern.
+- The Alerts page has three views. Selecting CTR, MIL, or DOEP shows only that type.
+- Guide coverage for detection, validation, adjustments, consolidation, DOEP review, legal hold, purge, scheduler, and typed work items is tracked on the MVP coverage page.
+
 ## Search, paging and missed CTRs
 
 - **CTR = alert.** Each CTR is one alert; the UI labels both.

@@ -1,0 +1,4 @@
+form_kind,source_ref,party_id,business_date,cash_amount,tin,exemption_type,instrument_kind
+CTR,INGEST-CTR-001,P32A,2026-12-21,12500.00,TEST-ONLY-P32A,,
+MIL,INGEST-MIL-001,P23A,2026-12-21,4000.00,,,CashierCheckPurchase
+DOEP,INGEST-DOEP-001,P20A,2026-01-01,,TEST-ONLY-P20A,PHASE_II,

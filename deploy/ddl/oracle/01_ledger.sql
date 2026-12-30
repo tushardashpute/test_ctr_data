@@ -667,3 +667,122 @@ CREATE TABLE filing_queue (
     bsa_id VARCHAR2(4000),
     updated_at VARCHAR2(4000)
 );
+
+CREATE TABLE ops_alert (
+    alert_id VARCHAR2(400) PRIMARY KEY,
+    alert_kind VARCHAR2(400),
+    source_id VARCHAR2(400),
+    batch_id VARCHAR2(4000),
+    business_date VARCHAR2(4000),
+    party_id VARCHAR2(4000),
+    filing_status VARCHAR2(4000),
+    completeness_status VARCHAR2(4000) DEFAULT 'COMPLETE',
+    missing_fields_json CLOB DEFAULT '[]',
+    cash_amount VARCHAR2(4000),
+    instrument_kind VARCHAR2(4000),
+    tin VARCHAR2(4000),
+    exemption_type VARCHAR2(4000),
+    bsa_id VARCHAR2(4000),
+    payload_json CLOB DEFAULT '{}',
+    legal_hold VARCHAR2(4000) DEFAULT 'N',
+    legal_hold_until VARCHAR2(4000),
+    candidate_for_purge VARCHAR2(4000) DEFAULT 'N',
+    created_at VARCHAR2(4000),
+    updated_at VARCHAR2(4000),
+    UNIQUE (alert_kind, source_id)
+);
+
+CREATE TABLE related_tin_group (
+    group_id VARCHAR2(400),
+    tin VARCHAR2(400),
+    tin_type VARCHAR2(400),
+    party_name VARCHAR2(4000),
+    end_date VARCHAR2(4000),
+    notes CLOB,
+    PRIMARY KEY (group_id, tin, tin_type)
+);
+
+CREATE TABLE alert_note (
+    note_id VARCHAR2(400) PRIMARY KEY,
+    alert_id VARCHAR2(4000),
+    actor VARCHAR2(4000),
+    note_text VARCHAR2(4000),
+    created_at VARCHAR2(4000)
+);
+
+CREATE TABLE alert_attachment (
+    attachment_id VARCHAR2(400) PRIMARY KEY,
+    alert_id VARCHAR2(4000),
+    actor VARCHAR2(4000),
+    file_name VARCHAR2(4000),
+    content_type VARCHAR2(4000),
+    byte_size VARCHAR2(4000),
+    storage_path VARCHAR2(4000),
+    created_at VARCHAR2(4000)
+);
+
+CREATE TABLE alert_rfi_message (
+    message_id VARCHAR2(400) PRIMARY KEY,
+    alert_id VARCHAR2(4000),
+    thread_id VARCHAR2(4000),
+    in_reply_to_message_id VARCHAR2(4000),
+    direction VARCHAR2(4000),
+    from_address VARCHAR2(4000),
+    to_address VARCHAR2(4000),
+    subject VARCHAR2(4000),
+    body_text VARCHAR2(4000),
+    actor VARCHAR2(4000),
+    created_at VARCHAR2(4000)
+);
+
+CREATE TABLE amount_adjustment (
+    adjustment_id VARCHAR2(400) PRIMARY KEY,
+    transaction_id VARCHAR2(4000),
+    original_amount VARCHAR2(4000),
+    adjusted_amount VARCHAR2(4000),
+    adjustment_date VARCHAR2(4000),
+    status VARCHAR2(4000),
+    reason CLOB,
+    created_at VARCHAR2(4000)
+);
+
+CREATE TABLE orphan_adjustment (
+    orphan_id VARCHAR2(400) PRIMARY KEY,
+    transaction_id VARCHAR2(4000),
+    reason CLOB,
+    created_at VARCHAR2(4000)
+);
+
+CREATE TABLE consolidation_link (
+    consolidated_alert_id VARCHAR2(400),
+    source_alert_id VARCHAR2(400),
+    consolidation_kind VARCHAR2(4000),
+    created_at VARCHAR2(4000),
+    PRIMARY KEY (consolidated_alert_id, source_alert_id)
+);
+
+CREATE TABLE solution_setting (
+    setting_key VARCHAR2(400) PRIMARY KEY,
+    setting_value VARCHAR2(4000),
+    updated_at VARCHAR2(4000)
+);
+
+CREATE TABLE filing_job (
+    job_id VARCHAR2(400) PRIMARY KEY,
+    form_kind VARCHAR2(4000),
+    job_status VARCHAR2(4000),
+    scheduled_for VARCHAR2(4000),
+    started_at VARCHAR2(4000),
+    finished_at VARCHAR2(4000),
+    detail_json CLOB DEFAULT '{}'
+);
+
+CREATE TABLE ingested_form (
+    ingest_id VARCHAR2(400) PRIMARY KEY,
+    form_kind VARCHAR2(4000),
+    source_ref VARCHAR2(4000),
+    validation_status VARCHAR2(4000),
+    alert_id VARCHAR2(4000),
+    payload_json CLOB DEFAULT '{}',
+    created_at VARCHAR2(4000)
+);

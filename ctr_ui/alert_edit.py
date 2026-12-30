@@ -17,7 +17,7 @@ from ctr_ui.alert_workflow import (
 from ctr_ui.auth import can_access
 
 
-EDITABLE_STATUSES = {"Validation hold", "CTR created", "Ready to e-file"}
+EDITABLE_STATUSES = {"Validation hold", "CTR created", "Ready to e-file", "MIL created", "Ready to file", "Manual Review"}
 PERSON_CSV_FIELDS = {
     "partyType": "party_type",
     "legalName": "legal_name",

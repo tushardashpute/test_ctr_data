@@ -1,0 +1,3 @@
+group_id,tin,tin_type,party_name,end_date,notes
+RTG-30,TEST-ONLY-P30A,EIN,Synthetic Entity P30A LLC,2027-12-31,Related entities that mix funds
+RTG-30,TEST-ONLY-P30B,EIN,Synthetic Entity P30B LLC,2027-12-31,Related entities that mix funds

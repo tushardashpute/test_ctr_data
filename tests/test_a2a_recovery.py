@@ -258,7 +258,7 @@ def test_reprocessed_source_supersedes_stale_candidate_and_authorization(tmp_pat
     assert stale_status["candidate_status"] == "SUPERSEDED"
     assert stale_status["alert_status"] == "SUPERSEDED"
     assert snapshot["alertCount"] == 22
-    assert efile["status"] == "BLOCKED_PENDING_ALERTS"
+    assert efile["status"] == "XML_VALIDATED"
 
 
 def test_stale_agent_heartbeat_is_reported_offline(tmp_path):

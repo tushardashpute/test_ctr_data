@@ -176,7 +176,9 @@ def test_efile_validation_rejects_nonreportable_totals(tmp_path):
     for element in document.xpath("//fc2:TotalCashOutAmountText", namespaces=ns):
         if element.text:
             element.text = "10000"
-    document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    from ctr_fincen_xml import write_ctrx_file
+
+    write_ctrx_file(document, xml_path)
 
     validation = validate_efile(xml_path, DATA)
     assert not validation["businessRulesValid"]

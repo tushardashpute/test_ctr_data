@@ -4,13 +4,75 @@ from __future__ import annotations
 
 import hashlib
 import hmac
+import json
 import secrets
+from pathlib import Path
 from typing import Any
 
 from ctr_db import connect
 
 
 PBKDF2_ROUNDS = 120_000
+UI_SESSIONS: dict[str, dict[str, str]] = {}
+_SESSION_PATH = Path(__file__).resolve().parents[1] / "data" / "runtime" / "ui_sessions.json"
+
+
+def _load_ui_sessions() -> None:
+    if not _SESSION_PATH.exists():
+        return
+    try:
+        payload = json.loads(_SESSION_PATH.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return
+    if isinstance(payload, dict):
+        UI_SESSIONS.update(
+            {str(sid): dict(user) for sid, user in payload.items() if isinstance(user, dict)}
+        )
+
+
+def _save_ui_sessions() -> None:
+    _SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    existing = {}
+    if _SESSION_PATH.exists():
+        try:
+            payload = json.loads(_SESSION_PATH.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                existing = payload
+        except (OSError, json.JSONDecodeError):
+            existing = {}
+    existing.update(UI_SESSIONS)
+    _SESSION_PATH.write_text(json.dumps(existing), encoding="utf-8")
+
+
+def remember_ui_session(sid: str, user: dict[str, str]) -> None:
+    _load_ui_sessions()
+    UI_SESSIONS[sid] = dict(user)
+    _save_ui_sessions()
+
+
+def load_ui_session(sid: str) -> dict[str, str] | None:
+    _load_ui_sessions()
+    user = UI_SESSIONS.get(sid)
+    return dict(user) if isinstance(user, dict) else None
+
+
+def forget_ui_session(sid: str) -> None:
+    _load_ui_sessions()
+    UI_SESSIONS.pop(sid, None)
+    existing = {}
+    if _SESSION_PATH.exists():
+        try:
+            payload = json.loads(_SESSION_PATH.read_text(encoding="utf-8"))
+            if isinstance(payload, dict):
+                existing = payload
+        except (OSError, json.JSONDecodeError):
+            existing = {}
+    existing.pop(sid, None)
+    existing.update(UI_SESSIONS)
+    _SESSION_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _SESSION_PATH.write_text(json.dumps(existing), encoding="utf-8")
+
+
 ROLE_LABELS = {
     "viewer": "Viewer",
     "analyst": "Analyst",

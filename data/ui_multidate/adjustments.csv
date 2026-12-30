@@ -1,0 +1,3 @@
+transaction_id,adjusted_amount,adjustment_date,reason
+T002,2.00,2026-12-22,Synthetic amount correction within the lookback window
+T999,50.00,2026-12-22,Unknown original transaction becomes an orphan adjustment

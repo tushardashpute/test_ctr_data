@@ -153,6 +153,13 @@ def build_acknowledgement_xml(batch_xml_path: str | Path, batch_id: str) -> tupl
     return etree.ElementTree(root), records
 
 
+def _write_fincen_xml(document: etree._ElementTree, xml_path: Path) -> None:
+    """Write FinCEN XML with the required double-quoted UTF-8 declaration."""
+    xml_path.parent.mkdir(parents=True, exist_ok=True)
+    body = etree.tostring(document, encoding="UTF-8", xml_declaration=False, pretty_print=True)
+    xml_path.write_bytes(b'<?xml version="1.0" encoding="UTF-8"?>\n' + body)
+
+
 def write_acknowledgement(
     batch_xml_path: str | Path,
     ack_xml_path: str | Path,
@@ -160,8 +167,7 @@ def write_acknowledgement(
 ) -> dict[str, Any]:
     document, records = build_acknowledgement_xml(batch_xml_path, batch_id)
     ack_xml_path = Path(ack_xml_path)
-    ack_xml_path.parent.mkdir(parents=True, exist_ok=True)
-    document.write(str(ack_xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    _write_fincen_xml(document, ack_xml_path)
 
     namespaced_path = ack_xml_path.with_name(ack_xml_path.stem + "_namespaced.xml")
     namespaced = etree.Element(f"{{{FC2_NS}}}EFilingBatchXML", nsmap={None: FC2_NS})
@@ -182,7 +188,7 @@ def write_acknowledgement(
             for child in error:
                 copied = etree.SubElement(error_node, f"{{{FC2_NS}}}{_local(child.tag)}")
                 copied.text = child.text
-    etree.ElementTree(namespaced).write(str(namespaced_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    _write_fincen_xml(etree.ElementTree(namespaced), namespaced_path)
     schema_valid, schema_errors = validate_against_schema(namespaced_path, ACK_SCHEMA_NAME)
     namespaced_path.unlink(missing_ok=True)
 

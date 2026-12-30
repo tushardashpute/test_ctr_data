@@ -569,7 +569,8 @@ class StateStore:
                 """INSERT INTO ctr_candidate
                    (candidate_id,batch_id,aggregation_key,status,payload_json,created_at,updated_at)
                    VALUES(?,?,?,?,?,?,?) ON CONFLICT(batch_id,aggregation_key) DO UPDATE SET
-                   status=excluded.status,payload_json=excluded.payload_json,updated_at=excluded.updated_at""",
+                   status=CASE WHEN ctr_candidate.status='SUPERSEDED' THEN 'READY' ELSE ctr_candidate.status END,
+                   payload_json=excluded.payload_json,updated_at=excluded.updated_at""",
                 (candidate_id, batch_id, aggregation_key, "READY", json.dumps(payload, sort_keys=True), now, now),
             )
 

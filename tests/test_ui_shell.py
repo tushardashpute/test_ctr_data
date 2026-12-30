@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from html.parser import HTMLParser
 from pathlib import Path
 
+import pandas as pd
 import pytest
 from streamlit.testing.v1 import AppTest
 
@@ -11,6 +13,84 @@ from ctr_ui.auth import authenticate, ensure_auth_store
 from ctr_ui.data_access import find_ledger, load_operations_view
 
 APP = str(Path(__file__).resolve().parents[1] / "ctr_ui" / "app.py")
+
+
+def _item_id(value: object) -> str:
+    text = str(value or "")
+    if "alert=" in text:
+        return text.split("alert=", 1)[1].split("&", 1)[0]
+    return text
+
+
+class _QueueTableParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.in_table = False
+        self.in_cell = False
+        self.headers: list[str] = []
+        self.rows: list[list[str]] = []
+        self._current: list[str] = []
+        self._cell = ""
+        self._header_row = True
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if tag == "table" and attributes.get("class") == "queue-table":
+            self.in_table = True
+        elif self.in_table and tag in {"td", "th"}:
+            self.in_cell = True
+            self._cell = ""
+        elif self.in_table and tag == "tr":
+            self._current = []
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"td", "th"} and self.in_cell:
+            self._current.append(self._cell.strip())
+            self.in_cell = False
+        elif tag == "tr" and self.in_table and self._current:
+            if self._header_row:
+                self.headers = self._current
+                self._header_row = False
+            else:
+                self.rows.append(self._current)
+            self._current = []
+        elif tag == "table" and self.in_table:
+            self.in_table = False
+
+    def handle_data(self, data: str) -> None:
+        if self.in_cell:
+            self._cell += data
+
+
+def _rendered_html(at: AppTest) -> str:
+    parts = [str(item.value) for item in at.markdown]
+    parts.extend(str(item.value) for item in at.html)
+    return " ".join(parts)
+
+
+def _queue_frame(at: AppTest) -> pd.DataFrame:
+    html = _rendered_html(at)
+    parser = _QueueTableParser()
+    parser.feed(html)
+    assert parser.headers, "alert queue table was not rendered"
+    label_to_key = {
+        "Item ID": "Item ID",
+        "Item Date": "Business date",
+        "Item Type": "Item type",
+        "Step": "Filing status",
+        "Person Name": "Person name",
+        "Person TIN": "Person TIN",
+        "Report Aggregator Key": "Report aggregator key",
+        "Cash-in Amount": "Cash in",
+        "Cash-out Amount": "Cash out",
+        "Last Update Date": "Last update date",
+        "Source Channel": "Source channel",
+        "Account Number": "Account number",
+        "Stand Alone": "Stand alone",
+        "Last Adjustment Date": "Last adjustment date",
+    }
+    columns = [label_to_key.get(header, header) for header in parser.headers]
+    return pd.DataFrame(parser.rows, columns=columns)
 
 
 def _app_for(username: str, password: str) -> AppTest:
@@ -34,11 +114,56 @@ def test_admin_navigation_is_grouped_not_fourteen_tabs():
     assert len(at.tabs) < 14
 
 
-def test_alert_detail_shows_filing_stepper():
+def test_alert_table_opens_detail_only_after_an_alert_is_selected():
     at = _app_for("viewer", "Viewer123!")
     assert not at.exception
-    html = " ".join(m.value for m in at.markdown)
+    html = _rendered_html(at)
+    assert "Step 1" not in html
+    assert any("Item ID hyperlink" in str(item.value) for item in at.info)
+    alert_id = _item_id(_queue_frame(at).iloc[0]["Item ID"])
+    at.session_state["selected_alert_id"] = alert_id
+    at.run()
+    assert not at.exception
+    html = _rendered_html(at)
+    assert '<table class="queue-table"' not in html
+    assert "Showing" not in " ".join(str(item.value) for item in at.caption)
     assert "Step 1" in html and "FinCEN accepted" in html
+    assert any(button.label == "Close alert" for button in at.button)
+
+
+def test_alert_query_param_opens_only_the_selected_alert():
+    at = _app_for("viewer", "Viewer123!")
+    assert not at.exception
+    alert_id = _item_id(_queue_frame(at).iloc[0]["Item ID"])
+    at.query_params["alert"] = alert_id
+    at.run()
+    assert not at.exception
+    html = _rendered_html(at)
+    assert '<table class="queue-table"' not in html
+    assert "Showing" not in " ".join(str(item.value) for item in at.caption)
+    assert any(button.label == "Close alert" for button in at.button)
+    assert alert_id in html or "CTR Identifier" in html
+
+
+def test_open_alert_shows_notes_attachments_rfi_once_at_the_top():
+    at = _app_for("admin", "Admin123!")
+    assert not at.exception
+    alert_id = _item_id(_queue_frame(at).iloc[0]["Item ID"])
+    at.session_state["selected_alert_id"] = alert_id
+    at.run()
+    assert not at.exception
+    html = _rendered_html(at)
+    headings = [str(item.value) for item in at.markdown if "Notes, attachments, and RFI" in str(item.value)]
+    assert len(headings) == 1
+    assert html.count('class="workpaper-table"') == 3
+    assert "When" in html and "Note" in html
+    markdown_values = [str(item.value) for item in at.markdown]
+    workpaper_at = next(i for i, value in enumerate(markdown_values) if "Notes, attachments, and RFI" in value)
+    header_at = next(i for i, value in enumerate(markdown_values) if "Alerts:" in value and "CTR" in value)
+    assert workpaper_at < header_at
+    assert "Step 1" in html or "FinCEN accepted" in html
+    assert sum(1 for button in at.button if button.label == "Add Note") == 0
+    assert sum(1 for button in at.button if button.label == "View Notes") == 0
 
 
 def test_reconciliation_panel_renders_checks_for_analyst():
@@ -78,7 +203,12 @@ def _alert_with_open_validations():
     ledger = find_ledger()
     for row in load_operations_view(ledger)["alerts"]:
         detail = load_alert_detail(ledger, row["Alert ID"])
-        if detail and detail["blockingIssues"] and detail["filingStatus"] in {"Validation hold", "CTR created", "Ready to e-file"}:
+        if (
+            row.get("Alert type", "CTR") == "CTR"
+            and detail
+            and detail["blockingIssues"]
+            and detail["filingStatus"] in {"Validation hold", "CTR created", "Ready to e-file"}
+        ):
             return row["Alert ID"], detail
     pytest.skip("No alert with open validations in this ledger")
 
@@ -87,7 +217,6 @@ def test_edit_form_is_sectioned_and_flags_missing_required_fields():
     alert_id, detail = _alert_with_open_validations()
     at = _app_for("analyst", "Analyst123!")
     at.session_state["selected_alert_id"] = alert_id
-    at.session_state["alert_select_box"] = alert_id
     at.run()
     next(b for b in at.button if b.label == "Edit alert").click().run()
     assert not at.exception
@@ -100,17 +229,53 @@ def test_edit_form_is_sectioned_and_flags_missing_required_fields():
     assert len(at.text_input) > 20 and not any(t.disabled for t in at.text_input if "Relationship type" in t.label)
 
 
-def test_kpi_tile_filters_the_queue_and_counts_stay_stable():
+def test_alert_queue_has_no_kpi_tiles():
     at = _app_for("admin", "Admin123!")
-    holds = next(b for b in at.button if b.key == "kpi_Validation holds")
-    all_before = len(at.dataframe[0].value)
-    if holds.disabled:
-        pytest.skip("filter already active")
-    holds.click().run()
     assert not at.exception
-    assert at.multiselect(key="status_sel").value == ["Validation hold"]
-    assert len(at.dataframe[0].value) <= all_before
-    assert next(b for b in at.button if b.key == "kpi_Validation holds").disabled  # shows "Showing"
+    for view in ("CTR", "MIL", "DOEP"):
+        at.session_state["alert_view"] = view
+        at.run()
+        assert not at.exception
+        assert not any(str(getattr(button, "key", "")).startswith("kpi_") for button in at.button)
+        html = _rendered_html(at).lower()
+        assert "ready for review" not in html
+        assert not any(button.label in {"Show", "Showing"} for button in at.button)
+
+
+def test_global_search_runs_before_alert_filters():
+    at = _app_for("admin", "Admin123!")
+    assert not at.exception
+    search = next(t for t in at.text_input if t.label == "Search all CTR, MIL, and DOEP alerts")
+    search.set_value("P23A")
+    next(b for b in at.button if b.label == "Search").click().run()
+    assert not at.exception
+    rows = _queue_frame(at)
+    assert 0 < len(rows) < 50
+    assert set(rows["Party"]) == {"P23A"}
+
+
+def test_alert_table_defaults_to_alert_id_order_and_can_sort_every_column():
+    at = _app_for("admin", "Admin123!")
+    assert not at.exception
+    sort_box = next(box for box in at.selectbox if box.label == "Sort table by")
+    assert "Item ID" in list(sort_box.options)
+    assert "Party" in list(sort_box.options)
+    assert "Filing status" in list(sort_box.options)
+    assert "Cash in" in list(sort_box.options)
+    alert_ids = [_item_id(item_id) for item_id in _queue_frame(at)["Item ID"]]
+    assert alert_ids == sorted(alert_ids)
+    assert all(str(item_id).startswith("CTR") for item_id in alert_ids)
+    sort_box.set_value("Party").run()
+    parties = list(_queue_frame(at)["Party"])
+    assert parties == sorted(parties)
+    order = next(control for control in at.segmented_control if control.label == "Order")
+    order.set_value("Descending").run()
+    parties = list(_queue_frame(at)["Party"])
+    assert parties == sorted(parties, reverse=True)
+    cash_box = next(box for box in at.selectbox if box.label == "Sort table by")
+    cash_box.set_value("Cash in").run()
+    amounts = [float(str(value).replace("$", "").replace(",", "") or 0) for value in _queue_frame(at)["Cash in"]]
+    assert amounts == sorted(amounts, reverse=True)
 
 
 def test_login_page_hides_demo_passwords_until_expanded():
@@ -137,4 +302,34 @@ def test_fix_this_opens_edit_form_focused_on_the_record():
 def test_alert_detail_has_regulation_references():
     at = _app_for("viewer", "Viewer123!")
     assert not at.exception
+    alert_id = _item_id(_queue_frame(at).iloc[0]["Item ID"])
+    at.session_state["selected_alert_id"] = alert_id
+    at.run()
+    assert not at.exception
     assert any("Regulation references" in e.label for e in at.expander)
+
+
+def test_currency_transaction_report_view_has_report_columns():
+    at = _app_for("admin", "Admin123!")
+    at.session_state["alert_view"] = "CTR_REPORT"
+    at.run()
+    assert not at.exception
+    columns = list(_queue_frame(at).columns)
+    assert columns[:9] == [
+        "Item ID",
+        "Business date",
+        "Item type",
+        "Filing status",
+        "Owner",
+        "Source channel",
+        "Last adjustment date",
+        "Person name",
+        "Person TIN",
+    ]
+    html = _rendered_html(at)
+    assert 'class="item-id-link"' in html
+    assert 'target="_self"' in html
+    assert all(_item_id(item_id).startswith("CTR") for item_id in _queue_frame(at)["Item ID"])
+    assert any(button.label == "Legal Hold" for button in at.button)
+    assert any(button.label == "Add Attachments" for button in at.button)
+    assert any(button.label == "View Attachments" for button in at.button)

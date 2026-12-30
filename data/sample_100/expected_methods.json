@@ -1,0 +1,200 @@
+[
+  {
+    "method": "SAME_BENEFICIARY_MULTI_CONDUCTOR",
+    "businessDate": "2026-12-28",
+    "key": "C15B",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "JOINT_OWNER_SAME_DAY",
+    "businessDate": "2026-12-28",
+    "key": "C16A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "CONDUCTOR",
+    "businessDate": "2026-12-28",
+    "key": "C17A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MULTI_TIN",
+    "businessDate": "2026-12-28",
+    "key": "TEST-ONLY-SHARED18",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "COMMON_BENEFICIARY",
+    "businessDate": "2026-12-28",
+    "key": "C19A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-28",
+    "key": "C20A|C20A",
+    "cashIn": 8000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-28",
+    "key": "C21A|C21A",
+    "cashIn": 2900,
+    "cashOut": 0,
+    "ctrRequired": false,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-28",
+    "key": "C22A|C22A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "ctrRequired": false,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-28",
+    "key": "C23A|C23A",
+    "cashIn": 4000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-28",
+    "key": "C23A|C23B",
+    "cashIn": 4000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MULTI_TIN",
+    "businessDate": "2026-12-28",
+    "key": "TEST-ONLY-SHARED24",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "COMMON_BENEFICIARY",
+    "businessDate": "2026-12-28",
+    "key": "C24A",
+    "cashIn": 18000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "CONSOLIDATION_SAME_PERSON",
+    "businessDate": "2026-12-28",
+    "key": "C24A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "POA_EXCLUDED_FROM_COMMON_BENEFICIARY",
+    "businessDate": "2026-12-28",
+    "key": "C27B",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": false,
+    "transactionIds": []
+  },
+  {
+    "method": "SAME_BENEFICIARY_MULTI_CONDUCTOR",
+    "businessDate": "2026-12-29",
+    "key": "C34B",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "RELATED_TIN",
+    "businessDate": "2026-12-29",
+    "key": "RTG-35",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "CONDUCTOR",
+    "businessDate": "2026-12-29",
+    "key": "C37A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-29",
+    "key": "C38A|C38A",
+    "cashIn": 7000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "COMMON_BENEFICIARY",
+    "businessDate": "2026-12-29",
+    "key": "C50A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MULTI_TIN",
+    "businessDate": "2026-12-29",
+    "key": "TEST-ONLY-SHARED51",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-29",
+    "key": "C52A|C52A",
+    "cashIn": 3000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  },
+  {
+    "method": "MIL",
+    "businessDate": "2026-12-29",
+    "key": "C53A|C53A",
+    "cashIn": 10000,
+    "cashOut": 0,
+    "ctrRequired": true,
+    "transactionIds": []
+  }
+]

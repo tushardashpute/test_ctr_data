@@ -43,6 +43,7 @@ def test_mock_ack_follows_official_acknowledgement_format(tmp_path):
     generate_efile(DATA, xml_path)
     ack_path = tmp_path / "ack.xml"
     review = write_acknowledgement(xml_path, ack_path, "TEST-ACK")
+    assert ack_path.read_text(encoding="utf-8").splitlines()[0] == '<?xml version="1.0" encoding="UTF-8"?>'
     root = etree.parse(str(ack_path)).getroot()
     assert root.tag == "EFilingBatchXML"
     assert root.get("StatusCode") == "A"

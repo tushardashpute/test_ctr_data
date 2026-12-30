@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from ctr_agent import CTRAgent, GroupDecision
-from ctr_fincen_xml import build_ctrx_xml, validate_ctrx_file
+from ctr_fincen_xml import build_ctrx_xml, validate_ctrx_file, write_ctrx_file
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 
 
@@ -86,7 +86,7 @@ def generate_efile(
         }
     xml_path.parent.mkdir(parents=True, exist_ok=True)
     document, metadata = build_ctrx_xml(data_dir, result.cases)
-    document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    write_ctrx_file(document, xml_path)
     map_path = xml_path.with_suffix(".activity_map.json")
     map_path.write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     validation = validate_efile(xml_path, data_dir, rules_path=rules_path)

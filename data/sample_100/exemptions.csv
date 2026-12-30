@@ -1,0 +1,2 @@
+designation_id,party_id,exemption_type,effective_date,expiry_date,status,exempt_person_name,tin,tin_type,address,city,state,zip,country
+DOEP-C39A,C39A,PHASE_II,2026-01-01,2027-12-31,DESIGNATED,Synthetic Person C39A,TEST-ONLY-C39A,SSN,100 Synthetic Test Street,Atlanta,GA,30301,US

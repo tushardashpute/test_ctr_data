@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -10,11 +11,35 @@ from typing import Any
 from ctr_a2a.state_store import StateStore
 from ctr_db import ensure_database
 from ctr_ui.alert_workflow import FILING_STEPS
-from ctr_ui.source_validation import DATA_CANDIDATES, describe_missing_party_field, load_source_validation
+from ctr_ui.source_validation import DATA_CANDIDATES, describe_missing_party_field, find_data_dir, load_source_validation
 
 
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 DEFAULT_LEDGER = PROJECT_DIR / "data" / "runtime" / "ctr_poc.sqlite"
+
+
+def ui_alert_id(alert_id: str) -> str:
+    """UI alert IDs use the CTR######## format. Stored ledger IDs stay unchanged."""
+    text = str(alert_id or "").strip()
+    if text.upper().startswith("CTR") and text[3:].isdigit():
+        return text.upper()
+    digest = hashlib.sha1(text.encode("utf-8")).hexdigest()
+    return f"CTR{int(digest[:12], 16) % 10**10:010d}"
+
+
+def resolve_alert_id(token: str, alerts: list[dict[str, Any]] | None = None) -> str:
+    """Accept either the stored alert ID or the CTR UI ID."""
+    value = str(token or "").strip()
+    if not value:
+        return ""
+    if "alert=" in value:
+        value = value.split("alert=", 1)[1].split("&", 1)[0].strip() or value
+    for row in alerts or []:
+        stored = str(row.get("Internal alert ID") or row.get("Alert ID") or "")
+        display = str(row.get("Item ID") or row.get("Display ID") or ui_alert_id(stored))
+        if value in {stored, display, ui_alert_id(stored)}:
+            return stored or value
+    return value
 
 
 def find_ledger(explicit: str | Path | None = None) -> Path | None:
@@ -74,7 +99,52 @@ def _alert_filing_status(
     return alert_status.replace("_", " ").title()
 
 
+def _typed_alert_row(row: dict[str, Any]) -> dict[str, Any]:
+    missing = _json(row.get("missing_fields_json"), [])
+    kind = row.get("alert_kind") or "CTR"
+    cash = row.get("cash_amount") or 0
+    return {
+        "Alert ID": row["alert_id"],
+        "Alert type": kind,
+        "Business date": row.get("business_date") or "",
+        "Party": row.get("party_id") or "",
+        "Filing status": row.get("filing_status") or "",
+        "Validation errors": len(missing) if isinstance(missing, list) else 0,
+        "Missing fields": "; ".join(str(item) for item in missing) if isinstance(missing, list) else str(missing),
+        "Completeness": row.get("completeness_status") or "",
+        "Alert status": row.get("filing_status") or "",
+        "Cash in": cash if kind != "DOEP" else "",
+        "Cash out": 0 if kind == "CTR" else "",
+        "Amount": cash,
+        "TIN": row.get("tin") or "",
+        "Exemption type": row.get("exemption_type") or "",
+        "Instrument": row.get("instrument_kind") or "",
+        "BSA ID": row.get("bsa_id") or "",
+        "Legal hold": row.get("legal_hold") or "N",
+        "Transactions": ", ".join((json.loads(row.get("payload_json") or "{}").get("transactionIds")
+                                  or json.loads(row.get("payload_json") or "{}").get("transaction_ids")
+                                  or [])),
+        "XML path": "",
+        "Batch": row.get("batch_id") or "",
+        "Source ID": row.get("source_id") or "",
+        "Report aggregator key": row.get("party_id") or row.get("tin") or "",
+        "Last update date": row.get("updated_at") or row.get("created_at") or "",
+        "Creation date": row.get("created_at") or "",
+        "Branch": "",
+        "Person TIN": row.get("tin") or "",
+        "Owner": "",
+        "Source channel": "",
+        "Account number": "",
+        "Has notes": "N",
+        "Stand alone": "Y",
+        "Adjustment date": "",
+    }
+
+
 def load_operations_view(db_path: Path) -> dict[str, Any]:
+    from ctr_ui.alert_workflow import refresh_alert_holds
+
+    refresh_alert_holds(db_path)
     batches = list_batches(db_path)
     batch_views = [load_batch_view(db_path, row["batch_id"]) for row in batches]
     alerts: list[dict[str, Any]] = []
@@ -85,7 +155,9 @@ def load_operations_view(db_path: Path) -> dict[str, Any]:
     source_validations: list[dict[str, Any]] = []
     seen_sources: set[str] = set()
     for view in batch_views:
-        alerts.extend(view["alerts"])
+        for row in view["alerts"]:
+            row["Alert type"] = "CTR"
+            alerts.append(row)
         submissions.extend(view["submissions"])
         aggregations.extend(view["aggregations"])
         if view["efile"]:
@@ -95,6 +167,39 @@ def load_operations_view(db_path: Path) -> dict[str, Any]:
         if source and source["dataDir"] not in seen_sources:
             seen_sources.add(source["dataDir"])
             source_validations.append(source)
+    try:
+        from ctr_a2a.state_store import StateStore
+        from ctr_mvp.guide_ops import list_ops_alerts, sync_typed_alerts
+        from ctr_ui.source_validation import find_data_dir
+
+        store = StateStore(db_path)
+        latest_batch = batches[0]["batch_id"] if batches else "CTR-UI-MULTIDATE"
+        data_dir = find_data_dir(batch_id=latest_batch) or (PROJECT_DIR / "data" / "ui_multidate")
+        sync_typed_alerts(store, latest_batch, Path(data_dir))
+        typed = list_ops_alerts(db_path)
+        seen_ids = {row["Alert ID"] for row in alerts}
+        ops_by_id = {row["alert_id"]: row for row in typed}
+        kept_alerts = []
+        for alert in alerts:
+            ops = ops_by_id.get(alert["Alert ID"])
+            if ops:
+                alert["Alert type"] = "CTR"
+                alert["Legal hold"] = ops.get("legal_hold") or "N"
+                if ops.get("filing_status") == "Obsolete":
+                    continue
+            kept_alerts.append(alert)
+        alerts = kept_alerts
+        seen_ids = {row["Alert ID"] for row in alerts}
+        for row in typed:
+            if row.get("filing_status") == "Obsolete":
+                continue
+            if row["alert_id"] in seen_ids:
+                continue
+            alerts.append(_typed_alert_row(row))
+            seen_ids.add(row["alert_id"])
+    except Exception:
+        for row in alerts:
+            row.setdefault("Alert type", "CTR")
     dates = {row["Business date"] for row in alerts if row.get("Business date")}
     dates.update(row.get("business_date") for row in aggregations if row.get("business_date"))
     source_dirs = [Path(source["dataDir"]) for source in source_validations]
@@ -115,6 +220,7 @@ def load_operations_view(db_path: Path) -> dict[str, Any]:
                 if row.get("business_date")
             )
     dates = sorted(dates)
+    _enrich_alert_list_rows(db_path, alerts, source_validations)
     accepted = sum(1 for row in alerts if row["Filing status"] == "FinCEN accepted")
     authorized = sum(1 for row in alerts if row["Alert status"] == "AUTHORIZED")
     created = len(alerts)
@@ -147,7 +253,7 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
             """SELECT a.alert_id, a.status AS alert_status, a.completeness_status, a.missing_fields_json,
                       a.created_at, c.candidate_id, c.status AS candidate_status, c.aggregation_key,
                       c.payload_json, p.filing_status AS stored_filing_status, p.bsa_id AS packet_bsa_id,
-                      p.xml_path, p.efile_status AS packet_efile_status, p.ack_path
+                      p.xml_path, p.efile_status AS packet_efile_status, p.ack_path, p.updated_at
                FROM ctr_alert a
                JOIN ctr_candidate c ON c.candidate_id = a.candidate_id
                LEFT JOIN filing_packet p ON p.alert_id = a.alert_id
@@ -220,6 +326,9 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
             "Transactions": ", ".join(payload.get("transactionIds") or []),
             "XML path": row["xml_path"] or "",
             "Batch": batch_id,
+            "Report aggregator key": row["aggregation_key"] or payload.get("applicablePartyId", ""),
+            "Last update date": row["updated_at"] or row["created_at"] or "",
+            "Creation date": row["created_at"] or "",
         })
         if submission or filing_status == "FinCEN accepted":
             submission_rows_for_ui.append({
@@ -301,3 +410,97 @@ def load_batch_view(db_path: Path, batch_id: str) -> dict[str, Any]:
             "errors": len(validation_errors),
         },
     }
+
+
+def _read_csv_rows(path: Path) -> list[dict[str, str]]:
+    if not path.exists():
+        return []
+    with path.open(encoding="utf-8", newline="") as handle:
+        return list(csv.DictReader(handle))
+
+
+def _enrich_alert_list_rows(
+    db_path: Path,
+    alerts: list[dict[str, Any]],
+    source_validations: list[dict[str, Any]],
+) -> None:
+    """Fill work-queue columns used on the alert list: branch, TIN, owner, notes, account."""
+    data_dir = None
+    if source_validations:
+        data_dir = Path(source_validations[0]["dataDir"])
+    if data_dir is None or not (data_dir / "transactions.csv").exists():
+        data_dir = find_data_dir() or (PROJECT_DIR / "data" / "ui_multidate")
+    parties = {row.get("party_id", ""): row for row in _read_csv_rows(data_dir / "parties.csv")}
+    accounts = {row.get("account_id", ""): row for row in _read_csv_rows(data_dir / "accounts.csv")}
+    transactions = {row.get("transaction_id", ""): row for row in _read_csv_rows(data_dir / "transactions.csv")}
+    adjustments = {
+        row.get("transaction_id", ""): row.get("adjustment_date", "")
+        for row in _read_csv_rows(data_dir / "adjustments.csv")
+        if row.get("transaction_id")
+    }
+    notes_by_alert: dict[str, int] = {}
+    owner_by_alert: dict[str, str] = {}
+    try:
+        with _connect(db_path) as db:
+            for row in db.execute("SELECT alert_id, COUNT(*) AS n FROM alert_note GROUP BY alert_id").fetchall():
+                notes_by_alert[row["alert_id"]] = int(row["n"] or 0)
+            for row in db.execute(
+                "SELECT source_id, assigned_to FROM work_item WHERE assigned_to IS NOT NULL AND assigned_to <> ''"
+            ).fetchall():
+                owner_by_alert[row["source_id"]] = row["assigned_to"] or ""
+    except Exception:
+        notes_by_alert = {}
+        owner_by_alert = {}
+    for alert in alerts:
+        tx_ids = [item.strip() for item in str(alert.get("Transactions") or "").split(",") if item.strip()]
+        tx_rows = [transactions[tx_id] for tx_id in tx_ids if tx_id in transactions]
+        party_id = str(alert.get("Party") or "")
+        party = parties.get(party_id, {})
+        account_ids = []
+        channels = []
+        branches = []
+        adjustment_dates = []
+        for tx in tx_rows:
+            account_id = tx.get("account_id", "")
+            if account_id and account_id not in account_ids:
+                account_ids.append(account_id)
+            channel = tx.get("channel", "")
+            if channel and channel not in channels:
+                channels.append(channel)
+            branch = tx.get("branch_id", "")
+            if branch and branch not in branches:
+                branches.append(branch)
+            if tx.get("transaction_id") in adjustments:
+                adjustment_dates.append(adjustments[tx["transaction_id"]])
+        account_numbers = [
+            accounts.get(account_id, {}).get("account_number") or account_id
+            for account_id in account_ids
+        ]
+        alert.setdefault("Report aggregator key", party_id)
+        alert["Branch"] = ", ".join(branches)
+        alert["Person TIN"] = alert.get("TIN") or party.get("tin") or ""
+        alert["TIN"] = alert.get("TIN") or alert["Person TIN"]
+        alert["Owner"] = owner_by_alert.get(alert.get("Alert ID", ""), "")
+        alert["Source channel"] = ", ".join(channels)
+        alert["Account number"] = ", ".join(account_numbers)
+        alert["Has notes"] = "Y" if notes_by_alert.get(alert.get("Alert ID", ""), 0) else "N"
+        alert["Stand alone"] = "Y" if len(tx_ids) <= 1 else "N"
+        alert["Adjustment date"] = max(adjustment_dates) if adjustment_dates else ""
+        alert["Last adjustment date"] = alert["Adjustment date"]
+        kind = str(alert.get("Alert type") or "CTR")
+        alert["Item type"] = {
+            "CTR": "Currency Transaction Report",
+            "MIL": "Monetary Instrument Log",
+            "DOEP": "Designation of Exempt Person",
+        }.get(kind, kind)
+        stored_id = str(alert.get("Alert ID") or "")
+        alert["Internal alert ID"] = stored_id
+        alert["Display ID"] = ui_alert_id(stored_id)
+        alert["Item ID"] = alert["Display ID"]
+        alert["Person name"] = (
+            party.get("legal_name")
+            or " ".join(part for part in (party.get("first_name"), party.get("last_name")) if part)
+            or party_id
+        )
+        alert.setdefault("Last update date", alert.get("Creation date") or "")
+        alert.setdefault("Creation date", "")

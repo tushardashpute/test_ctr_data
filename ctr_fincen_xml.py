@@ -34,7 +34,7 @@ SCHEMA_LOCATION = (
     "www.fincen.gov/base "
     "https://www.fincen.gov/system/files/schema/base/EFL_CTRXBatchSchema.xsd"
 )
-ROLE_TO_PARTY_TYPE = {"2a": "50", "2b": "17", "2c": "23"}
+ROLE_TO_PARTY_TYPE = {"2a": "50", "2b": "17", "2c": "23", "2d": "58"}
 CASH_IN_TYPE_CODES = {
     "Deposit": "55",
     "LoanPayment": "46",
@@ -95,6 +95,27 @@ def filing_id_number(raw_value: str) -> str:
     return cleaned[:25]
 
 
+def filing_account_number(raw_value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", raw_value or "")[:40]
+
+
+def filing_phone(raw_value: str) -> str:
+    return re.sub(r"\D", "", raw_value or "")[:16]
+
+
+def filing_zip(raw_value: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]", "", raw_value or "")[:9]
+
+
+def write_ctrx_file(document: etree._ElementTree, xml_path: str | Path) -> Path:
+    """Write CTRX with the FinCEN-required XML declaration on the first line."""
+    xml_path = Path(xml_path)
+    xml_path.parent.mkdir(parents=True, exist_ok=True)
+    body = etree.tostring(document, encoding="UTF-8", xml_declaration=False, pretty_print=True)
+    xml_path.write_bytes(b'<?xml version="1.0" encoding="UTF-8"?>\n' + body)
+    return xml_path
+
+
 class SeqCounter:
     def __init__(self) -> None:
         self.value = 0
@@ -134,11 +155,31 @@ def _party_name_org(parent: etree._Element, seq: SeqCounter, full_name: str) -> 
 
 def _address(parent: etree._Element, seq: SeqCounter, record: dict[str, str]) -> None:
     address = _el(parent, "Address", seq=seq.next())
-    _el(address, "RawCityText", record.get("city", ""))
-    _el(address, "RawCountryCodeText", record.get("country", ""))
-    _el(address, "RawStateCodeText", record.get("state", ""))
-    _el(address, "RawStreetAddress1Text", record.get("address") or record.get("street", ""))
-    _el(address, "RawZIPCode", record.get("zip", ""))
+    city = (record.get("city") or record.get("city_name") or "").strip()
+    country = (record.get("country") or record.get("country_code") or "").strip()
+    state = (record.get("state") or record.get("region_code") or "").strip()
+    street = (record.get("address") or record.get("street") or record.get("street_text") or "").strip()
+    zip_code = filing_zip(record.get("zip") or record.get("postal_code") or "")
+    if not city:
+        _el(address, "CityUnknownIndicator", "Y")
+    if not country:
+        _el(address, "CountryCodeUnknownIndicator", "Y")
+    if city:
+        _el(address, "RawCityText", city)
+    if country:
+        _el(address, "RawCountryCodeText", country)
+    if state:
+        _el(address, "RawStateCodeText", state)
+    if street:
+        _el(address, "RawStreetAddress1Text", street)
+    if zip_code:
+        _el(address, "RawZIPCode", zip_code)
+    if country in {"US", "CA", "MX"} and not state:
+        _el(address, "StateCodeUnknownIndicator", "Y")
+    if not street:
+        _el(address, "StreetAddressUnknownIndicator", "Y")
+    if not zip_code:
+        _el(address, "ZIPCodeUnknownIndicator", "Y")
 
 
 def _phone(parent: etree._Element, seq: SeqCounter, phone: str, extension: str = "") -> None:
@@ -318,25 +359,49 @@ def build_ctrx_xml(
             party_count += 1
             party_type = ROLE_TO_PARTY_TYPE[role_total.role]
             is_entity = party_record.get("party_type", "").lower() == "entity"
+            gender = (party_record.get("gender_code") or "").strip().upper()
+            birth = (party_record.get("date_of_birth") or party_record.get("birth_or_formed_on") or "").strip()
+            last_name = (party_record.get("legal_name") if is_entity else party_record.get("last_name") or party_record.get("family_name") or "").strip()
+            first_name = (party_record.get("first_name") or party_record.get("given_name") or "").strip()
+            middle_name = (party_record.get("middle_name") or "").strip()
+            name_suffix = (party_record.get("name_suffix") or "").strip()
             _el(person, "ActivityPartyTypeCode", party_type)
-            if not is_entity and party_record.get("date_of_birth"):
-                _el(person, "IndividualBirthDateText", yyyymmdd(party_record["date_of_birth"]))
+            if not is_entity and not birth:
+                _el(person, "BirthDateUnknownIndicator", "Y")
+            if not is_entity and gender in {"F", "FEMALE"}:
+                _el(person, "FemaleGenderIndicator", "Y")
+            if not is_entity and birth:
+                _el(person, "IndividualBirthDateText", yyyymmdd(birth))
             if record_cash_in and role_total.cash_in > 0:
                 _el(person, "IndividualEntityCashInAmountText", whole_dollars(role_total.cash_in))
             if record_cash_out and role_total.cash_out > 0:
                 _el(person, "IndividualEntityCashOutAmountText", whole_dollars(role_total.cash_out))
+            if not is_entity and gender in {"M", "MALE"}:
+                _el(person, "MaleGenderIndicator", "Y")
             if len(role_total.transaction_ids) > 1:
                 _el(person, "MultipleTransactionsPersonsIndividualsIndicator", "Y")
             if is_entity:
                 _el(person, "PartyAsEntityOrganizationIndicator", "Y")
+            if not is_entity and gender not in {"F", "FEMALE", "M", "MALE"}:
+                _el(person, "UnknownGenderIndicator", "Y")
             name = _el(person, "PartyName", seq=seq.next())
+            if not last_name:
+                _el(name, "EntityLastNameUnknownIndicator", "Y")
+            if not is_entity and not first_name:
+                _el(name, "FirstNameUnknownIndicator", "Y")
             _el(name, "PartyNameTypeCode", "L")
-            if is_entity:
-                _el(name, "RawEntityIndividualLastName", party_record.get("legal_name", ""))
-            else:
-                _el(name, "RawEntityIndividualLastName", party_record.get("last_name", ""))
-                _el(name, "RawIndividualFirstName", party_record.get("first_name", ""))
+            if last_name:
+                _el(name, "RawEntityIndividualLastName", last_name)
+            if not is_entity and first_name:
+                _el(name, "RawIndividualFirstName", first_name)
+            if not is_entity and middle_name:
+                _el(name, "RawIndividualMiddleName", middle_name[:35])
+            if not is_entity and name_suffix:
+                _el(name, "RawIndividualNameSuffixText", name_suffix[:35])
             _address(person, seq, party_record)
+            phone = filing_phone(party_record.get("phone_number") or "")
+            if phone:
+                _phone(person, seq, phone, filing_phone(party_record.get("phone_extension") or "")[:6])
             tin_value = party_record.get("tin", "").strip()
             tin_code = TIN_TYPE_CODES.get(party_record.get("tin_type", "").upper(), "1" if not is_entity else "2")
             if tin_value:
@@ -344,24 +409,38 @@ def build_ctrx_xml(
             else:
                 _identification(person, seq, "", "", tin_unknown=True)
             if not is_entity:
-                id_code, other_text = _id_type_code(party_record.get("identification_type", ""))
-                _identification(
-                    person,
-                    seq,
-                    filing_id_number(party_record.get("identification_number", "")),
-                    id_code,
-                    issuer_country=party_record.get("country", "US"),
-                    issuer_state=party_record.get("identification_issuing_state", ""),
-                    other_text=other_text,
-                )
+                id_number = filing_id_number(party_record.get("identification_number", ""))
+                if id_number:
+                    id_code, other_text = _id_type_code(party_record.get("identification_type", ""))
+                    _identification(
+                        person,
+                        seq,
+                        id_number,
+                        id_code,
+                        issuer_country=party_record.get("country", "US"),
+                        issuer_state=party_record.get("identification_issuing_state", ""),
+                        other_text=other_text,
+                    )
+                else:
+                    unknown_id = _el(person, "PartyIdentification", seq=seq.next())
+                    _el(unknown_id, "IdentificationPresentUnknownIndicator", "Y")
             if party_record.get("occupation"):
                 occupation = _el(person, "PartyOccupationBusiness", seq=seq.next())
+                naics = (party_record.get("industry_code") or "").strip()
+                if re.fullmatch(r"\d{6}", naics or ""):
+                    _el(occupation, "NAICSCode", naics)
                 _el(occupation, "OccupationBusinessText", party_record["occupation"][:50])
+            email = (party_record.get("email_address") or "").strip()
+            if email and "@" in email:
+                electronic = _el(person, "ElectronicAddress", seq=seq.next())
+                _el(electronic, "ElectronicAddressText", email[:517])
             seen_accounts: set[tuple[str, str]] = set()
             for transaction_id in sorted(role_total.transaction_ids):
                 transaction = transactions[transaction_id]
                 account = accounts.get(transaction["account_id"], {})
-                account_number = account.get("account_number") or transaction["account_id"]
+                account_number = filing_account_number(
+                    account.get("account_number") or account.get("deposit_account_number") or transaction["account_id"]
+                )
                 association_code = "8" if transaction["direction"] == "cash-in" else "9"
                 key = (account_number, association_code)
                 if key in seen_accounts:
@@ -504,6 +583,26 @@ def validate_ctrx_business_rules(
                         has_tin = True
                 if not has_tin and not tin_unknown:
                     errors.append(f"Activity {activity.get('SeqNum')}: person party is missing TIN")
+                is_entity = party.findtext(f"{{{FC2_NS}}}PartyAsEntityOrganizationIndicator", "") == "Y"
+                if not is_entity:
+                    genders = [
+                        party.findtext(f"{{{FC2_NS}}}FemaleGenderIndicator", ""),
+                        party.findtext(f"{{{FC2_NS}}}MaleGenderIndicator", ""),
+                        party.findtext(f"{{{FC2_NS}}}UnknownGenderIndicator", ""),
+                    ]
+                    if "Y" not in genders:
+                        errors.append(f"Activity {activity.get('SeqNum')}: individual person is missing a gender indicator")
+                    if not party.findtext(f"{{{FC2_NS}}}IndividualBirthDateText", "") and party.findtext(f"{{{FC2_NS}}}BirthDateUnknownIndicator", "") != "Y":
+                        errors.append(f"Activity {activity.get('SeqNum')}: individual person is missing birth date or unknown indicator")
+                    if party.find(f"{{{FC2_NS}}}PhoneNumber/{{{FC2_NS}}}PhoneNumberText") is None:
+                        errors.append(f"Activity {activity.get('SeqNum')}: individual person is missing a known phone number")
+                    email = party.findtext(f"{{{FC2_NS}}}ElectronicAddress/{{{FC2_NS}}}ElectronicAddressText", "")
+                    if not email or "@" not in email:
+                        errors.append(f"Activity {activity.get('SeqNum')}: individual person is missing a known email address")
+                for account in party.findall(f"{{{FC2_NS}}}Account"):
+                    number = account.findtext(f"{{{FC2_NS}}}AccountNumberText", "")
+                    if number and not number.isalnum():
+                        errors.append(f"Activity {activity.get('SeqNum')}: account number contains characters FinCEN does not allow")
     if not source_transactions:
         errors.append("Source transactions are missing")
     return errors
@@ -520,6 +619,9 @@ def validate_ctrx_file(
     document = etree.parse(str(xml_path), parser)
     schema_valid, schema_errors = validate_against_schema(xml_path, CTR_SCHEMA_NAME)
     business_errors = validate_ctrx_business_rules(document, data_dir, rules_path)
+    first_line = xml_path.read_text(encoding="utf-8").splitlines()[0].strip() if xml_path.exists() else ""
+    if first_line != '<?xml version="1.0" encoding="UTF-8"?>':
+        business_errors.append('XML declaration must be <?xml version="1.0" encoding="UTF-8"?>')
     warnings = [
         "Synthetic fixture identifiers were mapped to schema-valid test values where required by the FinCEN CTR XML user guide.",
         "This file is a local CTRX batch for testing and was not submitted to BSA E-Filing.",

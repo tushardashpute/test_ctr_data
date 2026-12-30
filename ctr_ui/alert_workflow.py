@@ -11,7 +11,7 @@ from ctr_a2a.state_store import StateStore, utc_now
 from ctr_agent import GroupDecision, PartyRoleTotal
 from ctr_efile import validate_efile
 from ctr_fincen_ack import write_acknowledgement
-from ctr_fincen_xml import build_ctrx_xml
+from ctr_fincen_xml import build_ctrx_xml, write_ctrx_file
 from ctr_ingest import feed_id_for, load_source_extract, load_teller_feed
 from ctr_ui.source_validation import describe_missing_party_field, find_data_dir, load_source_validation
 
@@ -25,6 +25,9 @@ FILING_STEPS = (
     "Submitted to FinCEN",
     "FinCEN accepted",
 )
+MIL_STEPS = ("Validation hold", "MIL created", "Reviewed")
+DOEP_STEPS = ("Validation hold", "Manual Review", "Ready to file", "Submitted to FinCEN", "FinCEN accepted")
+STEPS_FOR_KIND = {"CTR": FILING_STEPS, "MIL": MIL_STEPS, "DOEP": DOEP_STEPS}
 NEXT_STATUS = {
     "Validation hold": "CTR created",
     "CTR created": "Ready to e-file",
@@ -156,33 +159,35 @@ def load_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | No
                WHERE a.alert_id=?""",
             (alert_id,),
         ).fetchone()
-        if row is None:
-            return None
-        involved = db.execute(
-            "SELECT * FROM filing_involved_customer WHERE alert_id=? ORDER BY involvement_role, customer_id",
-            (alert_id,),
-        ).fetchall()
-        accounts = db.execute(
-            "SELECT * FROM filing_packet_account WHERE alert_id=? ORDER BY deposit_account_id",
-            (alert_id,),
-        ).fetchall()
-        branches = db.execute(
-            "SELECT * FROM filing_packet_branch WHERE alert_id=? ORDER BY branch_office_id",
-            (alert_id,),
-        ).fetchall()
-        cash_totals = db.execute(
-            "SELECT * FROM filing_cash_total WHERE alert_id=? ORDER BY instrument_kind",
-            (alert_id,),
-        ).fetchall()
-        activity_roles = db.execute(
-            """SELECT * FROM filing_activity_role
-               WHERE alert_id=? ORDER BY activity_id, involvement_role, customer_id""",
-            (alert_id,),
-        ).fetchall()
-        other_names = db.execute(
-            "SELECT * FROM filing_other_name WHERE alert_id=? ORDER BY customer_id, name_kind",
-            (alert_id,),
-        ).fetchall()
+        involved = accounts = branches = cash_totals = activity_roles = other_names = []
+        if row is not None:
+            involved = db.execute(
+                "SELECT * FROM filing_involved_customer WHERE alert_id=? ORDER BY involvement_role, customer_id",
+                (alert_id,),
+            ).fetchall()
+            accounts = db.execute(
+                "SELECT * FROM filing_packet_account WHERE alert_id=? ORDER BY deposit_account_id",
+                (alert_id,),
+            ).fetchall()
+            branches = db.execute(
+                "SELECT * FROM filing_packet_branch WHERE alert_id=? ORDER BY branch_office_id",
+                (alert_id,),
+            ).fetchall()
+            cash_totals = db.execute(
+                "SELECT * FROM filing_cash_total WHERE alert_id=? ORDER BY instrument_kind",
+                (alert_id,),
+            ).fetchall()
+            activity_roles = db.execute(
+                """SELECT * FROM filing_activity_role
+                   WHERE alert_id=? ORDER BY activity_id, involvement_role, customer_id""",
+                (alert_id,),
+            ).fetchall()
+            other_names = db.execute(
+                "SELECT * FROM filing_other_name WHERE alert_id=? ORDER BY customer_id, name_kind",
+                (alert_id,),
+            ).fetchall()
+    if row is None:
+        return _load_typed_alert_detail(db_path, alert_id)
     payload = _json(row["payload_json"], {})
     missing_fields = _json(row["missing_fields_json"], [])
     data_dir = find_data_dir(batch_id=row["batch_id"])
@@ -217,12 +222,145 @@ def load_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | No
         "otherNames": [dict(item) for item in other_names],
         "dataDir": str(data_dir) if data_dir else "",
     }
+    detail["alertType"] = "CTR"
     detail["blockingIssues"] = alert_blocking_issues(
         detail,
         (source or {}).get("issues") if source else None,
     )
     detail["nextStatus"] = next_filing_status(detail["filingStatus"])
     _enrich_alert_packet(detail, db_path)
+    try:
+        from ctr_mvp.guide_ops import load_ops_alert
+
+        extra = load_ops_alert(db_path, alert_id) or {}
+        detail["legalHold"] = extra.get("legal_hold") or "N"
+        detail["notes"] = extra.get("notes") or []
+        detail["history"] = extra.get("history") or []
+        detail["sourceAlerts"] = extra.get("sourceAlerts") or []
+    except Exception:
+        detail.setdefault("legalHold", "N")
+        detail.setdefault("notes", [])
+        detail.setdefault("history", [])
+        detail.setdefault("sourceAlerts", [])
+    try:
+        from ctr_ui.alert_workpaper import load_alert_workpaper
+
+        workpaper = load_alert_workpaper(db_path, alert_id)
+        detail["notes"] = workpaper["notes"]
+        detail["attachments"] = workpaper["attachments"]
+        detail["rfiMessages"] = workpaper["rfiMessages"]
+    except Exception:
+        detail.setdefault("attachments", [])
+        detail.setdefault("rfiMessages", [])
+    return detail
+
+
+def _load_typed_alert_detail(db_path: str | Path, alert_id: str) -> dict[str, Any] | None:
+    from ctr_mvp.guide_ops import load_ops_alert
+
+    row = load_ops_alert(db_path, alert_id)
+    if row is None:
+        return None
+    payload = row.get("payload") or {}
+    missing = _json(row.get("missing_fields_json"), [])
+    kind = row.get("alert_kind") or "CTR"
+    tx_ids = payload.get("transactionIds") or payload.get("transaction_ids") or []
+    designation = payload.get("designation") or {}
+    xml_path = ""
+    ack_path = ""
+    if kind == "DOEP":
+        with _connect(db_path) as db:
+            filing = db.execute(
+                "SELECT xml_path, ack_path, bsa_id FROM doep_filing WHERE doep_id=?",
+                (row.get("source_id") or "",),
+            ).fetchone()
+        if filing:
+            xml_path = filing["xml_path"] or ""
+            ack_path = filing["ack_path"] or ""
+            if filing["bsa_id"]:
+                row["bsa_id"] = filing["bsa_id"]
+    detail = {
+        "alertId": row["alert_id"],
+        "alertType": kind,
+        "batchId": row.get("batch_id") or "",
+        "candidateId": row.get("source_id") or "",
+        "alertStatus": row.get("filing_status") or "",
+        "completeness": row.get("completeness_status") or "COMPLETE",
+        "missingFields": missing,
+        "missingFieldLabels": [str(item) for item in missing],
+        "filingStatus": row.get("filing_status") or "",
+        "businessDate": row.get("business_date") or "",
+        "party": row.get("party_id") or "",
+        "cashIn": row.get("cash_amount") or 0,
+        "cashOut": 0,
+        "bsaId": row.get("bsa_id") or "",
+        "xmlPath": xml_path,
+        "efileStatus": "XML_VALIDATED" if xml_path else "",
+        "ackPath": ack_path,
+        "createdAt": row.get("created_at") or "",
+        "updatedAt": row.get("updated_at") or "",
+        "acknowledgementDate": row.get("updated_at") if row.get("filing_status") == "FinCEN accepted" else "",
+        "transactionIds": tx_ids,
+        "payload": payload,
+        "involvedCustomers": [],
+        "accounts": [],
+        "branches": [],
+        "cashTotals": [],
+        "activityRoles": [],
+        "otherNames": [],
+        "dataDir": "",
+        "tin": row.get("tin") or designation.get("tin") or "",
+        "exemptionType": row.get("exemption_type") or designation.get("exemption_type") or "",
+        "instrumentKind": row.get("instrument_kind") or "",
+        "legalHold": row.get("legal_hold") or "N",
+        "notes": row.get("notes") or [],
+        "attachments": [],
+        "rfiMessages": [],
+        "history": row.get("history") or [],
+        "sourceAlerts": row.get("sourceAlerts") or [],
+        "designation": designation,
+        "nextCertificationDate": payload.get("nextCertificationDate") or "",
+        "standAlone": "Y" if len(tx_ids) <= 1 else "N",
+        "adjustmentDate": payload.get("adjustmentDate") or "",
+        "acknowledgementErrors": [],
+        "branchCode": payload.get("branch_id") or "",
+    }
+    issues = []
+    for item in missing:
+        issues.append({"Category": kind, "Record ID": alert_id, "What is missing": str(item)})
+    if kind == "DOEP" and not detail["tin"]:
+        issues.append({"Category": "DOEP", "Record ID": alert_id, "What is missing": "DOEP is missing TIN"})
+    if kind == "MIL" and not detail["party"]:
+        issues.append({"Category": "MIL", "Record ID": alert_id, "What is missing": "MIL is missing purchaser"})
+    for source in detail.get("sourceAlerts") or []:
+        source_id = source.get("source_alert_id") or ""
+        if not source_id or source_id == alert_id:
+            continue
+        source_detail = load_alert_detail(db_path, source_id)
+        if source_detail:
+            issues.extend(source_detail.get("blockingIssues") or [])
+    unique_issues = []
+    seen_issues = set()
+    for issue in issues:
+        key = (issue.get("Category"), issue.get("Record ID"), issue.get("What is missing"))
+        if key in seen_issues:
+            continue
+        seen_issues.add(key)
+        unique_issues.append(issue)
+    detail["blockingIssues"] = unique_issues
+    steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
+    current = detail["filingStatus"]
+    detail["nextStatus"] = steps[steps.index(current) + 1] if current in steps and steps.index(current) + 1 < len(steps) else None
+    try:
+        from ctr_ui.alert_workpaper import load_alert_workpaper
+
+        workpaper = load_alert_workpaper(db_path, alert_id)
+        detail["notes"] = workpaper["notes"]
+        detail["attachments"] = workpaper["attachments"]
+        detail["rfiMessages"] = workpaper["rfiMessages"]
+    except Exception:
+        detail.setdefault("attachments", [])
+        detail.setdefault("rfiMessages", [])
     return detail
 
 
@@ -235,6 +373,9 @@ def _enrich_alert_packet(detail: dict[str, Any], db_path: str | Path) -> None:
             "institution": {},
             "transactions": [],
             "amountTypes": [],
+            "standAlone": "Y",
+            "adjustmentDate": "",
+            "acknowledgementErrors": [],
         })
         return
     store = StateStore(db_path)
@@ -348,6 +489,32 @@ def _enrich_alert_packet(detail: dict[str, Any], db_path: str | Path) -> None:
     detail["transactions"] = transactions
     detail["amountTypes"] = list(amount_map.values())
     detail["feedId"] = feed_id_for(data_dir)
+    detail["standAlone"] = "Y" if len(detail.get("transactionIds") or []) <= 1 else "N"
+    adjustment_dates = []
+    adjustments_path = Path(data_dir) / "adjustments.csv"
+    if adjustments_path.exists():
+        import csv
+
+        with adjustments_path.open(encoding="utf-8", newline="") as handle:
+            adjusted = {
+                row.get("transaction_id", ""): row.get("adjustment_date", "")
+                for row in csv.DictReader(handle)
+            }
+        adjustment_dates = [
+            adjusted[tx_id]
+            for tx_id in (detail.get("transactionIds") or [])
+            if adjusted.get(tx_id)
+        ]
+    detail["adjustmentDate"] = max(adjustment_dates) if adjustment_dates else ""
+    ack_errors = []
+    if detail.get("efileStatus") == "VALIDATION_FAILED":
+        ack_errors.append({
+            "Error Code": "EFILE_VALIDATION",
+            "Entity Type": "E-file",
+            "Identification": detail.get("alertId", ""),
+            "Error Description": "The alert e-file did not pass local FinCEN XML validation.",
+        })
+    detail["acknowledgementErrors"] = ack_errors
 
 
 def _decision_from_payload(payload: dict[str, Any]) -> GroupDecision:
@@ -382,7 +549,7 @@ def _generate_alert_efile(detail: dict[str, Any]) -> dict[str, str]:
     xml_path = OUTPUT_DIR / "outbound" / f"{detail['alertId']}.xml"
     xml_path.parent.mkdir(parents=True, exist_ok=True)
     document, metadata = build_ctrx_xml(data_dir, [_decision_from_payload(detail["payload"])])
-    document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    write_ctrx_file(document, xml_path)
     xml_path.with_suffix(".activity_map.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     validation = validate_efile(xml_path, data_dir)
     if validation.get("validationStatus") != "VALID_CTRX":
@@ -412,8 +579,75 @@ def change_alert_status(
     if detail is None:
         raise AlertWorkflowError(f"Alert {alert_id} was not found.")
     current = detail["filingStatus"]
-    if target_status not in FILING_STEPS:
+    kind = detail.get("alertType") or "CTR"
+    allowed_steps = STEPS_FOR_KIND.get(kind, FILING_STEPS)
+    if target_status not in allowed_steps:
         raise AlertWorkflowError(f"{target_status} is not a valid filing step.")
+    with _connect(db_path) as db:
+        ctr_row = db.execute("SELECT alert_id FROM ctr_alert WHERE alert_id=?", (alert_id,)).fetchone()
+    if kind != "CTR" or ctr_row is None:
+        if role == "viewer":
+            raise AlertWorkflowError("Viewer cannot change alert steps.")
+        if target_status in {"MIL created", "Ready to file", "Reviewed", "Manual Review", "CTR created", "Ready to e-file"} and detail["blockingIssues"]:
+            reasons = "; ".join(issue["What is missing"] for issue in detail["blockingIssues"])
+            raise AlertWorkflowError(
+                f"Cannot move {alert_id} to {target_status} while validations remain: {reasons}"
+            )
+        xml_path = detail.get("xmlPath") or ""
+        ack_path = detail.get("ackPath") or ""
+        bsa_id = detail.get("bsaId") or ""
+        if kind == "DOEP" and target_status == "Submitted to FinCEN":
+            from ctr_mvp.engine import OUTPUT_DIR
+
+            output = OUTPUT_DIR / "doep"
+            output.mkdir(parents=True, exist_ok=True)
+            packet = output / f"{detail.get('candidateId') or alert_id}.json"
+            packet.write_text(
+                json.dumps(
+                    {
+                        "formType": "DOEP",
+                        "alertId": alert_id,
+                        "doepId": detail.get("candidateId") or "",
+                        "partyId": detail.get("party") or "",
+                        "tin": detail.get("tin") or "",
+                        "localSimulation": True,
+                        "note": "Synthetic local DOEP filing. Not submitted to BSA E-Filing.",
+                    },
+                    indent=2,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            xml_path = str(packet)
+        if kind == "DOEP" and target_status == "FinCEN accepted":
+            from ctr_mvp.engine import OUTPUT_DIR
+            import hashlib
+
+            if not xml_path:
+                raise AlertWorkflowError("Generate the DOEP e-file before requesting a FinCEN acknowledgement.")
+            ack = OUTPUT_DIR / "doep" / f"{detail.get('candidateId') or alert_id}.ack.json"
+            bsa_id = str(31000000000000 + int(hashlib.sha256(alert_id.encode()).hexdigest()[:8], 16) % 10**10)
+            ack.write_text(
+                json.dumps({"alertId": alert_id, "status": "ACKNOWLEDGED", "bsaId": bsa_id, "mock": True}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+            ack_path = str(ack)
+        with _connect(db_path) as db:
+            db.execute(
+                "UPDATE ops_alert SET filing_status=?, bsa_id=?, updated_at=? WHERE alert_id=?",
+                (target_status, bsa_id, utc_now(), alert_id),
+            )
+            if kind == "DOEP":
+                db.execute(
+                    """UPDATE doep_filing
+                       SET filing_status=?, xml_path=?, ack_path=?, bsa_id=?, updated_at=?
+                       WHERE doep_id=?""",
+                    (target_status, xml_path, ack_path, bsa_id, utc_now(), detail.get("candidateId") or ""),
+                )
+            from ctr_mvp.engine import write_audit
+
+            write_audit(StateStore(db_path), role, "CHANGE_STEP", kind, alert_id, {"from": current, "to": target_status})
+        return load_alert_detail(db_path, alert_id) or detail
     if not can_change_to(role, current, target_status):
         raise AlertWorkflowError(
             f"{role.title()} cannot move alert {alert_id} from {current} to {target_status}."
@@ -494,9 +728,14 @@ def refresh_alert_holds(db_path: str | Path, batch_id: str | None = None) -> Non
         detail = load_alert_detail(db_path, row["alert_id"])
         if detail is None:
             continue
-        if detail["filingStatus"] not in {"Validation hold", "CTR created"}:
+        if detail["filingStatus"] not in {"Validation hold", "CTR created", "Ready to e-file"}:
             continue
-        target = "Validation hold" if detail["blockingIssues"] else "CTR created"
+        if detail["blockingIssues"]:
+            target = "Validation hold"
+        elif detail["filingStatus"] == "Ready to e-file":
+            continue
+        else:
+            target = "CTR created"
         if target == detail["filingStatus"] and (
             (target == "Validation hold") == (detail["completeness"] == "INCOMPLETE")
         ):
@@ -522,3 +761,46 @@ def refresh_alert_holds(db_path: str | Path, batch_id: str | None = None) -> Non
                     row["alert_id"],
                 ),
             )
+            db.execute(
+                """UPDATE ops_alert
+                   SET filing_status=?, completeness_status=?, missing_fields_json=?, updated_at=?
+                   WHERE alert_id=?""",
+                (
+                    target,
+                    "INCOMPLETE" if target == "Validation hold" else "COMPLETE",
+                    json.dumps(missing),
+                    utc_now(),
+                    row["alert_id"],
+                ),
+            )
+    with store.connect() as db:
+        consolidated = [
+            dict(item)
+            for item in db.execute(
+                "SELECT alert_id, filing_status FROM ops_alert WHERE payload_json LIKE ?",
+                ("%consolidationKind%",),
+            ).fetchall()
+        ]
+    for item in consolidated:
+        if item["filing_status"] not in {"Validation hold", "CTR created", "MIL created"}:
+            continue
+        detail = load_alert_detail(db_path, item["alert_id"])
+        if detail is None:
+            continue
+        kind = detail.get("alertType") or "CTR"
+        target = "Validation hold" if detail["blockingIssues"] else ("CTR created" if kind == "CTR" else "MIL created")
+        missing = [issue["What is missing"] for issue in detail["blockingIssues"]]
+        with store.connect() as db:
+            db.execute(
+                """UPDATE ops_alert
+                   SET filing_status=?, completeness_status=?, missing_fields_json=?, updated_at=?
+                   WHERE alert_id=?""",
+                (
+                    target,
+                    "INCOMPLETE" if target == "Validation hold" else "COMPLETE",
+                    json.dumps(missing),
+                    utc_now(),
+                    item["alert_id"],
+                ),
+            )
+

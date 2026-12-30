@@ -1,0 +1,614 @@
+[
+  {
+    "scenario": "S01",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C01A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S02",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C02A",
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S03",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C03A",
+    "cashIn": 10000.01,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S04",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C04A",
+    "cashIn": 11000,
+    "cashOut": 0,
+    "transactionCount": 3,
+    "reportable": true
+  },
+  {
+    "scenario": "S05",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C05A",
+    "cashIn": 11000,
+    "cashOut": 11000,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S06",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C06A",
+    "cashIn": 6000,
+    "cashOut": 6000,
+    "transactionCount": 2,
+    "reportable": false
+  },
+  {
+    "scenario": "S07",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C07A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S08",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C08A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S09",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C09A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S10",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C10A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S11",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C11A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S12",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C12A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S13",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C13A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S14",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C14A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S15",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C15B",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S16",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C16A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S17",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C17B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S17",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C17C",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S18",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C18A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S18",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C18B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S19",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C19X",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S19",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C19Y",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S20",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C20A",
+    "cashIn": 8000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": false
+  },
+  {
+    "scenario": "S21",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C21A",
+    "cashIn": 2900,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": false
+  },
+  {
+    "scenario": "S22",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C22A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S23",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C23A",
+    "cashIn": 4000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S23",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C23B",
+    "cashIn": 4000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S24",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C24A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S24",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C24B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S24",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C24X",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S24",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C24Y",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S25",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C25A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S26",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C26A",
+    "cashIn": 11000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S27",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C27A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S28",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C28A",
+    "cashIn": 9999,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S29",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C29A",
+    "cashIn": 0,
+    "cashOut": 10000,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S30",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C30A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S31",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C31A",
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S32",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C32A",
+    "cashIn": 9999.99,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S33",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C33A",
+    "cashIn": 0,
+    "cashOut": 11000.01,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S34",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C34B",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 3,
+    "reportable": true
+  },
+  {
+    "scenario": "S35",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C35A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S35",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C35B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S25",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C25A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S36",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C30A",
+    "cashIn": 11000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S37",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C37A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S37",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C37B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S38",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C38A",
+    "cashIn": 7000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": false
+  },
+  {
+    "scenario": "S39",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C39A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S40",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C40B",
+    "cashIn": 11000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S41",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C41A",
+    "cashIn": 0,
+    "cashOut": 10000.01,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S42",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C42A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S43",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C43B",
+    "cashIn": 12500,
+    "cashOut": 0,
+    "transactionCount": 5,
+    "reportable": true
+  },
+  {
+    "scenario": "S44",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C44A",
+    "cashIn": 10001,
+    "cashOut": 2000,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S45",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C45A",
+    "cashIn": 12000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": true
+  },
+  {
+    "scenario": "S46",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C46A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S47",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C47A",
+    "cashIn": 11500,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": true
+  },
+  {
+    "scenario": "S48",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C48A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S49",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C49A",
+    "cashIn": 0,
+    "cashOut": 0,
+    "transactionCount": 0,
+    "reportable": false
+  },
+  {
+    "scenario": "S50",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C50X",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S50",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C50Y",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S51",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C51A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S51",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C51B",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S42",
+    "businessDate": "2026-12-28",
+    "applicablePartyId": "C42A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S52",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C52A",
+    "cashIn": 3000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S53",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C53A",
+    "cashIn": 10000,
+    "cashOut": 0,
+    "transactionCount": 2,
+    "reportable": false
+  },
+  {
+    "scenario": "S54",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C54A",
+    "cashIn": 6000,
+    "cashOut": 0,
+    "transactionCount": 1,
+    "reportable": false
+  },
+  {
+    "scenario": "S55",
+    "businessDate": "2026-12-29",
+    "applicablePartyId": "C55A",
+    "cashIn": 0,
+    "cashOut": 11000,
+    "transactionCount": 3,
+    "reportable": true
+  }
+]

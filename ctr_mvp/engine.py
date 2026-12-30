@@ -375,6 +375,7 @@ def _ensure_supplemental_alert(
     )
     store.upsert_candidate(candidate_id, batch_id, agg_key, payload)
     store.create_alert_once(batch_id, candidate_id, alert_id, "CREATED", "COMPLETE", [])
+    store.update_candidate_status(candidate_id, "ALERT_CREATED")
     with store.connect() as db:
         existing = db.execute(
             "SELECT filing_status, completeness_status FROM filing_packet WHERE alert_id=?",
@@ -430,6 +431,36 @@ def _upsert_retention(db: Any, record_kind: str, source_id: str, business_date: 
     )
 
 
+def _primary_covers_group(store: StateStore, group: dict[str, Any]) -> bool:
+    tx_ids = set(group.get("transactionIds") or [])
+    if not tx_ids:
+        return False
+    with store.connect() as db:
+        rows = [
+            dict(row)
+            for row in db.execute(
+                """SELECT p.business_date, p.subject_customer_id, c.payload_json
+                   FROM ctr_alert a
+                   JOIN filing_packet p ON p.alert_id=a.alert_id
+                   JOIN ctr_candidate c ON c.candidate_id=a.candidate_id
+                   WHERE a.status <> 'SUPERSEDED'"""
+            ).fetchall()
+        ]
+    for row in rows:
+        payload = json.loads(row.get("payload_json") or "{}")
+        if payload.get("aggregationKind"):
+            continue
+        if (row.get("business_date") or payload.get("businessDate")) != group.get("businessDate"):
+            continue
+        party_id = row.get("subject_customer_id") or payload.get("applicablePartyId")
+        if party_id != group.get("applicablePartyId"):
+            continue
+        covered = set(payload.get("transactionIds") or [])
+        if tx_ids <= covered:
+            return True
+    return False
+
+
 def _drop_stale_supplemental_alerts(store: StateStore, required_keys: set[str]) -> None:
     with store.connect() as db:
         rows = [
@@ -439,7 +470,9 @@ def _drop_stale_supplemental_alerts(store: StateStore, required_keys: set[str]) 
                    FROM ctr_alert a
                    JOIN ctr_candidate c ON c.candidate_id=a.candidate_id
                    WHERE c.aggregation_key LIKE '%|MULTI_TIN|%'
-                      OR c.aggregation_key LIKE '%|CONDUCTOR|%'"""
+                      OR c.aggregation_key LIKE '%|CONDUCTOR|%'
+                      OR c.aggregation_key LIKE '%|RELATED_TIN|%'
+                      OR c.aggregation_key LIKE '%|COMMON_BENEFICIARY|%'"""
             ).fetchall()
         ]
         for row in rows:
@@ -482,6 +515,18 @@ def refresh_mvp_coverage(
     data_path = Path(data_dir)
     ingest_teller_feed(store, data_path)
     feed = load_teller_feed(store, data_path)
+    from ctr_mvp.guide_ops import dedupe_transactions
+
+    feed["transactions"] = dedupe_transactions(feed["transactions"])
+    from ctr_mvp.guide_ops import apply_amount_adjustments, ensure_default_settings
+
+    settings = ensure_default_settings(store)
+    apply_amount_adjustments(
+        store,
+        data_path,
+        feed["transactions"],
+        lookback_days=int(settings.get("adjustment_lookback_days") or 30),
+    )
     accounts = {row["account_id"]: row for row in feed["accounts"]}
     designations = load_designations(data_path)
     screened = CTRAgent(data_path).screen(
@@ -491,7 +536,7 @@ def refresh_mvp_coverage(
         {row["branch_id"] for row in feed["branches"]},
         feed["relationships"],
     )
-    transactions = apply_doep_exemptions(feed["transactions"], accounts, designations)
+    transactions = apply_doep_exemptions(dedupe_transactions(feed["transactions"]), accounts, designations)
     incomplete_ids = {
         tx_id
         for tx_id, status in screened.transaction_statuses.items()
@@ -519,13 +564,62 @@ def refresh_mvp_coverage(
             continue
         covered_tx.update(payload.get("transactionIds") or [])
 
+    from ctr_mvp.guide_ops import (
+        aggregate_mil_groups,
+        apply_doep_review_dates,
+        consolidate_alerts,
+        dedupe_transactions,
+        ensure_default_settings,
+        filter_mil_exemptions,
+        guide_coverage_rows,
+        identify_common_beneficiary_groups,
+        identify_related_tin_groups,
+        ingest_external_forms,
+        load_related_tin_groups,
+        persist_mil_logs,
+        persist_related_tin_groups,
+        sync_typed_alerts,
+    )
+
+    settings = ensure_default_settings(store)
+    if settings.get("ctr_threshold"):
+        threshold = Decimal(str(settings["ctr_threshold"]))
+    feed["transactions"] = dedupe_transactions(feed["transactions"])
+    related_groups = load_related_tin_groups(data_path)
+    persist_related_tin_groups(store, related_groups)
     multi_tin = identify_multi_tin_groups(transactions, accounts, feed["parties"], threshold, incomplete_ids)
+    related_tin = identify_related_tin_groups(
+        transactions, accounts, feed["parties"], related_groups, threshold, incomplete_ids
+    )
+    common_beneficiary = identify_common_beneficiary_groups(
+        transactions,
+        accounts,
+        feed["relationships"],
+        threshold,
+        include_secondary=str(settings.get("include_secondary_beneficiary") or "Y").upper() == "Y",
+        incomplete_ids=incomplete_ids,
+    )
     conductor = identify_conductor_groups(transactions, accounts, threshold, covered_tx, incomplete_ids)
-    mil_rows = identify_mil_rows(complete_transactions(transactions, screened.transaction_statuses))
+    mil_source = complete_transactions(transactions, screened.transaction_statuses)
+    if str(settings.get("filter_mil_exemptions") or "N").upper() == "Y":
+        mil_source = filter_mil_exemptions(
+            mil_source,
+            accounts,
+            active_doep_parties(designations, "2026-12-21"),
+            True,
+        )
+    mil_groups = aggregate_mil_groups(
+        mil_source,
+        accounts,
+        mil_min=Decimal(str(settings.get("mil_min") or MIL_MIN)),
+        mil_max=Decimal(str(settings.get("mil_max") or MIL_MAX)),
+    )
+    mil_rows = [row for group in mil_groups for row in group["rows"]]
+    persist_mil_logs(store, mil_groups)
     supplemental_alerts: list[str] = []
     required_keys: set[str] = set()
-    for group in multi_tin + conductor:
-        if group.get("ctrRequired"):
+    for group in multi_tin + related_tin + common_beneficiary + conductor:
+        if group.get("ctrRequired") and not _primary_covers_group(store, group):
             required_keys.add(
                 f"{group['businessDate']}|{group['aggregationKind']}|{group.get('tin') or group['applicablePartyId']}|{ruleset.version}"
             )
@@ -621,36 +715,6 @@ def refresh_mvp_coverage(
                 (outcome_id, row.get("business_date", ""), party_id, row.get("transaction_id", ""), outcome, reason, now),
             )
 
-        for row in mil_rows:
-            mil_id = _stable_id("MIL", row["transaction_id"])
-            db.execute(
-                """INSERT INTO mil_record(
-                       mil_id, business_date, purchaser_party_id, transaction_id, instrument_kind,
-                       cash_amount, account_id, branch_id, status, retention_until, created_at, updated_at)
-                   VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
-                   ON CONFLICT(transaction_id) DO UPDATE SET
-                       cash_amount=excluded.cash_amount,
-                       status=mil_record.status,
-                       updated_at=excluded.updated_at""",
-                (
-                    mil_id,
-                    row["business_date"],
-                    row["purchaser_party_id"],
-                    row["transaction_id"],
-                    row["instrument_kind"],
-                    row["cash_amount"],
-                    row["account_id"],
-                    row["branch_id"],
-                    "Created",
-                    _retention_until(row["business_date"]),
-                    now,
-                    now,
-                ),
-            )
-            _upsert_work_item(db, "MIL", mil_id, row["business_date"], row["purchaser_party_id"], "Created")
-            _upsert_retention(db, "MIL", mil_id, row["business_date"])
-            _upsert_retention(db, "TRANSACTION", row["transaction_id"], row["business_date"])
-
         alerts = [
             dict(row)
             for row in db.execute(
@@ -695,8 +759,24 @@ def refresh_mvp_coverage(
             (expired_id,),
         )
 
-    write_audit(store, actor, "REFRESH_COVERAGE", "MVP", batch, {"supplementalAlerts": supplemental_alerts})
+    ingest_external_forms(store, data_path, batch)
+    typed_counts = sync_typed_alerts(store, batch, data_path)
+    apply_doep_review_dates(store, review_days=int(settings.get("doep_review_days") or 365))
+    consolidated = consolidate_alerts(store)
+    write_audit(store, actor, "REFRESH_COVERAGE", "MVP", batch, {"supplementalAlerts": supplemental_alerts, "typedAlerts": typed_counts})
     snapshot = build_coverage_snapshot(store, data_path, multi_tin, conductor, mil_rows)
+    snapshot["guideRequirements"] = guide_coverage_rows(store)
+    snapshot["guideCovered"] = all(item["covered"] for item in snapshot["guideRequirements"])
+    snapshot["typedAlerts"] = typed_counts
+    snapshot["consolidatedAlerts"] = consolidated
+    snapshot["relatedTinGroups"] = [
+        {**group, "cashIn": str(group["cashIn"]), "cashOut": str(group["cashOut"])}
+        for group in related_tin
+    ]
+    snapshot["commonBeneficiaryGroups"] = [
+        {**group, "cashIn": str(group["cashIn"]), "cashOut": str(group["cashOut"])}
+        for group in common_beneficiary
+    ]
     with store.connect() as db:
         db.execute(
             """INSERT INTO coverage_snapshot(snapshot_id, generated_at, payload_json)
@@ -1040,7 +1120,9 @@ def create_amendment(
     xml_path = OUTPUT_DIR / "outbound" / f"{amendment_id}.xml"
     xml_path.parent.mkdir(parents=True, exist_ok=True)
     document, metadata = build_ctrx_xml(Path(data_dir), [decision])
-    document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+    from ctr_fincen_xml import write_ctrx_file
+
+    write_ctrx_file(document, xml_path)
     xml_path.with_suffix(".activity_map.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     validation = validate_efile(xml_path, Path(data_dir))
     if validation.get("validationStatus") != "VALID_CTRX":
@@ -1130,16 +1212,35 @@ def purge_expired_records(db_path: str | Path, actor: str, as_of: str | None = N
                 (cutoff,),
             ).fetchall()
         ]
+        held = {
+            item["alert_id"]
+            for item in db.execute("SELECT alert_id FROM ops_alert WHERE legal_hold='Y'").fetchall()
+        }
         for row in rows:
+            if row["source_id"] in held:
+                continue
             if row["record_kind"] == "MIL":
                 db.execute("DELETE FROM mil_record WHERE mil_id=?", (row["source_id"],))
             if row["record_kind"] == "DOEP":
                 db.execute("DELETE FROM doep_filing WHERE doep_id=?", (row["source_id"],))
+            db.execute("DELETE FROM ops_alert WHERE alert_id=? AND legal_hold<>'Y'", (row["source_id"],))
             db.execute(
                 "UPDATE retention_record SET purged='Y' WHERE retention_id=?",
                 (row["retention_id"],),
             )
             purged.append(row["retention_id"])
+        candidates = [
+            dict(item)
+            for item in db.execute(
+                "SELECT alert_id FROM ops_alert WHERE candidate_for_purge='Y' AND legal_hold<>'Y'"
+            ).fetchall()
+        ]
+        for item in candidates:
+            db.execute("DELETE FROM ops_alert WHERE alert_id=?", (item["alert_id"],))
+            purged.append(item["alert_id"])
+        db.execute("DELETE FROM amount_adjustment WHERE adjustment_date < ?", (cutoff,))
+        db.execute("DELETE FROM orphan_adjustment WHERE created_at < ?", (cutoff,))
+        db.execute("DELETE FROM filing_job WHERE finished_at IS NOT NULL AND finished_at < ?", (cutoff,))
     write_audit(store, actor, "PURGE", "RETENTION", cutoff, {"purged": purged})
     return {"asOf": cutoff, "purged": purged}
 

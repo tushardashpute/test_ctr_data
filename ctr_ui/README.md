@@ -1,6 +1,6 @@
 # CTR Filing Operations UI
 
-This is a separate Streamlit UI for the CTR workflow ledger. It shows one CTR alert work item across all business dates, with date filter and alert ID search. Open an alert to see the filing packet used for e-file generation: header identifiers, validations and acknowledgements, persons involved, financial institution and branch, transactions, and amount and type of transactions. Then change the filing step from the UI. The UI tracks filing work on the alert ID.
+This is a separate Streamlit UI for the CTR workflow ledger. Alerts appear in a table first, across all business dates, with a global search and date filter. The table starts in Alert ID order. Every displayed column can be sorted ascending or descending from Sort table by, Order, or a column header. Click a row to open that alert on the same page and see the filing packet used for e-file generation: header identifiers, validations and acknowledgements, persons involved, financial institution and branch, transactions, and amount and type of transactions. Then change the filing step from the UI. The UI tracks filing work on the alert ID.
 
 Filing steps are Validation hold, CTR created, Ready to e-file, Submitted to FinCEN, and FinCEN accepted. Moving to Ready to e-file stops if that alert still has party, account, relationship, branch, transaction, or FinCEN Item 2a/2b/2c/2d validations. Analyst and admin can use **Edit alert** to correct those fields, save, and recheck the alert.
 

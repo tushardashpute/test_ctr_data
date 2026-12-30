@@ -1,0 +1,5 @@
+branch_id,institution_id,name,address,city,state,zip,country,branch_tax_id,institution_identifier,regulator_code
+B01,TEST-FI-100,Synthetic Sample Branch 01,100 Synthetic Test Street,Atlanta,GA,30301,US,000000001,TEST-FI-100,1
+B02,TEST-FI-100,Synthetic Sample Branch 02,100 Synthetic Test Street,Atlanta,GA,30301,US,000000002,TEST-FI-100,1
+B03,TEST-FI-100,Synthetic Sample Branch 03,100 Synthetic Test Street,Atlanta,GA,30301,US,000000003,TEST-FI-100,1
+B04,TEST-FI-100,Synthetic Sample Branch 04,100 Synthetic Test Street,Atlanta,GA,30301,US,000000004,TEST-FI-100,1

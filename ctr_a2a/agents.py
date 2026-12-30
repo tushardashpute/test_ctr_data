@@ -13,7 +13,7 @@ from typing import Any
 
 from ctr_agent import CTRAgent, GroupDecision, PartyRoleTotal, _decision_to_dict
 from ctr_efile import validate_efile
-from ctr_fincen_xml import build_ctrx_xml
+from ctr_fincen_xml import build_ctrx_xml, write_ctrx_file
 from ctr_ingest import ingest_teller_feed, load_teller_feed, persist_ctr_filing
 from ctr_mvp.engine import (
     apply_doep_exemptions,
@@ -22,6 +22,7 @@ from ctr_mvp.engine import (
     load_designations,
     run_operations,
 )
+from ctr_mvp.guide_ops import apply_amount_adjustments, ensure_default_settings
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 from ctr_search import PostgresSearchIndex
 from .state_store import StateStore, utc_now
@@ -46,6 +47,13 @@ class BusinessHandlers:
         feed = load_teller_feed(self.store, self.config.data_dir)
         accounts = {row["account_id"]: row for row in feed["accounts"]}
         designations = load_designations(self.config.data_dir)
+        settings = ensure_default_settings(self.store)
+        apply_amount_adjustments(
+            self.store,
+            self.config.data_dir,
+            feed["transactions"],
+            lookback_days=int(settings.get("adjustment_lookback_days") or 30),
+        )
         transactions = apply_doep_exemptions(feed["transactions"], accounts, designations)
         result = CTRAgent(self.config.data_dir, self.config.rules_path).screen(
             transactions,
@@ -383,7 +391,7 @@ class BusinessHandlers:
         xml_path = self.config.output_dir / "outbound" / f"{batch_id}.xml"
         xml_path.parent.mkdir(parents=True, exist_ok=True)
         document, metadata = build_ctrx_xml(self.config.data_dir, decisions)
-        document.write(str(xml_path), encoding="UTF-8", xml_declaration=True, pretty_print=True)
+        write_ctrx_file(document, xml_path)
         xml_path.with_suffix(".activity_map.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         validation = validate_efile(xml_path, self.config.data_dir, rules_path=self.config.rules_path)
         status = "XML_VALIDATED" if validation["validationStatus"] == "VALID_CTRX" else "VALIDATION_FAILED"

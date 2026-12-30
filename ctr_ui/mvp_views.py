@@ -67,6 +67,32 @@ def render_coverage(ledger, batch_id: str | None, role: str, username: str) -> N
     if coverage.get("conductorGroups"):
         st.subheader("Conductor-level aggregation")
         st.dataframe(pd.DataFrame(coverage["conductorGroups"]), width="stretch", hide_index=True)
+    guide_rows = coverage.get("guideRequirements") or []
+    if guide_rows:
+        st.subheader("Guide coverage")
+        guide_covered = sum(1 for row in guide_rows if row.get("covered"))
+        st.metric("Guide requirements covered", f"{guide_covered} of {len(guide_rows)}")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {
+                        "ID": row["id"],
+                        "Requirement": row["requirement"],
+                        "Covered": "Yes" if row.get("covered") else "No",
+                        "Evidence": row.get("evidence", ""),
+                    }
+                    for row in guide_rows
+                ]
+            ),
+            width="stretch",
+            hide_index=True,
+        )
+    if coverage.get("relatedTinGroups"):
+        st.subheader("Related-TIN aggregation")
+        st.dataframe(pd.DataFrame(coverage["relatedTinGroups"]), width="stretch", hide_index=True)
+    if coverage.get("commonBeneficiaryGroups"):
+        st.subheader("Common-beneficiary aggregation")
+        st.dataframe(pd.DataFrame(coverage["commonBeneficiaryGroups"]), width="stretch", hide_index=True)
 
 
 def render_queue(ledger, role: str, username: str) -> None:
@@ -470,6 +496,60 @@ def render_retention(ledger, role: str, username: str, batch_id: str | None) -> 
         result = file_ready_ctrs(ledger, username, _data_dir(batch_id))
         st.success(f"Filed {len(result['filed'])} CTRs. Blocked {len(result['blocked'])}.")
         st.rerun()
+    if can_access(role, "autofile"):
+        from ctr_mvp.guide_ops import run_scheduled_jobs, schedule_filing_job
+
+        job_kind = st.selectbox("E-file job type", ["CTR", "DOEP"], key="efile_job_kind")
+        if st.button("Schedule e-file job"):
+            job = schedule_filing_job(ledger, job_kind, username)
+            st.success(f"Scheduled {job['formKind']} job {job['jobId']}.")
+            st.rerun()
+        if st.button("Run scheduled e-file jobs"):
+            finished = run_scheduled_jobs(ledger, username)
+            st.success(f"Completed {len(finished)} local e-file job(s).")
+            st.rerun()
+        from ctr_mvp.guide_ops import list_filing_jobs
+
+        jobs = list_filing_jobs(ledger)
+        st.subheader("Process monitor")
+        if jobs:
+            st.dataframe(pd.DataFrame(jobs), width="stretch", hide_index=True)
+        else:
+            st.info("No e-file jobs have been scheduled yet.")
+    if role == "admin":
+        from ctr_mvp.guide_ops import create_manual_alert, ensure_default_settings, save_setting
+        from ctr_a2a.state_store import StateStore
+
+        st.subheader("Solution settings")
+        settings = ensure_default_settings(StateStore(ledger))
+        ctr_threshold = st.text_input("CTR threshold", settings.get("ctr_threshold", "10000.00"))
+        mil_min = st.text_input("MIL minimum", settings.get("mil_min", "3000.00"))
+        mil_max = st.text_input("MIL maximum", settings.get("mil_max", "10000.00"))
+        lookback = st.text_input("Adjustment lookback days", settings.get("adjustment_lookback_days", "30"))
+        review_days = st.text_input("DOEP review frequency days", settings.get("doep_review_days", "365"))
+        filter_mil = st.selectbox("Filter exempt MIL purchases", ["N", "Y"], index=0 if settings.get("filter_mil_exemptions", "N") != "Y" else 1)
+        if st.button("Save thresholds"):
+            save_setting(ledger, "ctr_threshold", ctr_threshold, username)
+            save_setting(ledger, "mil_min", mil_min, username)
+            save_setting(ledger, "mil_max", mil_max, username)
+            save_setting(ledger, "adjustment_lookback_days", lookback, username)
+            save_setting(ledger, "doep_review_days", review_days, username)
+            save_setting(ledger, "filter_mil_exemptions", filter_mil, username)
+            st.success("Thresholds saved.")
+        st.subheader("Create a manual alert")
+        manual_kind = st.selectbox("Manual alert type", ["CTR", "MIL", "DOEP"], key="manual_alert_kind")
+        manual_party = st.text_input("Party ID", key="manual_party")
+        manual_date = st.text_input("Business date", "2026-12-21", key="manual_date")
+        if st.button("Create manual alert"):
+            created = create_manual_alert(
+                ledger,
+                manual_kind,
+                username,
+                business_date=manual_date,
+                party_id=manual_party,
+            )
+            st.success(f"Created {created.get('alert_kind')} alert {created.get('alert_id')}.")
+            st.rerun()
     if view["queue"]:
         st.subheader("Automated filing queue")
         st.dataframe(pd.DataFrame(view["queue"]), width="stretch", hide_index=True)

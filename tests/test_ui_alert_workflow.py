@@ -14,7 +14,7 @@ def _alert_for_party(party_id: str) -> dict:
     ledger = find_ledger()
     assert ledger is not None
     view = load_operations_view(ledger)
-    matches = [row for row in view["alerts"] if row["Party"] == party_id]
+    matches = [row for row in view["alerts"] if row["Party"] == party_id and row.get("Alert type", "CTR") == "CTR"]
     assert matches, f"No alert found for {party_id}"
     return matches[0]
 
