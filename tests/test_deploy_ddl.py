@@ -38,3 +38,15 @@ def test_source_tables_match_bank_dictionary():
     assert ctr_source.PROPOSED == {("CORE", "CASH_TRANSACTION")}
     for oracle in (True, False):
         assert "CREATE TABLE CORE.PARTY" in ctr_source.ddl(oracle)["10_source_tables.sql"] or not oracle
+
+
+def test_only_ctr_db_talks_to_postgres_directly():
+    """Everything else must go through ctr_db so the Oracle backend works (the UI once bypassed it)."""
+    allowed = {"ctr_db.py", "ctr_postgres.py"}
+    offenders = []
+    for path in list(ROOT.glob("*.py")) + list((ROOT / "ctr_ui").glob("*.py")) + list((ROOT / "ctr_a2a").glob("*.py")) + list((ROOT / "ctr_mvp").glob("*.py")):
+        if path.name in allowed:
+            continue
+        if re.search(r"^\s*(from|import)\s+ctr_postgres\b", path.read_text(), re.M):
+            offenders.append(str(path.relative_to(ROOT)))
+    assert offenders == []

@@ -7,7 +7,7 @@ import hmac
 import secrets
 from typing import Any
 
-from ctr_postgres import connect
+from ctr_db import connect
 
 
 PBKDF2_ROUNDS = 120_000

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from ctr_a2a.state_store import StateStore
-from ctr_postgres import ensure_postgres
+from ctr_db import ensure_database
 from ctr_ui.alert_workflow import FILING_STEPS
 from ctr_ui.source_validation import DATA_CANDIDATES, describe_missing_party_field, load_source_validation
 
@@ -19,7 +19,7 @@ DEFAULT_LEDGER = PROJECT_DIR / "data" / "runtime" / "ctr_poc.sqlite"
 
 def find_ledger(explicit: str | Path | None = None) -> Path | None:
     try:
-        ensure_postgres()
+        ensure_database()
     except Exception:
         return None
     path = Path(explicit) if explicit else DEFAULT_LEDGER

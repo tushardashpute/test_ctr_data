@@ -137,7 +137,16 @@ The input can come from the bank's `CORE` / `REFERENCE` tables (`CORE.PARTY`, `C
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
 ```
 
-For a trial on your own machine only, you can fill the source tables with the synthetic data first:
+Creating the source tables on **Oracle** (as the DBA; the scripts ask for two schema passwords):
+```bash
+for f in 09_source_schemas_dba 10_source_tables 11_source_grants; do
+  sed "s/<core-password>/choose-core-password/; s/<reference-password>/choose-reference-password/" deploy/ddl/oracle/$f.sql \
+    | docker exec -i oracle-vector-db sqlplus -s "system/${ORACLE_PWD}@localhost:1521/FREEPDB1"
+done
+```
+On PostgreSQL run the same three files with `psql -f`. The application login only gets read access to them.
+
+For a trial on your own machine only, you can fill the source tables with the synthetic data first (this needs a login that may write to them, for example `CTR_ORACLE_USER=system`; the normal application login cannot):
 `.venv/bin/python ctr_source.py --load-demo data/ui_multidate`.
 
 ### If something goes wrong
