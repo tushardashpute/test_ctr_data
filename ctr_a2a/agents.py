@@ -371,10 +371,10 @@ class BusinessHandlers:
 
 
     def _write_ctrx(self, decisions: list[GroupDecision], xml_path: Path) -> dict[str, Any]:
-        """Write the CTRX batch with the configured engine: Python (default) or the Java builder (CTR_XML_ENGINE=java)."""
-        from ctr_fincen_xml_java import build_request, build_with_java, engine
+        """Write the CTRX batch with the configured engine: the Java builder (default when a JDK is available) or Python (CTR_XML_ENGINE=python)."""
+        from ctr_fincen_xml_java import build_request, build_with_java, resolve_engine
 
-        if engine() == "java":
+        if resolve_engine() == "java":
             metadata = build_with_java(build_request(self.config.data_dir, decisions), xml_path)
             from ctr_rag import cite
 
@@ -383,6 +383,7 @@ class BusinessHandlers:
             return metadata
         document, metadata = build_ctrx_xml(self.config.data_dir, decisions)
         write_ctrx_file(document, xml_path)
+        metadata["engine"] = "python"
         return metadata
 
     def create_efile(self, request: dict[str, Any]) -> dict[str, Any]:

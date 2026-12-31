@@ -87,3 +87,30 @@ def test_java_engine_reports_missing_classes_clearly(monkeypatch, tmp_path):
     monkeypatch.setenv("CTR_XML_JAVA_CLASSES", str(tmp_path / "nowhere"))
     with pytest.raises(RuntimeError, match="build.sh"):
         build_with_java({}, tmp_path / "x.xml")
+
+
+def test_engine_selection(monkeypatch):
+    import shutil as _shutil
+    import ctr_fincen_xml_java as bridge
+
+    monkeypatch.delenv("CTR_XML_ENGINE", raising=False)
+    assert bridge.engine() == "auto"
+    monkeypatch.setenv("CTR_XML_ENGINE", "python")
+    assert bridge.resolve_engine() == "python"
+    monkeypatch.setenv("CTR_XML_ENGINE", "bogus")
+    with pytest.raises(RuntimeError):
+        bridge.engine()
+    monkeypatch.setenv("CTR_XML_ENGINE", "auto")
+    monkeypatch.setattr(bridge.shutil, "which", lambda name: None)
+    with pytest.warns(RuntimeWarning):
+        assert bridge.resolve_engine() == "python"
+    monkeypatch.setenv("CTR_XML_ENGINE", "java")
+    with pytest.raises(RuntimeError):
+        bridge.build_with_java({}, Path("/tmp/never.xml"))
+
+
+def test_auto_picks_java_when_available(monkeypatch):
+    import ctr_fincen_xml_java as bridge
+
+    monkeypatch.setenv("CTR_XML_ENGINE", "auto")
+    assert bridge.resolve_engine() == "java"

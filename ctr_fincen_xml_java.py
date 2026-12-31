@@ -1,6 +1,8 @@
 """Bridge to the Java CTRX builder (java-xml/). Python still decides the cases and loads the source data; Java renders the XML.
 
-    CTR_XML_ENGINE=java                      use the Java builder in the e-file agent (default: python)
+    CTR_XML_ENGINE=auto (default)            Java when a JDK and the compiled classes are available (built on first use), else Python
+    CTR_XML_ENGINE=java                      strict: use Java or fail with a clear message
+    CTR_XML_ENGINE=python                    force the Python builder
     CTR_XML_JAVA_CLASSES=java-xml/out        compiled classes (run java-xml/build.sh); CTR_JAVA=java to choose the executable
 
 tests/test_java_xml_builder.py requires the Java output to be byte-identical to ctr_fincen_xml.build_ctrx_xml.
@@ -12,6 +14,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import warnings
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -25,7 +28,50 @@ PROJECT_DIR = Path(__file__).parent
 
 
 def engine() -> str:
-    return os.environ.get("CTR_XML_ENGINE", "python").strip().lower()
+    """The configured engine: auto (default), java or python."""
+    value = os.environ.get("CTR_XML_ENGINE", "auto").strip().lower() or "auto"
+    if value not in {"auto", "java", "python"}:
+        raise RuntimeError(f"CTR_XML_ENGINE must be auto, java or python (got '{value}')")
+    return value
+
+
+def _classes_ready() -> bool:
+    return (java_classes() / "ctr" / "xml" / "CtrxBuilder.class").exists()
+
+
+def _try_build_classes() -> None:
+    """Compile java-xml once if javac exists. Builds into a temp dir then renames, so parallel agent processes are safe."""
+    javac = os.environ.get("CTR_JAVAC", "javac")
+    out = java_classes()
+    src = PROJECT_DIR / "java-xml" / "src"
+    if _classes_ready() or shutil.which(javac) is None or not src.exists() or out != PROJECT_DIR / "java-xml" / "out":
+        return
+    tmp = Path(tempfile.mkdtemp(prefix="out-", dir=out.parent))
+    try:
+        sources = [str(p) for p in src.rglob("*.java")]
+        run = subprocess.run([javac, "-d", str(tmp), *sources], capture_output=True, text=True, timeout=300)
+        if run.returncode == 0 and not out.exists():
+            tmp.rename(out)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def resolve_engine() -> str:
+    """Return 'java' or 'python'. auto falls back to Python (with a warning) when Java is unavailable; java is strict."""
+    chosen = engine()
+    if chosen == "python":
+        return "python"
+    java = os.environ.get("CTR_JAVA", "java")
+    if chosen == "java":
+        return "java"
+    if shutil.which(java) is not None:
+        _try_build_classes()
+        if _classes_ready():
+            return "java"
+    warnings.warn("CTR_XML_ENGINE=auto: no JDK or compiled java-xml classes, using the Python XML builder", RuntimeWarning, stacklevel=2)
+    return "python"
 
 
 def _row(record: dict[str, Any]) -> dict[str, str]:
@@ -70,7 +116,8 @@ def build_with_java(request: dict[str, Any], xml_path: Path) -> dict[str, Any]:
     java = os.environ.get("CTR_JAVA", "java")
     if shutil.which(java) is None:
         raise RuntimeError(f"CTR_XML_ENGINE=java but '{java}' was not found; install a JDK or set CTR_JAVA")
-    if not (java_classes() / "ctr" / "xml" / "CtrxBuilder.class").exists():
+    _try_build_classes()
+    if not _classes_ready():
         raise RuntimeError(f"Java classes not found in {java_classes()}; run java-xml/build.sh")
     xml_path = Path(xml_path)
     xml_path.parent.mkdir(parents=True, exist_ok=True)

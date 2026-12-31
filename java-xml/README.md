@@ -19,6 +19,7 @@ java -cp java-xml/out ctr.xml.ValidatorServer schemas/fincen 8090     # POST /va
 `ctr_fincen_xml_java.build_request`); Java returns the XML and the metadata. Python still decides which cases are reportable and loads the data.
 
 ```bash
+# Java is the default engine when a JDK is present (CTR_XML_ENGINE=auto); python forces Python, java is strict
 CTR_XML_ENGINE=java python -m ctr_a2a.orchestrator --batch-id MY-BATCH --data data/ui_multidate --simulate-approval     # the e-file agent uses Java
 java -cp java-xml/out ctr.xml.CtrxBuilder request.json out.xml                                                         # direct
 ```

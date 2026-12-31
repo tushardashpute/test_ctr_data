@@ -210,8 +210,9 @@ The CTRX XML can be rendered by Java instead of Python. Python still decides the
 byte-identical to the Python builder (the reference). Needs a JDK 17 or later (no Maven or Gradle):
 
 ```bash
-./java-xml/build.sh                                          # compiles to java-xml/out
-export CTR_XML_ENGINE=java                                   # default is python; CTR_XML_JAVA_CLASSES / CTR_JAVA to point elsewhere
+./java-xml/build.sh                                          # optional: compiles to java-xml/out (done automatically on first use if javac exists)
+export CTR_XML_ENGINE=auto                                   # default: Java if available, else Python with a warning; python = force Python; java = strict
+                                                             # CTR_XML_JAVA_CLASSES / CTR_JAVA / CTR_JAVAC to point elsewhere
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
 ```
 
@@ -375,7 +376,7 @@ reviewed by someone else; the pipeline (when enabled) is green.
 | `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the DDL scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
 | API returns 401 after a restart | `CTR_API_SECRET` was not set, so tokens were signed with a random secret. Set it |
 | API returns 503 / queue is slow the first time | Database unreachable, or the first queue load is validating holds (about 2 s per 100 alerts) |
-| `CTR_XML_ENGINE=java but 'java' was not found` / `Java classes not found` | Install a JDK and run `./java-xml/build.sh` |
+| `CTR_XML_ENGINE=java but 'java' was not found` / `Java classes not found` | Install a JDK and run `./java-xml/build.sh`, or set `CTR_XML_ENGINE=python` (the default `auto` falls back to Python by itself) |
 | Java builder test fails after a change to `ctr_fincen_xml.py` | Port the same change to `CtrxBuilder.java` (output must be byte-identical) |
 | `test_saving_missing_tin_clears_p04a_validations` fails | Extra batches on `data/ui_multidate` polluted the shared ledger. Reprocess: `... orchestrator --batch-id CTR-UI-MULTIDATE --attempt-version v4 --data data/ui_multidate --simulate-approval` (use a new version each time) |
 | Port 8181 busy during a batch | Another run is active; pass `--base-port 9000` |

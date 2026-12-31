@@ -330,12 +330,12 @@ cd ctr_web && npm install && npm run build && cd ..
 export CTR_API_SECRET='choose-a-long-random-string'
 CTR_ENV_FILE=config/env/uat.env .venv/bin/python -m uvicorn ctr_api.main:app --port 8000   # uvicorn has its own --env-file option, so use CTR_ENV_FILE here
 
-# Java renders the XML instead of Python (JDK 17+ needed)
-./java-xml/build.sh
+# Java renders the XML by default when a JDK 17+ is installed (compiled automatically on first use, or run ./java-xml/build.sh).
+# Without a JDK the app falls back to Python with a warning. Force one with CTR_XML_ENGINE=python or =java (java fails if no JDK).
 CTR_XML_ENGINE=java .venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
 ```
 
-Both are optional; Streamlit and the Python XML builder remain the defaults. Details: [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) sections 7b and 7c.
+Decisions: both UIs (Streamlit and React) stay as supported options, and Java is the default XML engine (Python is the automatic fallback). Details: [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) sections 7b and 7c.
 
 ### If something goes wrong
 
@@ -898,7 +898,7 @@ What it proved and what is missing: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML
 ## Java XML engine (validator and builder)
 
 `java-xml/` holds JDK-only Java code (no Maven/Gradle, no libraries): a validator for CTRX and acknowledgement XML against the official FinCEN XSDs, and a CTRX builder that
-produces **byte-identical** XML to the Python builder on the 24-, 25- and 35-case fixtures. Choose it with `CTR_XML_ENGINE=java` after `./java-xml/build.sh`; the default stays Python.
+produces **byte-identical** XML to the Python builder on the 24-, 25- and 35-case fixtures. It is the default engine (`CTR_XML_ENGINE=auto`): used when a JDK is installed (classes are compiled on first use, or run `./java-xml/build.sh`), otherwise Python is used with a warning. `CTR_XML_ENGINE=python` forces Python; `CTR_XML_ENGINE=java` fails if Java is missing.
 Case decisions, data loading, business-rule checks and acknowledgements are still Python, and the A2A wrapper for Java is not built.
 Steps, tests and what remains: [java-xml/README.md](java-xml/README.md); decision notes: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML_OPTIONS.md).
 
@@ -978,7 +978,7 @@ now built once per schema fingerprint and moved into place atomically.
 
 The ledger runs on PostgreSQL (default) or Oracle; pick per environment with `CTR_DB_BACKEND=postgres|oracle`
 (`ctr_db.py`). Application SQL is written once in PostgreSQL style and `ctr_oracle.py` translates it (`ON CONFLICT` to
-`MERGE`, `LIMIT` to `FETCH FIRST`, types and identities). The test suite passes on PostgreSQL 17 (190 passed, 1 skipped; about 2 minutes).
+`MERGE`, `LIMIT` to `FETCH FIRST`, types and identities). The test suite passes on PostgreSQL 17 (192 passed, 1 skipped; about 2 minutes).
 On Oracle AI Database 26ai Free the ledger, agents, XML, acknowledgement, UI login and alert pages, source-table extract and DDL scripts were
 run by hand from a fresh clone (see "Start here"); the automated suite on Oracle is not a reliable check yet, because a few UI tests still
 use the default PostgreSQL ledger.

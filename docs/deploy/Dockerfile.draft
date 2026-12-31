@@ -7,6 +7,7 @@ FROM ${BASE_IMAGE}
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 
+# Java XML engine (default): add a JDK 17+ to the base image (for example the bank-approved JRE/JDK package). Without it the app falls back to Python, or set CTR_XML_ENGINE=python.
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 

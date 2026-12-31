@@ -100,7 +100,7 @@ See `java-xml/README.md` for the steps and `docs/UI_AND_XML_OPTIONS.md` section 
 
 ## 5. Java XML builder: built and verified
 
-`java-xml/src/ctr/xml/CtrxBuilder.java` renders the CTRX batch; `CTR_XML_ENGINE=java` makes the e-file agent use it. Result: **byte-identical** to the Python builder on
+`java-xml/src/ctr/xml/CtrxBuilder.java` renders the CTRX batch; It is the **default** engine (`CTR_XML_ENGINE=auto`: Java when a JDK is installed, Python fallback otherwise; decision of the team). Result: **byte-identical** to the Python builder on
 the 24-, 25- and 35-case fixtures, an amendment, an empty batch and special characters; the XML also passes the Java and Python XSD validators, and a full orchestrator batch
 (six agents, Python business-rule validation, acknowledgement) completed with the Java engine. It needed no libraries: JAXB is not in the JDK any more and Maven/Gradle are not
 installed here, so the builder uses a small JSON reader and an element writer. About 450 lines of Java for about 640 lines of Python.
@@ -108,3 +108,8 @@ installed here, so the builder uses a small JSON reader and an element writer. A
 **Still Python:** case decisions, source data loading, business-rule checks, acknowledgement handling. **Not Java yet:** an A2A agent wrapper (needs the A2A Java SDK; not checked).
 **Maintenance cost:** every change to `ctr_fincen_xml.py` must be repeated in `CtrxBuilder.java`; the byte-equality test makes a missed change fail. If the bank wants Java only, the
 Python builder can be retired once the other pieces move too.
+
+## 6. Decisions recorded
+
+- **UI:** keep both Streamlit and the React/FastAPI front end as supported options.
+- **XML:** Java is the default engine; Python remains the reference (byte-equality test) and the automatic fallback. The bank image needs a JDK 17+ or must set `CTR_XML_ENGINE=python`.
