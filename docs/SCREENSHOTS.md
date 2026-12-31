@@ -1,70 +1,36 @@
 # CTR Filing Operations UI: screenshots
 
-Captured from the local Streamlit app (`streamlit run ctr_ui/app.py`) against
-synthetic data only. No customer data, credentials or real FinCEN endpoints are
-involved. The FinCEN acknowledgements shown are local simulations.
+Captured from the local Streamlit app (`streamlit run ctr_ui/app.py`) against synthetic data only, on 2026-12-31. No customer data,
+credentials or real FinCEN endpoints are involved. The FinCEN acknowledgements shown are local simulations.
+Regenerate them with `python tools/capture_screenshots.py` while the UI is running (needs `playwright` and Google Chrome).
+
+The UI currently exposes one page, **Alerts**. The Reconciliation, Performance, Missed CTRs, Work queue, Audit and Users screens were taken
+out of the UI in the alert work-item redesign (`tests/test_ui_shell.py::test_alert_page_keeps_alerts_and_hides_other_sections`), so their
+old screenshots were removed. Their code is still in `ctr_ui/mvp_views.py`.
 
 ## Sign in
 The demo accounts are collapsed by default, so the login page shows no passwords.
 
 ![Login](screenshots/01-login.png)
 
-## Alert queue
-Colored, clickable status tiles (counts ignore the status filter so they stay
-stable while you click), a selectable queue sorted with validation holds first,
-and grouped navigation: Operations, Compliance and Admin.
+## Alerts queue
+Global search across CTR, MIL and DOEP, a view selector, business-date and filing-status filters, sortable columns, and paging
+(100 to 50,000 per page) with Previous / Next above the table.
 
 ![Alert queue](screenshots/02-alert-queue.png)
 
-## Alert detail and filing steps
-The five-step filing progress with the current step outlined, and the actions
-the signed-in role is allowed to take.
-
-![Alert detail with filing stepper](screenshots/03-alert-stepper.png)
-
-## Person card
-Values used to build the e-file. A blank required value shows as a red
-**Missing** instead of an empty box.
-
-![Person card](screenshots/04-person-card.png)
-
-## Edit alert
-Grouped into People, Accounts, Branches, Transactions and Relationships.
-Required fields are marked `*`, blank required fields read
-`⚠ … (missing)`, and only the records that need work are expanded.
-
-![Edit form](screenshots/05-edit-form.png)
-
-## Reconciliation
-Read-only pass/fail checks for one batch: every transaction has an outcome,
-aggregations and candidates match, totals agree, the threshold decision is
-re-tested, and acknowledgements are consistent.
-
-![Reconciliation](screenshots/06-reconciliation.png)
-
-## Performance
-Measured stage timings, A2A overhead derived as round trip minus agent
-processing, and the latest benchmark.
-
-![Performance](screenshots/07-performance.png)
-
-## Traceability
-Each rule linked to its source document, with SHA-256 verified document hashes.
-Rules whose source document has not been provided are shown as unverifiable.
-
-![Traceability](screenshots/08-traceability.png)
-
-## Paging and search
-Page size up to 50,000 CTRs, Previous / Next and the page number above the
-table, and a full-text search box (ID, party, date, amount, transaction) backed
-by the search index that is written when each alert is created. The queue also
-has a **Validation errors** count next to the missing fields.
+## Search
+The global search reads the alert search index that is filled when each alert is created.
 
 ![Search and paging](screenshots/09-search-and-paging.png)
 
-## Missed CTRs
-Compliance tab. Lists business days where a party's cash was over $10,000 but
-no CTR alert exists, with the reason. The current synthetic ledger has none, so
-this is the empty state.
+## Alert work item
+Click an Item ID to open the work item: notes, attachments and RFI at the top, then the filing step, validations and the person,
+institution and transaction tabs.
 
-![Missed CTRs](screenshots/10-missed-ctrs.png)
+![Work item](screenshots/03-work-item.png)
+
+## Regulation references (advisory)
+"Why this CTR?" shows the regulation passages, with citations, that explain the rules behind the alert. Retrieval only: the rules engine decided.
+
+![Regulation references](screenshots/11-regulation-references.png)

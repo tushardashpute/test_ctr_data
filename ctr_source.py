@@ -21,6 +21,8 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
+from ctr_db import connect  # importing ctr_db also loads --env-file / CTR_ENV_FILE
+
 # (column, kind, length, not_null)   kind: V=VARCHAR2/VARCHAR, N=NUMBER, D=DATE
 SPEC: dict[tuple[str, str], list[tuple[str, str, int, bool]]] = {
     ("CORE", "PARTY"): [
@@ -302,8 +304,6 @@ def main() -> int:
     parser.add_argument("--business-date", help="only transactions of this day (YYYY-MM-DD)")
     parser.add_argument("--load-demo", metavar="CSV_DIR", help="DEV ONLY")
     args = parser.parse_args()
-    from ctr_db import connect
-
     db = connect()
     try:
         if args.load_demo:

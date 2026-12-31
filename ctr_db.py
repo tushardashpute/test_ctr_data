@@ -11,6 +11,10 @@ from __future__ import annotations
 
 import os
 
+import ctr_env
+
+ctr_env.bootstrap()  # --env-file / CTR_ENV_FILE: load the per-environment settings before anything reads them
+
 import psycopg
 
 

@@ -7,3 +7,6 @@ __pycache__/
 reports/bench/
 logs/
 schemas/fincen/_local*/
+config/env/*.env
+.env
+.shots/

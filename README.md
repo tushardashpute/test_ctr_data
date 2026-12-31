@@ -50,10 +50,23 @@ If only Python 3.13 is installed, use `py -3.13` or `python3.13` in the same com
 
 ### Step 2 - Choose your database (pick ONE: A, B or C)
 
-The application stores its results in **PostgreSQL** (default) or **Oracle**. You choose by setting environment variables
-in the terminal you will run the app from. **The app does not read a `.env` file by itself.**
-Windows: set `$env:NAME = "value"` in that PowerShell window. macOS/Linux: `export NAME=value`, or copy `.env.example` to `.env`, fill it in, and load it with `set -a; source .env; set +a`.
-Do this in every new terminal, including the one that starts the UI.
+The application stores its results in **PostgreSQL** (default) or **Oracle**. The database settings are environment variables.
+**Recommended: one env file per environment** (dev, uat, prod) that you pass to the main job; the app (and the six agents it starts) read the settings from it:
+
+```bash
+cp config/env/uat.env.example config/env/uat.env     # real *.env files are git-ignored; only *.env.example is committed
+chmod 600 config/env/uat.env                          # it holds a password; the app refuses a file other users can read
+# edit config/env/uat.env and fill in the <placeholders>
+.venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+.venv/bin/streamlit run ctr_ui/app.py -- --env-file config/env/uat.env
+.venv/bin/python ctr_source.py --env-file config/env/uat.env --extract data/extract
+```
+
+`CTR_ENV_FILE=config/env/uat.env` works instead of `--env-file`. A variable already set in the real environment (secret manager, CI, Kubernetes
+secret) **wins** over the file. Values are never printed. Windows (PowerShell): `$env:CTR_ENV_FILE = "config\env\uat.env"` then run the same commands.
+Use `config/env/dev.env.example` for a local PostgreSQL and `prod.env.example` as the bank template.
+
+The `export NAME=value` blocks below do the same thing without a file (PowerShell: `$env:NAME = "value"`); do that in every new terminal, including the one that starts the UI.
 
 #### A. PostgreSQL on your machine (easiest)
 
@@ -860,7 +873,7 @@ Retrieval only, no model, nothing here decides eligibility. `ctr_guidance.py` pi
 regulation passages with citations:
 - **Alert detail:** "Why this CTR? Regulation references (advisory)".
 - **Validation errors:** "Regulation help for these validations" (TIN, address, date of birth, identification, name, ...).
-- **Compliance > Ask the regulations:** free-text search over the documents on file.
+- **Ask the regulations:** free-text search over the documents on file (`ctr_guidance.ask`, screen in `ctr_ui/mvp_views.py`). It is not shown in the UI at the moment, because the alert-page redesign removed the other pages.
 
 Repeated lookups of the same scenario reuse one search and every lookup is written to `rag_retrieval_audit`. Team write-up of what we
 learned: [docs/LEARNINGS.md](docs/LEARNINGS.md).
@@ -877,7 +890,7 @@ learned: [docs/LEARNINGS.md](docs/LEARNINGS.md).
 - **CTR = alert.** Each CTR is one alert; the UI labels both.
 - **Paging:** the queue shows 100 / 500 / 1,000 / 10,000 / 50,000 CTRs per page with Previous / Next above the table; filters sit above the pager.
 - **Search index:** every alert is written to `ctr_search_index` (PostgreSQL full-text, GIN) when it is created; the queue search reads that index. `python ctr_search.py` rebuilds it. `SearchBackend` in `ctr_search.py` is the seam for Elasticsearch/OpenSearch later.
-- **Missed CTRs** (Compliance tab): per business day, totals above $10,000 with no CTR alert, with the reason.
+- **Missed CTRs:** per business day, totals above $10,000 with no CTR alert, with the reason (`ctr_missed.py`; the screen in `ctr_ui/mvp_views.py` is not shown in the UI at the moment).
 - **Validation errors** appear as a count column in the CTR queue next to the missing fields.
 - Regulation text (31 CFR 1010.306/.311/.312/.313/.430, 1020.315) and the CTR FAQ are now on file and indexed; the gaps still open are the filing instructions and bank-policy documents.
 

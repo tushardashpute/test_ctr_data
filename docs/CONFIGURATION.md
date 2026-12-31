@@ -2,7 +2,10 @@
 
 Nothing about the database is hard-coded. Every connection setting comes from an environment variable, so a bank
 can point the application at an existing database and schema. **Never commit values; inject them from your secret manager.**
-`.env.example` lists the names (the app does not read a `.env` file by itself: run `set -a; source .env; set +a` first) with placeholders only.
+**One env file per environment**: copy `config/env/<dev|uat|prod>.env.example` to `<env>.env` (git-ignored, `chmod 600`) and pass it to the main job with
+`--env-file PATH` or `CTR_ENV_FILE=PATH`, e.g. `python -m ctr_a2a.orchestrator --env-file config/env/uat.env ...` or
+`streamlit run ctr_ui/app.py -- --env-file config/env/uat.env`. The agents the orchestrator starts inherit the values. A variable already
+set in the real environment overrides the file, so a secret manager or CI can supply the password. The loader is `ctr_env.py`; the examples hold placeholders only.
 
 ## Database
 
