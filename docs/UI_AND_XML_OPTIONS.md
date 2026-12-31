@@ -63,3 +63,22 @@ current version or API here (the documentation lookup service was unavailable), 
 version as the reference until the Java one matches. Estimate for CTR only: about 4-6 weeks including the contract tests and acknowledgement parsing; DOEP and MIL add more.
 
 **Decision needed from the team:** is Java a bank requirement for the XML component, or a preference? If it is a preference, the cost is probably better spent on the API layer in section 1.
+
+## 3. Vertical slice built (FastAPI + React), what it showed
+
+Built and run on synthetic data: `ctr_api/` (FastAPI, signed expiring bearer token, role checks reusing `ctr_ui.auth`) and `ctr_web/` (React + TypeScript + Vite).
+Screens: login, alerts queue (search, status filter, 100 to 50,000 per page, sortable columns, Previous/Next), alert work item (fields, validations,
+"Why this CTR?" regulation references, transactions), Missed CTRs, Ask the regulations. These last two are the screens the Streamlit page no longer shows.
+
+Run it: `cd ctr_web && npm install && npm run build`, then `python -m uvicorn ctr_api.main:app --port 8000` and open http://localhost:8000
+(for front-end work: `npm run dev` on port 5173, which proxies `/api` to port 8000). Screenshots `docs/screenshots/20-22-*.png`; 6 API tests in `tests/test_api.py`;
+`tools/e2e_react.py` drives the real browser flow (login, search, open item, regulations, missed).
+
+**What the slice proved**
+- The existing Python logic can be put behind a JSON API with no copied code: about 200 lines of API and about 250 lines of React cover the queue, detail, missed CTRs and regulation search.
+- **The data layer is the bottleneck, not the UI.** `load_operations_view` takes about 12 s for 102 alerts because it re-checks every alert hold on each call. The API caches it for 30 s as a stop-gap
+  (`CTR_API_VIEW_TTL_SECONDS`). Before real volumes, replace it with a paged SQL query on the alert table. This also affects Streamlit.
+- Some alerts return transaction rows with mostly empty columns (for example ALERT-cdeaef9d4da781c3 shows only the transaction id and amount): the detail loader's source for those alerts needs a look.
+
+**Not in the slice (needed for a real replacement):** edit and save with validation, change step, notes/attachments/RFI, print PDF, SSO/OIDC login, CSRF/HTTPS settings, role-based screen hiding in the front end
+(the API already enforces roles), virtualised table for 50,000 rows, accessibility review, front-end unit tests.

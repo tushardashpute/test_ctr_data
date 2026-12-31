@@ -866,6 +866,20 @@ synthetic User Test placeholders, including TCC `TBSATEST`. There is no
 production authorization, PII protection, or BSA E-Filing connection. Do not
 send real customer data to this fixture or use its output as a filing decision
 without an approved control framework and compliance review.
+## API and React front end (prototype)
+
+A second UI is built as a vertical slice: `ctr_api/` (FastAPI over the same Python logic, token login with role checks) and `ctr_web/` (React + TypeScript).
+It has the alerts queue, the alert work item with regulation references, Missed CTRs and Ask the regulations. Streamlit is unchanged.
+
+```bash
+cd ctr_web && npm install && npm run build && cd ..          # needs Node 20+ (tested with 25)
+export CTR_API_SECRET='choose-a-long-random-string'            # signs login tokens; use your env file in real use
+.venv/bin/python -m uvicorn ctr_api.main:app --port 8000       # then open http://localhost:8000 and sign in as admin
+```
+
+Front-end development: `npm run dev` (port 5173, proxies `/api` to port 8000). API docs: http://localhost:8000/api/docs.
+What it proved and what is missing: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML_OPTIONS.md) section 3.
+
 ## Regulation guidance (RAG in the UI)
 
 Retrieval only, no model, nothing here decides eligibility. `ctr_guidance.py` picks topics from facts the rules engine already computed
