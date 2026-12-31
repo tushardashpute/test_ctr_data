@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import threading
 import json
 import os
 from datetime import datetime, timezone
@@ -371,11 +372,25 @@ CREATE TABLE IF NOT EXISTS filing_other_name (
 """ + MVP_SCHEMA_SQL
 
 
+_INITIALIZED: set[tuple] = set()
+_INIT_LOCK = threading.Lock()
+
+
 class StateStore:
     def __init__(self, path: str | Path):
         self.path = Path(path)
         self.schema = schema_for(self.path)
-        self.initialize()
+        key = (
+            os.environ.get("CTR_DB_BACKEND"), os.environ.get("CTR_DATABASE_URL"), os.environ.get("CTR_ORACLE_DSN"),
+            os.environ.get("CTR_DB_SCHEMA"), self.schema,
+        )
+        # Tables only need creating/migrating once per process and database; the UI builds hundreds of StateStore
+        # objects per page view and each used to repeat the migration queries (about 40% of a queue load).
+        with _INIT_LOCK:
+            if key in _INITIALIZED:
+                return
+            self.initialize()
+            _INITIALIZED.add(key)
 
     def connect(self) -> CompatConnection:
         return connect(self.schema)

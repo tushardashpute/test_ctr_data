@@ -100,8 +100,12 @@ def ensure_postgres() -> str:
 def connect(schema: str = "public") -> CompatConnection:
     from ctr_db import default_schema
 
-    dsn = ensure_postgres()
-    connection = psycopg.connect(dsn, row_factory=dict_row)
+    dsn = database_url()
+    try:
+        connection = psycopg.connect(dsn, row_factory=dict_row)  # no separate probe connection on the normal path
+    except psycopg.OperationalError:
+        dsn = ensure_postgres()  # may create the local development database
+        connection = psycopg.connect(dsn, row_factory=dict_row)
     configured = default_schema()
     if schema == "public" and configured:
         # The bank's existing schema: used as is, never created or altered by the app.

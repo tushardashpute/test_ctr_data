@@ -76,8 +76,11 @@ Run it: `cd ctr_web && npm install && npm run build`, then `python -m uvicorn ct
 
 **What the slice proved**
 - The existing Python logic can be put behind a JSON API with no copied code: about 200 lines of API and about 250 lines of React cover the queue, detail, missed CTRs and regulation search.
-- **The data layer is the bottleneck, not the UI.** `load_operations_view` takes about 12 s for 102 alerts because it re-checks every alert hold on each call. The API caches it for 30 s as a stop-gap
-  (`CTR_API_VIEW_TTL_SECONDS`). Before real volumes, replace it with a paged SQL query on the alert table. This also affects Streamlit.
+- **The data layer was the bottleneck, not the UI.** `load_operations_view` took about 12 s for 102 alerts. Profiling showed why: every `StateStore` object re-ran the
+  table-migration queries (434 times per queue load) and every connection opened a second probe connection. Fixed: the store initialises once per process and database, and
+  `connect()` no longer probes first. A queue load is now about 2.3 s with the per-alert hold re-validation and about 0.06 s without it. The API re-validates holds at most every 5 minutes
+  (`CTR_API_HOLD_REFRESH_SECONDS`) and caches the view for 30 s (`CTR_API_VIEW_TTL_SECONDS`). The whole test suite went from 273 s to 98 s. What is still linear: the hold re-validation is
+  about 20 ms per alert, so at hundreds of thousands of alerts it must become incremental (re-check only changed alerts), and the queue should be a paged SQL query rather than an in-memory list.
 - Some alerts return transaction rows with mostly empty columns (for example ALERT-cdeaef9d4da781c3 shows only the transaction id and amount): the detail loader's source for those alerts needs a look.
 
 **Not in the slice (needed for a real replacement):** edit and save with validation, change step, notes/attachments/RFI, print PDF, SSO/OIDC login, CSRF/HTTPS settings, role-based screen hiding in the front end

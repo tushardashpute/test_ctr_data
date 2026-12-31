@@ -148,10 +148,12 @@ def _typed_alert_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_operations_view(db_path: Path) -> dict[str, Any]:
+def load_operations_view(db_path: Path, refresh_holds: bool = True) -> dict[str, Any]:
+    """refresh_holds=False skips re-validating every alert (about 35 ms each); the API refreshes on a schedule instead."""
     from ctr_ui.alert_workflow import refresh_alert_holds
 
-    refresh_alert_holds(db_path)
+    if refresh_holds:
+        refresh_alert_holds(db_path)
     batches = list_batches(db_path)
     batch_views = [load_batch_view(db_path, row["batch_id"]) for row in batches]
     alerts: list[dict[str, Any]] = []

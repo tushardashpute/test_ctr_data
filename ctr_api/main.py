@@ -64,16 +64,25 @@ def _allow(user: dict[str, str], page: str) -> None:
         raise HTTPException(403, f"The {user['role']} role cannot open {page}")
 
 
-_VIEW_CACHE: dict[str, Any] = {"at": 0.0, "value": None}
+_VIEW_CACHE: dict[str, Any] = {"at": 0.0, "value": None, "holds_at": 0.0}
 VIEW_TTL_SECONDS = float(os.environ.get("CTR_API_VIEW_TTL_SECONDS", "30"))
+HOLD_REFRESH_SECONDS = float(os.environ.get("CTR_API_HOLD_REFRESH_SECONDS", "300"))
+
+
+def invalidate_view() -> None:
+    """Call after a write (edit, step change) so the next read is fresh."""
+    _VIEW_CACHE["value"] = None
 
 
 def _view(ledger: Path) -> dict[str, Any]:
-    """load_operations_view re-checks every alert hold and takes ~12 s for ~100 alerts, so reuse it briefly.
-    This is the first thing to optimise (query the alert table directly) before using the API at scale."""
+    """Queue data, cached briefly. Re-validating every alert's hold costs about 35 ms per alert, so it runs at
+    most every CTR_API_HOLD_REFRESH_SECONDS (and on the first read); plain reads skip it."""
     now = time.monotonic()
     if _VIEW_CACHE["value"] is None or now - _VIEW_CACHE["at"] > VIEW_TTL_SECONDS:
-        _VIEW_CACHE.update(at=now, value=load_operations_view(ledger))
+        refresh = now - _VIEW_CACHE["holds_at"] > HOLD_REFRESH_SECONDS
+        _VIEW_CACHE.update(at=now, value=load_operations_view(ledger, refresh_holds=refresh))
+        if refresh:
+            _VIEW_CACHE["holds_at"] = now
     return _VIEW_CACHE["value"]
 
 
