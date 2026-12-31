@@ -32,6 +32,19 @@ set in the real environment overrides the file, so a secret manager or CI can su
 
 They are read with the same database login (`python ctr_source.py --extract ...`). See [SOURCE_TABLES.md](SOURCE_TABLES.md).
 
+## API, front end and XML engine
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CTR_ENV_FILE` | – | env file to load (same as `--env-file PATH`) |
+| `CTR_API_SECRET` | random per start | signs API login tokens; set it so tokens survive a restart |
+| `CTR_API_VIEW_TTL_SECONDS` | `30` | how long the API reuses the queue data |
+| `CTR_API_HOLD_REFRESH_SECONDS` | `300` | minimum time between full re-validations of alert holds |
+| `CTR_XML_ENGINE` | `python` | `java` to render the CTRX XML with `java-xml/` |
+| `CTR_XML_JAVA_CLASSES` | `java-xml/out` | compiled Java classes (`java-xml/build.sh`) |
+| `CTR_JAVA` | `java` | Java executable |
+| `CTR_XML_BIND` | `127.0.0.1` | address of the Java validator HTTP service |
+
 ## Agents and filing
 
 | Variable | Meaning |

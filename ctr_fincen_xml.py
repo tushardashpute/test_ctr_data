@@ -242,18 +242,20 @@ def build_ctrx_xml(
     data_dir: Path,
     decisions: list[GroupDecision],
     filer_config: dict[str, Any] | None = None,
+    filing_date: date | None = None,
 ) -> tuple[etree._ElementTree, dict[str, Any]]:
     filer = filer_config or load_filer_config()
+    today = filing_date or date.today()
     extract = load_source_extract(data_dir)
     parties = {row["party_id"]: row for row in extract["parties"]}
     transactions = {row["transaction_id"]: row for row in extract["transactions"]}
     accounts = {row["account_id"]: row for row in extract["accounts"]}
     branches = {row["branch_id"]: row for row in extract["branches"]}
     reportable = [decision for decision in decisions if decision.ctr_required]
-    coverage_dates = [decision.business_date for decision in reportable] or [date.today().isoformat()]
+    coverage_dates = [decision.business_date for decision in reportable] or [today.isoformat()]
     coverage_begin = yyyymmdd(min(coverage_dates))
     coverage_end = yyyymmdd(max(coverage_dates))
-    filing_date = yyyymmdd(date.today())
+    filing_date_text = yyyymmdd(today)
     seq = SeqCounter()
     nsmap = {"fc2": FC2_NS, "xsi": XSI_NS}
     root = etree.Element(f"{{{FC2_NS}}}EFilingBatchXML", nsmap=nsmap)
@@ -269,7 +271,7 @@ def build_ctrx_xml(
         activity = _el(root, "Activity", seq=activity_seq)
         if getattr(decision, "amends_prior", False) and decision.prior_bsa_id:
             _el(activity, "EFilingPriorDocumentNumber", str(decision.prior_bsa_id))
-        _el(activity, "FilingDateText", filing_date)
+        _el(activity, "FilingDateText", filing_date_text)
         association = _el(activity, "ActivityAssociation", seq=seq.next())
         if getattr(decision, "amends_prior", False):
             _el(association, "CorrectsAmendsPriorReportIndicator", "Y")

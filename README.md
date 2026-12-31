@@ -322,6 +322,21 @@ On PostgreSQL run the same three files with `psql -f`. The application login onl
 For a trial on your own machine only, you can fill the source tables with the synthetic data first (this needs a login that may write to them, for example `CTR_ORACLE_USER=system`; the normal application login cannot):
 `.venv/bin/python ctr_source.py --load-demo data/ui_multidate`.
 
+### Step 7 - Optional: the React front end and the Java XML engine
+
+```bash
+# React UI + API on http://localhost:8000 (Node 20+ needed for the build)
+cd ctr_web && npm install && npm run build && cd ..
+export CTR_API_SECRET='choose-a-long-random-string'
+CTR_ENV_FILE=config/env/uat.env .venv/bin/python -m uvicorn ctr_api.main:app --port 8000   # uvicorn has its own --env-file option, so use CTR_ENV_FILE here
+
+# Java renders the XML instead of Python (JDK 17+ needed)
+./java-xml/build.sh
+CTR_XML_ENGINE=java .venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+```
+
+Both are optional; Streamlit and the Python XML builder remain the defaults. Details: [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) sections 7b and 7c.
+
 ### If something goes wrong
 
 | What you see | What to do |
@@ -880,10 +895,12 @@ export CTR_API_SECRET='choose-a-long-random-string'            # signs login tok
 Front-end development: `npm run dev` (port 5173, proxies `/api` to port 8000). API docs: http://localhost:8000/api/docs.
 What it proved and what is missing: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML_OPTIONS.md) section 3.
 
-## Java XML validator (first slice)
+## Java XML engine (validator and builder)
 
-`java-xml/` is a JDK-only validator for CTRX and acknowledgement XML against the official FinCEN XSDs (command line and a small HTTP service), checked against the
-Python validator by `tests/test_java_xml.py`. The XML builder is still Python. Steps and what remains: [java-xml/README.md](java-xml/README.md).
+`java-xml/` holds JDK-only Java code (no Maven/Gradle, no libraries): a validator for CTRX and acknowledgement XML against the official FinCEN XSDs, and a CTRX builder that
+produces **byte-identical** XML to the Python builder on the 24-, 25- and 35-case fixtures. Choose it with `CTR_XML_ENGINE=java` after `./java-xml/build.sh`; the default stays Python.
+Case decisions, data loading, business-rule checks and acknowledgements are still Python, and the A2A wrapper for Java is not built.
+Steps, tests and what remains: [java-xml/README.md](java-xml/README.md); decision notes: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML_OPTIONS.md).
 
 ## Regulation guidance (RAG in the UI)
 
@@ -961,7 +978,7 @@ now built once per schema fingerprint and moved into place atomically.
 
 The ledger runs on PostgreSQL (default) or Oracle; pick per environment with `CTR_DB_BACKEND=postgres|oracle`
 (`ctr_db.py`). Application SQL is written once in PostgreSQL style and `ctr_oracle.py` translates it (`ON CONFLICT` to
-`MERGE`, `LIMIT` to `FETCH FIRST`, types and identities). The test suite passes on PostgreSQL 17 (146 passed, 1 skipped).
+`MERGE`, `LIMIT` to `FETCH FIRST`, types and identities). The test suite passes on PostgreSQL 17 (190 passed, 1 skipped; about 2 minutes).
 On Oracle AI Database 26ai Free the ledger, agents, XML, acknowledgement, UI login and alert pages, source-table extract and DDL scripts were
 run by hand from a fresh clone (see "Start here"); the automated suite on Oracle is not a reliable check yet, because a few UI tests still
 use the default PostgreSQL ledger.

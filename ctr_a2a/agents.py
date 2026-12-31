@@ -369,6 +369,22 @@ class BusinessHandlers:
             "failedAlerts": failed,
         }
 
+
+    def _write_ctrx(self, decisions: list[GroupDecision], xml_path: Path) -> dict[str, Any]:
+        """Write the CTRX batch with the configured engine: Python (default) or the Java builder (CTR_XML_ENGINE=java)."""
+        from ctr_fincen_xml_java import build_request, build_with_java, engine
+
+        if engine() == "java":
+            metadata = build_with_java(build_request(self.config.data_dir, decisions), xml_path)
+            from ctr_rag import cite
+
+            metadata["ragCitations"] = cite("EFilingBatchXML FormTypeCode CTRX Activity Party CurrencyTransactionActivity")
+            metadata["engine"] = "java"
+            return metadata
+        document, metadata = build_ctrx_xml(self.config.data_dir, decisions)
+        write_ctrx_file(document, xml_path)
+        return metadata
+
     def create_efile(self, request: dict[str, Any]) -> dict[str, Any]:
         batch_id = self._required(request, "batchId")
         alerts = self._alert_rows(batch_id)
@@ -390,8 +406,7 @@ class BusinessHandlers:
         decisions = [self._decision_from_payload(json.loads(row["payload_json"])) for row in authorized]
         xml_path = self.config.output_dir / "outbound" / f"{batch_id}.xml"
         xml_path.parent.mkdir(parents=True, exist_ok=True)
-        document, metadata = build_ctrx_xml(self.config.data_dir, decisions)
-        write_ctrx_file(document, xml_path)
+        metadata = self._write_ctrx(decisions, xml_path)
         xml_path.with_suffix(".activity_map.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
         validation = validate_efile(xml_path, self.config.data_dir, rules_path=self.config.rules_path)
         status = "XML_VALIDATED" if validation["validationStatus"] == "VALID_CTRX" else "VALIDATION_FAILED"

@@ -12,7 +12,9 @@ endpoints into the repo, the logs, a ticket or a chat.
 | Ledger (alerts, aggregations, audit, users) | **PostgreSQL 17** or **Oracle** (your choice, section 0b) | Yes | `127.0.0.1:5434`, db `ctr_poc`, user/password `postgres` |
 | Vector store for regulatory retrieval (RAG) | **Oracle AI Database 26ai Free** (release 23.26.4.0.0) | Optional. Without it, retrieval uses the built-in keyword index | `localhost:1521/FREEPDB1` |
 | Six A2A agents | Python processes started by the orchestrator | Yes | ports 8181-8186 |
-| UI | Streamlit | Yes | `http://localhost:8501` |
+| UI | Streamlit (alerts page) | Yes | `http://localhost:8501` |
+| API + React UI (prototype) | FastAPI (`ctr_api/`) serving the built React app (`ctr_web/`) | Optional | `http://localhost:8000` |
+| XML builder / validator in Java (optional engine) | JDK-only code in `java-xml/` | Optional. Default is Python | CLI, or HTTP on `127.0.0.1:8090` |
 
 The ledger can run on PostgreSQL (default) or Oracle (section 0b); Oracle is also the optional vector store.
 The SQL layer is `ctr_db.py` (switch), `ctr_postgres.py` and `ctr_oracle.py`.
@@ -134,8 +136,12 @@ macOS/Linux:
 .venv/bin/python -m pytest -q
 ```
 
-Expected: all pass, with 1 skipped (the live Oracle test, until step 8). Some UI tests need a processed batch
-in the ledger; do step 6 first if you see "no ledger" skips or errors.
+Expected: about 190 tests pass in about 2 minutes, with 1 skipped (the live Oracle test, until step 8). Notes:
+- Some UI tests need a processed batch in the ledger; do step 6 first if you see "no ledger" skips or errors.
+- The Java tests (`tests/test_java_xml*.py`) compile the Java code themselves and are skipped when no JDK is installed.
+- The UI edit tests and `tests/test_api.py` change and restore data in the shared ledger. If `test_saving_missing_tin_clears_p04a_validations` fails after you ran
+  extra batches on `data/ui_multidate`, reprocess the standard batch with a new attempt version (see section 12).
+- Run the tests only against a throwaway database, never a bank one.
 
 ## 6. Process a batch (detect, alert, XML, mock acknowledgement)
 
@@ -153,6 +159,22 @@ For the 100-transaction, 35-CTR baseline:
 `.venv/bin/python generate_mvp_spec_fixture.py` then
 `... orchestrator --batch-id MVP-1 --data data/mvp_spec --simulate-approval --sftp`.
 
+## 6b. Settings per environment: env files
+
+Do not type `export` lines for each run. Keep one file per environment and pass it to the main job:
+
+```bash
+cp config/env/uat.env.example config/env/uat.env      # dev.env.example, uat.env.example, prod.env.example are the templates
+chmod 600 config/env/uat.env                           # it holds a password; the loader refuses a file other users can read
+# edit the <placeholders>, then:
+.venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+.venv/bin/streamlit run ctr_ui/app.py -- --env-file config/env/uat.env
+```
+
+`CTR_ENV_FILE=config/env/uat.env` works instead of `--env-file` (use that for uvicorn, pytest and other tools). Real `*.env` files are git-ignored, only the
+`*.env.example` templates are committed. A variable already set in the real environment (secret manager, CI) wins over the file. The six agents inherit the values.
+Every variable is listed in `docs/CONFIGURATION.md`. Code: `ctr_env.py`, test: `tests/test_env_file.py`.
+
 ## 7. Run the UI
 
 Windows: `.venv\Scripts\streamlit run ctr_ui/app.py`
@@ -165,6 +187,38 @@ macOS/Linux:
 
 Open `http://localhost:8501`. Demo accounts (synthetic, local only) are under "Demo accounts" on the login page:
 `admin`, `analyst`, `viewer`, `filer`. Screenshots of every screen: `docs/SCREENSHOTS.md`.
+
+## 7b. API and React front end (prototype)
+
+A second UI: `ctr_api/` (FastAPI over the same Python logic, signed login tokens, role checks) and `ctr_web/` (React + TypeScript). It has the alerts queue
+(search, filters, paging, sorting), the alert work item with regulation references, edit and save (analyst/admin), Missed CTRs and Ask the regulations.
+
+```bash
+cd ctr_web && npm install && npm run build && cd ..          # Node 20 or later; the build output ctr_web/dist is git-ignored
+export CTR_API_SECRET='choose-a-long-random-string'            # signs login tokens (or put it in your env file)
+.venv/bin/python -m uvicorn ctr_api.main:app --port 8000       # open http://localhost:8000, API docs at /api/docs
+```
+
+Front-end work: `npm run dev` in `ctr_web/` (port 5173, proxies `/api` to port 8000). Tests: `tests/test_api.py` (API) and `python tools/e2e_react.py`,
+`tools/e2e_react_edit.py` (real browser, need Playwright and Chrome, run from the repo root with the API up). The queue view is cached for
+`CTR_API_VIEW_TTL_SECONDS` (30) and alert holds are re-validated at most every `CTR_API_HOLD_REFRESH_SECONDS` (300). What is still missing for a real replacement of
+Streamlit is listed in `docs/UI_AND_XML_OPTIONS.md` section 3.
+
+## 7c. Java XML engine (optional)
+
+The CTRX XML can be rendered by Java instead of Python. Python still decides the cases and loads the data; Java renders the XML and the output must be
+byte-identical to the Python builder (the reference). Needs a JDK 17 or later (no Maven or Gradle):
+
+```bash
+./java-xml/build.sh                                          # compiles to java-xml/out
+export CTR_XML_ENGINE=java                                   # default is python; CTR_XML_JAVA_CLASSES / CTR_JAVA to point elsewhere
+.venv/bin/python -m ctr_a2a.orchestrator --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+```
+
+The e-file agent then calls `ctr_fincen_xml_java.py`, and the file is still validated by the Python XSD and business-rule checks. Java can also validate:
+`java -cp java-xml/out ctr.xml.CtrxValidator schemas/fincen ctrx FILE.xml`. Tests: `tests/test_java_xml.py` and `tests/test_java_xml_builder.py` (byte-for-byte
+equality on three fixtures, an amendment case, and special characters). If you change `ctr_fincen_xml.py`, change `java-xml/src/ctr/xml/CtrxBuilder.java` the same way, or the
+builder test fails. Details and what is not ported yet: `java-xml/README.md`.
 
 ## 8. Oracle vector store (optional)
 
@@ -230,6 +284,9 @@ air-gapped bank.
 | Reconcile a batch | `.venv/bin/python ctr_reconciliation.py --batch-id MVP-1 --expected data/mvp_spec/expected_mvp_summary.json` |
 | Traceability report | `.venv/bin/python ctr_registry.py` |
 | Benchmark | `.venv/bin/python benchmark.py --runs 5 --warmups 1` (configs defined in README) |
+| Extract the bank source tables to CSV | `.venv/bin/python ctr_source.py --env-file config/env/uat.env --extract data/extract --business-date 2026-12-21` |
+| Regenerate the DDL scripts after a schema change | `.venv/bin/python deploy/generate_ddl.py` (a test fails if they drift) |
+| Retake the UI screenshots | `.venv/bin/python tools/capture_screenshots.py` (UI running; needs Playwright and Chrome) |
 
 ## 10. Stop and clean up
 
@@ -284,7 +341,10 @@ docker compose -f deploy/docker-compose.postgres.yml down
 | Agents and orchestration | `ctr_a2a/` | Platform engineer |
 | Ledger and search | `ctr_postgres.py`, `ctr_search.py`, `ctr_audit.py` | Data engineer |
 | RAG and documents | `ctr_rag.py`, `ctr_vector_oracle.py`, `rag-documents/` | Data engineer + compliance SME |
-| UI | `ctr_ui/` | UI engineer |
+| UI (Streamlit) | `ctr_ui/` | UI engineer |
+| API and React UI | `ctr_api/`, `ctr_web/`, `tools/e2e_react*.py` | UI engineer |
+| Java XML engine | `java-xml/`, `ctr_fincen_xml_java.py` | Filing engineer (keep in step with `ctr_fincen_xml.py`) |
+| Settings and bank source tables | `ctr_env.py`, `config/env/`, `ctr_source.py`, `deploy/ddl/` | Data engineer + DevOps |
 | Pipeline and deployment | `docs/ci/`, `docs/deploy/`, `deploy/` | DevOps |
 Add a `CODEOWNERS` file with real team handles once owners are named, so reviews are requested automatically.
 
@@ -311,6 +371,13 @@ reviewed by someone else; the pipeline (when enabled) is green.
 | `ORA-43853 VECTOR type cannot be used in ... SYSTEM` | You connected as `SYSTEM`. Use the `ctr_rag` user (8.2) |
 | `ORA-01031 insufficient privileges` on CREATE TABLE | Missing grant. Re-run 8.2 |
 | Model download fails (`huggingface.co`) | Step 8.4 |
+| `PermissionError ... readable by other users` loading an env file | `chmod 600 config/env/<env>.env` |
+| `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the DDL scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
+| API returns 401 after a restart | `CTR_API_SECRET` was not set, so tokens were signed with a random secret. Set it |
+| API returns 503 / queue is slow the first time | Database unreachable, or the first queue load is validating holds (about 2 s per 100 alerts) |
+| `CTR_XML_ENGINE=java but 'java' was not found` / `Java classes not found` | Install a JDK and run `./java-xml/build.sh` |
+| Java builder test fails after a change to `ctr_fincen_xml.py` | Port the same change to `CtrxBuilder.java` (output must be byte-identical) |
+| `test_saving_missing_tin_clears_p04a_validations` fails | Extra batches on `data/ui_multidate` polluted the shared ledger. Reprocess: `... orchestrator --batch-id CTR-UI-MULTIDATE --attempt-version v4 --data data/ui_multidate --simulate-approval` (use a new version each time) |
 | Port 8181 busy during a batch | Another run is active; pass `--base-port 9000` |
 | `ORA-12516 listener refused connection` | Too many sessions (Oracle Free is small). Lower `CTR_ORACLE_POOL_MAX`, or run fewer processes |
 | `ORA-01950 no privileges on tablespace` | `ALTER USER ctr_rag QUOTA UNLIMITED ON USERS;` |

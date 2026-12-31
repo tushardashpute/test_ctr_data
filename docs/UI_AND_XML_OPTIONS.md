@@ -97,3 +97,14 @@ the acknowledgement and four deliberately broken files, and that external entiti
 **What this settles:** the JDK validates the FinCEN schema set (including the ISM includes) without rewriting any schema, so a Java XML component is technically viable.
 **What it does not settle:** the builder (about 640 Python lines of FinCEN mapping), business-rule checks, acknowledgement handling and the A2A wrapper are still Python.
 See `java-xml/README.md` for the steps and `docs/UI_AND_XML_OPTIONS.md` section 2 for the estimate. Also noted: `data/runtime/outbound/CTR-LOCAL-20261226.xml` is an old-format file that both validators reject.
+
+## 5. Java XML builder: built and verified
+
+`java-xml/src/ctr/xml/CtrxBuilder.java` renders the CTRX batch; `CTR_XML_ENGINE=java` makes the e-file agent use it. Result: **byte-identical** to the Python builder on
+the 24-, 25- and 35-case fixtures, an amendment, an empty batch and special characters; the XML also passes the Java and Python XSD validators, and a full orchestrator batch
+(six agents, Python business-rule validation, acknowledgement) completed with the Java engine. It needed no libraries: JAXB is not in the JDK any more and Maven/Gradle are not
+installed here, so the builder uses a small JSON reader and an element writer. About 450 lines of Java for about 640 lines of Python.
+
+**Still Python:** case decisions, source data loading, business-rule checks, acknowledgement handling. **Not Java yet:** an A2A agent wrapper (needs the A2A Java SDK; not checked).
+**Maintenance cost:** every change to `ctr_fincen_xml.py` must be repeated in `CtrxBuilder.java`; the byte-equality test makes a missed change fail. If the bank wants Java only, the
+Python builder can be retired once the other pieces move too.
