@@ -8,6 +8,8 @@ and `EFL_BatchAcknowledgementSchema.xsd`. Files are **not** submitted to BSA
 E-Filing. RAG over the official FinCEN PDFs is advisory for review and citation
 only.
 
+> **Running in a bank or another locked-down environment?** Read [Step 8](#step-8---running-in-a-bank-with-the-fewest-permissions) first: it lists the exact permissions each person, account and network path needs.
+
 ## Start here: deploy and run it from zero
 
 Follow the steps in order. Nothing is assumed. Everything here uses **synthetic data only**; nothing is sent to FinCEN.
@@ -336,6 +338,43 @@ CTR_XML_ENGINE=java .venv/bin/python -m ctr_a2a.orchestrator --env-file config/e
 ```
 
 Decisions: both UIs (Streamlit and React) stay as supported options, and Java is the default XML engine (Python is the automatic fallback). Details: [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) sections 7b and 7c.
+
+### Step 8 - Running in a bank with the fewest permissions
+
+Everything above works on a laptop. In a bank you normally cannot be admin, cannot run Docker, and cannot reach the internet. This is what the app really needs, and nothing more.
+
+**Who does what (nobody needs more than their row):**
+
+| Who | Needs | Does NOT need |
+|---|---|---|
+| Run user (a normal service account, never root/Administrator) | Read the code folder; write only `data/runtime`, `logs`, `reports`; read its own env file (`chmod 600`) | sudo, Docker, admin rights, write access to the code |
+| Database account used by the app (`ctr_app`) | `CREATE SESSION` (Oracle) / `LOGIN` + `USAGE` on the schema (PostgreSQL), and `SELECT, INSERT, UPDATE, DELETE` on the ledger tables | `CREATE TABLE`, `DROP`, `DBA`, any rights on other schemas. Tables are made once by a DBA with `deploy/ddl/` |
+| Source tables (`CORE.*`, `REFERENCE.*`) | `SELECT` only, through `11_source_grants.sql` | INSERT/UPDATE/DELETE on bank data. The app only reads the day's data |
+| Network | Outbound to the database port only. The six agents listen on `127.0.0.1` (ports 8181-8186), nothing else | Internet access, inbound ports for the agents. No call goes to FinCEN (real filing is off) |
+
+**Steps for a locked-down server:**
+
+1. **Packages without internet.** On a machine that has internet run `pip download -r requirements.txt -d wheels/` (use the same Python version and OS), copy `wheels/` over, then install with
+   `.venv/bin/pip install --no-index --find-links wheels -r requirements.txt`. Or point pip to the bank's proxy: `pip config set global.index-url <bank proxy URL>`.
+   The React build (`npm run build`) is also done elsewhere; only the built `ctr_web/dist` folder is copied.
+2. **Database objects are made by a DBA, once.** Hand the DBA `deploy/ddl/<postgres|oracle>/` and its README. The app never creates tables: set `CTR_DB_AUTO_DDL=false`
+   and `CTR_UI_SEED_DEMO_USERS=false`. If a table is missing the app stops and names it.
+3. **Secrets in one file per environment**, not in the shell history: copy `config/env/prod.env.example` to `config/env/prod.env`, fill it in, `chmod 600 config/env/prod.env`
+   (the app refuses a file other users can read). Better still, let the bank's secret manager write that file at start-up. Passwords are never printed or logged.
+   Run with `--env-file config/env/prod.env`.
+4. **Writable folders only where needed.** Give the run user write access to `data/runtime`, `logs` and `reports` and read-only access to everything else
+   (`chmod -R a-w` on the code, or mount it read-only). Set `PYTHONDONTWRITEBYTECODE=1` so Python does not try to write into the code folder.
+5. **Expose only the UI, and only through the bank's gateway.** Start Streamlit with `--server.address 127.0.0.1` (and the API with `--host 127.0.0.1`) behind the bank's reverse proxy,
+   which adds HTTPS and single sign-on. Do not publish the agent ports. Replace the demo logins with the bank's SSO before real data (see the checklist in
+   [docs/BANK_DEPLOYMENT.md](docs/BANK_DEPLOYMENT.md)).
+6. **Java is optional.** If the server has no JDK the app uses Python for the XML automatically (a warning is shown). If a JDK is installed but the run user cannot write into
+   `java-xml/`, compile once as the installer (`./java-xml/build.sh`) and ship `java-xml/out`; or set `CTR_XML_ENGINE=python`.
+7. **Real filing stays off.** `CTR_SDTM_ENABLED` is unset. Turning it on needs the SFTP key, the pinned host-key fingerprint, UAT against FinCEN's test service and dual approval; none of that is part of this setup.
+8. **Check before you trust it:** run `.venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/prod.env --batch-id SMOKE-1 --data data/ui_multidate --simulate-approval` on synthetic data only, confirm the batch
+   finishes and the files appear in `data/runtime`, then confirm that the app account cannot create or drop a table (ask the DBA to try `CREATE TABLE` as `ctr_app`: it must fail).
+
+Not covered here and still the bank's call: encryption at rest, retention periods, log shipping, monitoring and a supervised restart of the agents. They are tracked in the checklist in
+[docs/BANK_DEPLOYMENT.md](docs/BANK_DEPLOYMENT.md).
 
 ### If something goes wrong
 
