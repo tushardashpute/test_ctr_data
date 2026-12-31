@@ -352,6 +352,47 @@ Everything above works on a laptop. In a bank you normally cannot be admin, cann
 | Source tables (`CORE.*`, `REFERENCE.*`) | `SELECT` only, through `11_source_grants.sql` | INSERT/UPDATE/DELETE on bank data. The app only reads the day's data |
 | Network | Outbound to the database port only. The six agents listen on `127.0.0.1` (ports 8181-8186), nothing else | Internet access, inbound ports for the agents. No call goes to FinCEN (real filing is off) |
 
+**Which steps need elevated rights, and which do not.** Typical bank case: the DBA creates one schema, gives you a login with rights **on that schema only**, and nothing else.
+The work then splits into three levels:
+
+| Level | What | Who | Elevated? |
+|---|---|---|---|
+| 1. Ask the DBA | Create the schema and the application login; (Oracle) a tablespace quota; allow `CREATE TABLE` + `CREATE SEQUENCE` inside that schema **only for the setup run**; `SELECT` on the bank source tables if you read them directly (the data owner grants it) | DBA / data owner | Yes. Scripts `00_*`, `09_*`, `11_*` (and `10_*` if the bank does not own the tables yet) |
+| 2. Setup run | Create the ledger tables with `01_ledger.sql` and `02_search_index.sql` (and Oracle `04_vector_store.sql` if wanted); `03_grants.sql` only if the app login is a different user than the schema owner | The schema owner, which can be your own login, **or** the DBA | No. Only `CREATE TABLE` in your own schema. Afterwards the DBA can revoke it |
+| 3. Normal running | Agents, UI, API, e-file, reports | The app login | No. `SELECT/INSERT/UPDATE/DELETE` on the ledger tables (and sequence use on PostgreSQL) |
+
+The application itself never creates a schema, user, role, database or extension, and with `CTR_DB_SCHEMA` set it only points its session at your schema. Running with level 3 rights only
+was tested end to end on PostgreSQL: a login with `DML` and no `CREATE` ran a full batch with `CTR_DB_AUTO_DDL=false`.
+
+Make the scripts match the schema name the DBA gave you (the scripts default to `ctr` / `ctr_app`):
+
+```bash
+.venv/bin/python deploy/generate_ddl.py --schema <their_schema> --app-user <their_login> --out deploy/ddl_site
+```
+
+**Message you can send to the DBA** (replace the names; nothing here needs more than the one schema):
+
+```text
+Please create schema <SCHEMA> and a login <APP_LOGIN> for the CTR application (password through the secret manager, not by email).
+1. <APP_LOGIN> can connect and uses only <SCHEMA>.
+2. For the one-off setup, allow <APP_LOGIN> to create tables (and sequences) inside <SCHEMA> only
+   (PostgreSQL: GRANT USAGE, CREATE ON SCHEMA <SCHEMA> TO <APP_LOGIN>;   Oracle: CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, QUOTA on <TABLESPACE>).
+   We will revoke the create right after the tables exist, or you can run deploy/ddl/<postgres|oracle>/01_ledger.sql and 02_search_index.sql yourself as the schema owner.
+3. Day to day, <APP_LOGIN> needs SELECT, INSERT, UPDATE, DELETE on the tables in <SCHEMA> (PostgreSQL also USAGE on the sequences) and nothing else.
+4. Read-only: SELECT on CORE.PARTY, CORE.PARTY_ACCOUNT_RELATIONS, CORE.PARTY_ADDRESS, CORE.ACCOUNT, CORE.BRANCH, <the cash transaction table>,
+   REFERENCE.TRANSACTION_TYPE, REFERENCE.TRANSACTION_TYPE_MAPPING for <APP_LOGIN>.
+No DBA role, no access to other schemas, no database links.
+```
+
+**Check what is missing, with no guessing:** log in as the application login and run
+
+```bash
+.venv/bin/python ctr_permcheck.py --env-file config/env/prod.env --source
+```
+
+It changes nothing. It prints `OK`, or the exact `GRANT` lines to send to the DBA, and it lists rights the login has that are more than it needs at run time (for example `CREATE` left over from setup).
+The PostgreSQL checks were run against a login with partial rights; the Oracle checks are written the same way but have not been run against a real Oracle yet.
+
 **Steps for a locked-down server:**
 
 1. **Packages without internet.** On a machine that has internet run `pip download -r requirements.txt -d wheels/` (use the same Python version and OS), copy `wheels/` over, then install with

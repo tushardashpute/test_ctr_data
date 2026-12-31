@@ -25,3 +25,9 @@ SELECT table_name FROM all_tables WHERE owner = 'CTR' ORDER BY 1;
 ```
 
 You should see both users, the 60 ledger tables listed in `01_ledger.sql`, and `CTR_SEARCH_INDEX`. Connect to `FREEPDB1`. Confirm grants with `SELECT COUNT(*) FROM dba_tab_privs WHERE grantee = 'CTR_APP' AND owner = 'CTR';` (expect 244: SELECT/INSERT/UPDATE/DELETE on 61 tables). `CTR_APP` starts in its own empty schema, so the application must set `CTR_DB_SCHEMA=CTR`.
+
+## When the DBA only gives you one schema
+
+You do not need `00`, `03`, `09`, `10` or `11`. The DBA creates the schema and a login that may create tables in that schema for the setup run. Generate the scripts with the DBA's names
+(`python deploy/generate_ddl.py --schema <schema> --app-user <login> --out deploy/ddl_site`), run `01_ledger.sql` and `02_search_index.sql` as that login, then ask the DBA to revoke the
+create right. Check the result with `python ctr_permcheck.py --env-file <file> --source`. The README, Step 8, has a message to send to the DBA.
