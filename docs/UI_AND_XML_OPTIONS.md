@@ -87,3 +87,13 @@ Run it: `cd ctr_web && npm install && npm run build`, then `python -m uvicorn ct
 
 **Not in the slice (needed for a real replacement):** change step, notes/attachments/RFI, print PDF, SSO/OIDC login, CSRF/HTTPS settings, role-based screen hiding in the front end
 (the API already enforces roles), virtualised table for 50,000 rows, accessibility review, front-end unit tests.
+
+## 4. Java XML agent: first slice built (validation)
+
+`java-xml/` validates CTRX and acknowledgement XML against the official, unmodified FinCEN XSDs using only the JDK (no Maven, no third-party libraries), as a command
+and as a small HTTP service. A contract test (`tests/test_java_xml.py`, 8 tests) shows the Java and Python validators give the same verdict on the sample CTR file,
+the acknowledgement and four deliberately broken files, and that external entities are not fetched.
+
+**What this settles:** the JDK validates the FinCEN schema set (including the ISM includes) without rewriting any schema, so a Java XML component is technically viable.
+**What it does not settle:** the builder (about 640 Python lines of FinCEN mapping), business-rule checks, acknowledgement handling and the A2A wrapper are still Python.
+See `java-xml/README.md` for the steps and `docs/UI_AND_XML_OPTIONS.md` section 2 for the estimate. Also noted: `data/runtime/outbound/CTR-LOCAL-20261226.xml` is an old-format file that both validators reject.

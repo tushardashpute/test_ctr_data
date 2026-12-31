@@ -880,6 +880,11 @@ export CTR_API_SECRET='choose-a-long-random-string'            # signs login tok
 Front-end development: `npm run dev` (port 5173, proxies `/api` to port 8000). API docs: http://localhost:8000/api/docs.
 What it proved and what is missing: [docs/UI_AND_XML_OPTIONS.md](docs/UI_AND_XML_OPTIONS.md) section 3.
 
+## Java XML validator (first slice)
+
+`java-xml/` is a JDK-only validator for CTRX and acknowledgement XML against the official FinCEN XSDs (command line and a small HTTP service), checked against the
+Python validator by `tests/test_java_xml.py`. The XML builder is still Python. Steps and what remains: [java-xml/README.md](java-xml/README.md).
+
 ## Regulation guidance (RAG in the UI)
 
 Retrieval only, no model, nothing here decides eligibility. `ctr_guidance.py` picks topics from facts the rules engine already computed
