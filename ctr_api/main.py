@@ -179,7 +179,66 @@ def alert(alert_id: str, user: dict = Depends(_user)) -> dict[str, Any]:
         raise HTTPException(404, "Alert not found")
     body = {k: v for k, v in detail.items() if k not in HIDDEN_DETAIL_KEYS}
     body["guidance"] = explain_alert(detail, StateStore(ledger))
+    from ctr_ui.alert_edit import can_edit_alert
+
+    body["canEdit"] = can_edit_alert(user["role"], detail["filingStatus"])
     return _clean(body)
+
+
+EDIT_SECTIONS = ("persons", "accounts", "branches", "relationships", "transactions")
+MAX_VALUE_LENGTH = 500
+
+
+class EditBody(BaseModel):
+    persons: list[dict[str, str]] = []
+    accounts: list[dict[str, str]] = []
+    branches: list[dict[str, str]] = []
+    relationships: list[dict[str, str]] = []
+    transactions: list[dict[str, str]] = []
+
+
+def _check_edit_values(body: EditBody) -> None:
+    """Reject values that are too long, contain control characters, or start like a spreadsheet formula (the data is CSV)."""
+    for section in EDIT_SECTIONS:
+        for record in getattr(body, section):
+            for key, value in record.items():
+                if len(value) > MAX_VALUE_LENGTH or any(ord(c) < 32 for c in value):
+                    raise HTTPException(422, f"{section}.{key}: value is too long or has control characters")
+                if value[:1] in {"=", "+", "@"}:
+                    raise HTTPException(422, f"{section}.{key}: value may not start with {value[:1]!r}")
+
+
+@app.get("/api/alerts/{alert_id}/edit")
+def edit_model(alert_id: str, user: dict = Depends(_user)) -> dict[str, Any]:
+    _allow(user, "edit")
+    from ctr_ui.alert_edit import AlertEditError, can_edit_alert, load_alert_edit_model
+
+    try:
+        model = load_alert_edit_model(_ledger(), alert_id)
+    except AlertEditError as error:
+        raise HTTPException(404, str(error)) from None
+    if not can_edit_alert(user["role"], model["filingStatus"]):
+        raise HTTPException(403, f"An alert in {model['filingStatus']} cannot be edited by the {user['role']} role")
+    model.pop("dataDir", None)
+    return _clean(model)
+
+
+@app.put("/api/alerts/{alert_id}/edit")
+def save_edit(alert_id: str, body: EditBody, user: dict = Depends(_user)) -> dict[str, Any]:
+    _allow(user, "edit")
+    from ctr_ui.alert_edit import AlertEditError, save_alert_corrections
+
+    _check_edit_values(body)
+    try:
+        updated = save_alert_corrections(_ledger(), alert_id, user["role"], body.model_dump())
+    except AlertEditError as error:
+        raise HTTPException(409, str(error)) from None
+    invalidate_view()
+    log.info("alert %s corrected by %s", alert_id, user["username"])
+    return _clean({
+        "alertId": alert_id, "filingStatus": updated["filingStatus"],
+        "blockingIssues": updated.get("blockingIssues") or [], "nextStatus": updated.get("nextStatus"),
+    })
 
 
 @app.get("/api/missed")

@@ -67,7 +67,7 @@ version as the reference until the Java one matches. Estimate for CTR only: abou
 ## 3. Vertical slice built (FastAPI + React), what it showed
 
 Built and run on synthetic data: `ctr_api/` (FastAPI, signed expiring bearer token, role checks reusing `ctr_ui.auth`) and `ctr_web/` (React + TypeScript + Vite).
-Screens: login, alerts queue (search, status filter, 100 to 50,000 per page, sortable columns, Previous/Next), alert work item (fields, validations,
+Screens: login, alerts queue, edit alert, (search, status filter, 100 to 50,000 per page, sortable columns, Previous/Next), alert work item (fields, validations,
 "Why this CTR?" regulation references, transactions), Missed CTRs, Ask the regulations. These last two are the screens the Streamlit page no longer shows.
 
 Run it: `cd ctr_web && npm install && npm run build`, then `python -m uvicorn ctr_api.main:app --port 8000` and open http://localhost:8000
@@ -83,5 +83,7 @@ Run it: `cd ctr_web && npm install && npm run build`, then `python -m uvicorn ct
   about 20 ms per alert, so at hundreds of thousands of alerts it must become incremental (re-check only changed alerts), and the queue should be a paged SQL query rather than an in-memory list.
 - Some alerts return transaction rows with mostly empty columns (for example ALERT-cdeaef9d4da781c3 shows only the transaction id and amount): the detail loader's source for those alerts needs a look.
 
-**Not in the slice (needed for a real replacement):** edit and save with validation, change step, notes/attachments/RFI, print PDF, SSO/OIDC login, CSRF/HTTPS settings, role-based screen hiding in the front end
+**Edit and save is now built** (analyst/admin only, server-side role and status checks, rejects over-long values, control characters and spreadsheet-formula prefixes; checked in a real browser: the P04A missing-TIN alert goes from 2 open validations to none and back, screenshot `23-react-edit.png`).
+
+**Not in the slice (needed for a real replacement):** change step, notes/attachments/RFI, print PDF, SSO/OIDC login, CSRF/HTTPS settings, role-based screen hiding in the front end
 (the API already enforces roles), virtualised table for 50,000 rows, accessibility review, front-end unit tests.

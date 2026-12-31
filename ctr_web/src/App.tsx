@@ -30,14 +30,55 @@ function Sources({ items }: { items: Source[] }) {
   return <>{items.map((s, i) => <div key={i}><div className="cite">{s.citation}</div><div className="excerpt">{s.text}</div></div>)}</>;
 }
 
+const SECTIONS: [string, string, string][] = [
+  ["persons", "Person(s) involved", "partyId"], ["accounts", "Accounts", "accountId"], ["branches", "Financial institution / branches", "branchId"],
+  ["relationships", "Relationships", "accountId"], ["transactions", "Transactions", "transactionId"],
+];
+const READ_ONLY = new Set(["partyId", "accountId", "branchId", "transactionId", "ownerPartyId", "institutionId"]);
+
+function EditForm({ id, onClose }: { id: string; onClose: (saved: boolean) => void }) {
+  const [model, setModel] = useState<any>(null);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<any>(null);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { api<any>(`/api/alerts/${encodeURIComponent(id)}/edit`).then(setModel).catch((e) => setError(e.message)); }, [id]);
+  if (error && !model) return <div className="error" role="alert">{error}</div>;
+  if (!model) return <div>Loading…</div>;
+  const hinted = new Set<string>((model.missingHints ?? []).map((h: string[]) => h[1]));
+  const set = (section: string, i: number, key: string, value: string) =>
+    setModel({ ...model, [section]: model[section].map((r: Row, j: number) => (j === i ? { ...r, [key]: value } : r)) });
+  const save = async () => {
+    setSaving(true); setError("");
+    try {
+      const body = Object.fromEntries(SECTIONS.map(([k]) => [k, model[k]]));
+      setResult(await api<any>(`/api/alerts/${encodeURIComponent(id)}/edit`, { method: "PUT", body: JSON.stringify(body) }));
+    } catch (e) { setError((e as Error).message); } finally { setSaving(false); }
+  };
+  return (<div className="card"><h3>Edit alert</h3>
+    {model.missingHints?.length > 0 && <div className="error">Still needs: {model.missingHints.map((h: string[]) => `${h[1]} – ${h[2]}`).join("; ")}</div>}
+    {SECTIONS.map(([key, title, idKey]) => model[key]?.length > 0 && (<div key={key}><h4>{title}</h4>
+      {model[key].map((rec: Row, i: number) => (<div className="card" key={i}>
+        <b>{rec[idKey]}</b>{hinted.has(rec[idKey]) && <span className="error"> · missing information</span>}
+        <div className="grid">{Object.keys(rec).map((f) => (<div className="field" key={f}><label htmlFor={`${key}-${i}-${f}`}>{f}</label>
+          <input id={`${key}-${i}-${f}`} style={{ width: "100%" }} disabled={READ_ONLY.has(f)} value={rec[f] ?? ""} onChange={(e) => set(key, i, f, e.target.value)} /></div>))}</div></div>))}</div>))}
+    {error && <div className="error" role="alert">{error}</div>}
+    {result && (<div role="status" className={result.blockingIssues.length ? "error" : "ok"}>Saved. Status: {result.filingStatus}.
+      {result.blockingIssues.length ? ` ${result.blockingIssues.length} validation(s) still open.` : " No validations are open."}</div>)}
+    <div className="toolbar"><button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save corrections"}</button><button onClick={() => onClose(result !== null)}>Close</button></div>
+  </div>);
+}
+
 function WorkItem({ id, onBack }: { id: string; onBack: () => void }) {
   const [d, setD] = useState<any>(null);
   const [error, setError] = useState("");
-  useEffect(() => { api<any>(`/api/alerts/${encodeURIComponent(id)}`).then(setD).catch((e) => setError(e.message)); }, [id]);
+  const [editing, setEditing] = useState(false);
+  const load = () => api<any>(`/api/alerts/${encodeURIComponent(id)}`).then(setD).catch((e) => setError(e.message));
+  useEffect(() => { load(); }, [id]);
   if (error) return <div className="error">{error}</div>;
   if (!d) return <div>Loading…</div>;
+  if (editing) return <div><button onClick={onBack}>← Back to queue</button><EditForm id={id} onClose={(saved) => { setEditing(false); if (saved) load(); }} /></div>;
   return (<div>
-    <button onClick={onBack}>← Back to queue</button>
+    <button onClick={onBack}>← Back to queue</button>{d.canEdit && <button style={{ marginLeft: 8 }} onClick={() => setEditing(true)}>Edit alert</button>}
     <h2>Work Items &gt; Currency Transaction Report &gt; {d.alertId}<span className="badge">{d.filingStatus}</span></h2>
     <div className="card grid">
       <Field label="Transaction date" value={d.businessDate} /><Field label="Party" value={d.party} /><Field label="Branch" value={d.branchCode} />

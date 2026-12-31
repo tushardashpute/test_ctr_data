@@ -869,7 +869,7 @@ without an approved control framework and compliance review.
 ## API and React front end (prototype)
 
 A second UI is built as a vertical slice: `ctr_api/` (FastAPI over the same Python logic, token login with role checks) and `ctr_web/` (React + TypeScript).
-It has the alerts queue, the alert work item with regulation references, Missed CTRs and Ask the regulations. Streamlit is unchanged.
+It has the alerts queue, the alert work item with regulation references, edit and save of corrections (analyst/admin), Missed CTRs and Ask the regulations. Streamlit is unchanged.
 
 ```bash
 cd ctr_web && npm install && npm run build && cd ..          # needs Node 20+ (tested with 25)
