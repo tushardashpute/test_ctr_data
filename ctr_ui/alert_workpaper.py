@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ctr_a2a.state_store import StateStore, utc_now
-from ctr_graph import GraphMailError, graph_configured, graph_sender, send_graph_mail
+from ctr_graph import GraphMailError, graph_configured, send_graph_mail
 from ctr_mvp.engine import MvpError, _stable_id, write_audit
 from ctr_mvp.guide_ops import add_alert_note
 
@@ -204,7 +204,8 @@ def send_alert_rfi(
     graph_message_id = ""
     send_error = ""
     if graph_configured():
-        from_address = graph_sender() or from_address
+        if "@" not in from_address:
+            raise MvpError("The signed-in user has no mailbox for this RFI email.")
         try:
             sent = send_graph_mail(to_address=to_address, subject=subject, body_text=body_text, sender=from_address)
             send_status = "SENT"

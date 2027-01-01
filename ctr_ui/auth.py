@@ -91,24 +91,28 @@ DEMO_USERS = (
         "display_name": "Operations Viewer",
         "role": "viewer",
         "password": "Viewer123!",
+        "email": "viewer@synthetic.test",
     },
     {
         "username": "analyst",
         "display_name": "BSA Analyst",
         "role": "analyst",
         "password": "Analyst123!",
+        "email": "analyst@synthetic.test",
     },
     {
         "username": "filer",
         "display_name": "CTR Filer",
         "role": "filer",
         "password": "Filer123!",
+        "email": "filer@synthetic.test",
     },
     {
         "username": "admin",
         "display_name": "CTR Admin",
         "role": "admin",
         "password": "Admin123!",
+        "email": "admin@synthetic.test",
     },
 )
 
@@ -191,11 +195,14 @@ def authenticate(username: str, password: str) -> dict[str, str] | None:
         return None
     if not verify_password(password, row["password_salt"], row["password_hash"]):
         return None
+    demo = next((user for user in DEMO_USERS if user["username"] == row["username"]), {})
+    email = str(row["email"] if "email" in row.keys() else demo.get("email") or "").strip()
     return {
         "username": row["username"],
         "display_name": row["display_name"],
         "role": row["role"],
         "role_label": ROLE_LABELS.get(row["role"], row["role"].title()),
+        "email": email,
     }
 
 

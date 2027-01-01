@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import html
+import io
 import os
 import secrets
 import sys
+import zipfile
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -41,17 +43,47 @@ from ctr_ui.mvp_views import (
 )
 
 
+@st.cache_resource
+def _ui_data_generation() -> dict[str, int]:
+    return {"n": 0}
+
+
 def _ui_data_nonce() -> int:
-    return int(st.session_state.get("ui_data_nonce", 0))
+    return int(_ui_data_generation()["n"])
 
 
 def _invalidate_ui_data() -> None:
-    st.session_state["ui_data_nonce"] = _ui_data_nonce() + 1
+    _ui_data_generation()["n"] += 1
 
 
 def _rerun_after_write() -> None:
     _invalidate_ui_data()
     st.rerun()
+
+
+def _fresh_alert_detail(ledger, alert_id: str) -> dict | None:
+    detail = _cached_alert_detail(str(ledger), alert_id, _ui_data_nonce())
+    if detail is None:
+        return None
+    try:
+        from ctr_ui.alert_workpaper import load_alert_workpaper
+
+        workpaper = load_alert_workpaper(ledger, detail["alertId"])
+    except Exception:
+        return detail
+    live = dict(detail)
+    live["notes"] = workpaper["notes"]
+    live["attachments"] = workpaper["attachments"]
+    live["rfiMessages"] = workpaper["rfiMessages"]
+    return live
+
+
+def _newest_first(rows: list[dict]) -> list[dict]:
+    return list(reversed(list(rows or [])))
+
+
+def _set_workpaper_notice(message: str) -> None:
+    st.session_state["workpaper_notice"] = message
 
 
 @st.cache_data(show_spinner=False)
@@ -129,20 +161,19 @@ st.markdown(
       table.queue-table th, table.queue-table td {border:1px solid #d9e2ec; padding:0.38rem 0.5rem; font-size:0.82rem; white-space:nowrap; text-align:left;}
       table.queue-table th {background:#eef3f7; color:#0b3a5b; font-weight:700;}
       table.queue-table tr:nth-child(even) td {background:#f8fafc;}
-      .workpaper-table-wrap {overflow-x:auto; max-width:100%; border:1px solid #c5d0da; margin: 0.35rem 0 0.7rem 0;}
+      .workpaper-table-wrap {overflow:auto; max-width:100%; max-height:280px; border:1px solid #c5d0da; margin: 0.35rem 0 0.7rem 0;}
+      .workpaper-table-wrap thead th {position:sticky; top:0; z-index:1;}
       table.workpaper-table {border-collapse:collapse; width:100%; background:#fff;}
       table.workpaper-table th, table.workpaper-table td {border:1px solid #d9e2ec; padding:0.38rem 0.5rem; font-size:0.82rem; text-align:left; vertical-align:top;}
       table.workpaper-table th {background:#eef3f7; color:#0b3a5b; font-weight:700; white-space:nowrap;}
       table.workpaper-table td {white-space:normal; word-break:break-word;}
+      table.workpaper-table td.nowrap {white-space:nowrap; word-break:normal;}
       table.workpaper-table tr:nth-child(even) td {background:#f8fafc;}
-      button[kind][aria-label="Download attachment"],
-      button[kind][aria-label="Delete attachment"],
-      button[title="Download attachment"],
-      button[title="Delete attachment"] {
-        min-width: 2.45rem !important;
-        width: 2.45rem !important;
-        height: 2.45rem !important;
-        padding: 0.15rem !important;
+      .attach-toolbar-label {font-size: 0.82rem; color: #334e68; margin: 0.15rem 0 0.35rem 0;}
+      [data-testid="stDataFrame"] [data-testid="stElementToolbar"] {display: none !important;}
+      [data-testid="stDataFrame"] [data-testid="stDataFrameResizable"] {
+        border: 1px solid #c5d0da !important;
+        border-radius: 0 !important;
       }
       .section-flag {color:#b91c1c; font-weight:700;}
       .step .label {font-size:0.78rem; color:#52606d; text-transform:uppercase; letter-spacing:0.04em;}
@@ -975,11 +1006,80 @@ def _validation_issue_frame(issues: list[dict]) -> pd.DataFrame:
     )
 
 
+def _attachment_display_path(item: dict) -> str:
+    raw = str(item.get("storage_path") or "")
+    if not raw:
+        return ""
+    path = Path(raw)
+    try:
+        return str(path.resolve().relative_to(Path(_PROJECT_ROOT).resolve()))
+    except (OSError, ValueError):
+        return raw
+
+
+def _selected_attachment_rows(event, attachments: list[dict]) -> list[dict]:
+    rows = list(getattr(getattr(event, "selection", None), "rows", None) or [])
+    selected = []
+    for index in rows:
+        if isinstance(index, int) and 0 <= index < len(attachments):
+            selected.append(attachments[index])
+    return selected
+
+
+def _attachment_download_payload(items: list[dict]) -> tuple[bytes, str, str]:
+    from ctr_mvp.engine import MvpError
+    from ctr_ui.alert_workpaper import read_attachment_bytes
+
+    if not items:
+        raise MvpError("Select one or more attachments to download.")
+    missing = [item.get("file_name") or item.get("attachment_id") for item in items if not Path(item.get("storage_path") or "").exists()]
+    if missing:
+        raise MvpError("One or more stored attachment files are missing from disk.")
+    if len(items) == 1:
+        item = items[0]
+        return (
+            read_attachment_bytes(item["storage_path"]),
+            item.get("file_name") or "attachment",
+            item.get("content_type") or "application/octet-stream",
+        )
+    buffer = io.BytesIO()
+    used_names: set[str] = set()
+    with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for item in items:
+            name = str(item.get("file_name") or item.get("attachment_id") or "attachment")
+            unique = name
+            suffix = 2
+            while unique.lower() in used_names:
+                stem = Path(name).stem
+                ext = Path(name).suffix
+                unique = f"{stem}_{suffix}{ext}"
+                suffix += 1
+            used_names.add(unique.lower())
+            archive.writestr(unique, read_attachment_bytes(item["storage_path"]))
+    return buffer.getvalue(), "attachments.zip", "application/zip"
+
+
+_WORKPAPER_NOWRAP = {
+    "When",
+    "By",
+    "Direction",
+    "Status",
+    "Uploaded Date",
+    "Uploaded By",
+}
+
+
 def _render_workpaper_table(headers: list[str], rows: list[list[object]], empty_message: str) -> None:
     header = "".join(f"<th>{html.escape(column)}</th>" for column in headers)
     if rows:
         body = "".join(
-            "<tr>" + "".join(f"<td>{html.escape(str(cell if cell is not None else ''))}</td>" for cell in row) + "</tr>"
+            "<tr>"
+            + "".join(
+                f'<td{" class=\"nowrap\"" if headers[index] in _WORKPAPER_NOWRAP else ""}>'
+                f"{html.escape(str(cell if cell is not None else ''))}</td>"
+                for index, cell in enumerate(row)
+            )
+            + "</tr>"
             for row in rows
         )
     else:
@@ -993,44 +1093,78 @@ def _render_workpaper_table(headers: list[str], rows: list[list[object]], empty_
     )
 
 
-@st.dialog("Send RFI")
-def _send_rfi_dialog(ledger, alert_id: str, role: str, actor: str, default_to: str) -> None:
-    from ctr_mvp.engine import MvpError
-    from ctr_ui.alert_workpaper import send_alert_rfi
-
-    to_address = st.text_input("To", value=default_to, key=f"rfi_dialog_to_{alert_id}")
-    subject = st.text_input("Subject", value=f"RFI for {ui_alert_id(alert_id)}", key=f"rfi_dialog_subject_{alert_id}")
-    body = st.text_area("Message", key=f"rfi_dialog_body_{alert_id}")
-    send_col, cancel_col = st.columns(2)
-    with send_col:
-        if st.button("Send", type="primary", key=f"rfi_dialog_send_{alert_id}", width="stretch"):
-            try:
-                send_alert_rfi(ledger, alert_id, role, actor, to_address=to_address, subject=subject, body_text=body)
-                _rerun_after_write()
-            except MvpError as exc:
-                st.error(str(exc))
-    with cancel_col:
-        if st.button("Cancel", key=f"rfi_dialog_cancel_{alert_id}", width="stretch"):
-            st.rerun()
+_WORKPAPER_SUBTAB_KEYS = {
+    "notes": "note_subtabs",
+    "attachments": "attach_subtabs",
+    "rfi": "rfi_subtabs",
+}
 
 
-@st.dialog("Delete attachment")
-def _delete_attachment_dialog(ledger, alert_id: str, selected: dict, role: str, actor: str) -> None:
+def _focus_workpaper(section: str, action: str = "view") -> None:
+    st.session_state["workpaper_focus"] = section
+    st.session_state["workpaper_action"] = action
+    st.session_state["workpaper_tabs_nonce"] = int(st.session_state.get("workpaper_tabs_nonce", 0)) + 1
+    prefix = _WORKPAPER_SUBTAB_KEYS[section]
+    st.session_state[f"{prefix}_nonce"] = int(st.session_state.get(f"{prefix}_nonce", 0)) + 1
+
+
+def _workpaper_subtabs(labels: list[str], default_label: str, prefix: str, alert_id: str):
+    nonce = int(st.session_state.get(f"{prefix}_nonce", 0))
+    default = default_label if default_label in labels else labels[0]
+    tabs = st.tabs(labels, default=default, key=f"{prefix}_{alert_id}_{nonce}")
+    return dict(zip(labels, tabs))
+
+
+def _rfi_from_address() -> str:
+    from ctr_graph import graph_configured, mailbox_from_user
+    from ctr_ui.alert_workpaper import DEFAULT_FROM
+
+    from_address = mailbox_from_user(_current_user())
+    if from_address:
+        return from_address
+    if graph_configured():
+        return ""
+    return DEFAULT_FROM
+
+
+@st.dialog("Delete attachments")
+def _delete_attachment_dialog(ledger, alert_id: str, selected_items: list[dict], role: str, actor: str) -> None:
     from ctr_mvp.engine import MvpError
     from ctr_ui.alert_workpaper import delete_alert_attachment
 
-    st.write(f"Delete {selected.get('file_name') or 'this attachment'} from this alert?")
+    selected_items = list(selected_items or [])
+    names = [item.get("file_name") or item.get("attachment_id") or "attachment" for item in selected_items]
+    confirm_key = "_".join(item.get("attachment_id") or "x" for item in selected_items) or "none"
+    if len(names) == 1:
+        st.write(f"Delete {names[0]} from this alert?")
+    else:
+        st.write(f"Delete these {len(names)} attachments from this alert?")
+        for name in names:
+            st.write(f"- {name}")
     delete_col, cancel_col = st.columns(2)
     with delete_col:
-        if st.button("Delete", type="primary", key=f"attach_del_confirm_{selected['attachment_id']}", width="stretch"):
+        if st.button("Delete", type="primary", key=f"attach_del_confirm_{confirm_key}", width="stretch"):
             try:
-                delete_alert_attachment(ledger, alert_id, selected["attachment_id"], role, actor)
-                st.session_state.pop(f"attach_dl_bytes_{alert_id}_{selected['attachment_id']}", None)
+                if not selected_items:
+                    raise MvpError("Select one or more attachments to delete.")
+                for item in selected_items:
+                    delete_alert_attachment(ledger, alert_id, item["attachment_id"], role, actor)
+                    st.session_state.pop(f"attach_dl_bytes_{alert_id}", None)
+                st.session_state.pop(f"attach_dl_name_{alert_id}", None)
+                st.session_state.pop(f"attach_dl_mime_{alert_id}", None)
+                grid_nonce = int(st.session_state.get(f"attach_grid_nonce_{alert_id}", 0))
+                st.session_state.pop(f"attach_grid_{alert_id}_{grid_nonce}", None)
+                st.session_state[f"attach_grid_nonce_{alert_id}"] = grid_nonce + 1
+                deleted = len(selected_items)
+                _set_workpaper_notice(
+                    "Attachment deleted." if deleted == 1 else f"{deleted} attachments deleted."
+                )
+                _focus_workpaper("attachments", "view")
                 _rerun_after_write()
             except MvpError as exc:
                 st.error(str(exc))
     with cancel_col:
-        if st.button("Cancel", key=f"attach_del_cancel_{selected['attachment_id']}", width="stretch"):
+        if st.button("Cancel", key=f"attach_del_cancel_{confirm_key}", width="stretch"):
             st.rerun()
 
 
@@ -1040,8 +1174,6 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
         ATTACH_ROLES,
         NOTE_ROLES,
         RFI_ROLES,
-        delete_alert_attachment,
-        read_attachment_bytes,
         save_alert_attachment,
         save_alert_note,
     )
@@ -1049,167 +1181,278 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
     alert_id = detail["alertId"]
     actor = _actor_name(role)
     st.markdown("### Notes, attachments, and RFI")
+    notice = st.session_state.pop("workpaper_notice", "")
+    if notice:
+        st.success(notice)
     focus = st.session_state.get("workpaper_focus") or "notes"
-    tab_order = ["Notes", "Attachments", "RFI"]
-    if focus == "attachments":
-        tab_order = ["Attachments", "Notes", "RFI"]
-    elif focus == "rfi":
-        tab_order = ["RFI", "Notes", "Attachments"]
-    tabs = dict(zip(tab_order, st.tabs(tab_order)))
+    action = st.session_state.get("workpaper_action") or "view"
+    tab_labels = ["Notes", "Attachments", "RFI"]
+    tab_default = {"notes": "Notes", "attachments": "Attachments", "rfi": "RFI"}.get(focus, "Notes")
+    tabs_nonce = int(st.session_state.get("workpaper_tabs_nonce", 0))
+    tabs = dict(
+        zip(
+            tab_labels,
+            st.tabs(tab_labels, default=tab_default, key=f"workpaper_tabs_{alert_id}_{tabs_nonce}"),
+        )
+    )
     note_tab, attach_tab, rfi_tab = tabs["Notes"], tabs["Attachments"], tabs["RFI"]
     with note_tab:
-        notes = detail.get("notes") or []
-        _render_workpaper_table(
-            ["When", "By", "Note"],
-            [[item.get("created_at"), item.get("actor"), item.get("note_text")] for item in notes],
-            "No notes are stored on this alert.",
-        )
-        if role in NOTE_ROLES:
-            with st.form(f"note_form_{alert_id}"):
-                note = st.text_area("Add Note")
-                submitted = st.form_submit_button("Save note")
-            if submitted:
-                try:
-                    save_alert_note(ledger, alert_id, role, actor, note)
-                    _rerun_after_write()
-                except MvpError as exc:
-                    st.error(str(exc))
+        note_labels = ["View Notes", "Add Note"] if role in NOTE_ROLES else ["View Notes"]
+        note_default = "Add Note" if action == "add" and focus == "notes" else "View Notes"
+        note_inner = _workpaper_subtabs(note_labels, note_default, "note_subtabs", alert_id)
+        with note_inner["View Notes"]:
+            notes = _newest_first(detail.get("notes") or [])
+            if notes:
+                st.caption(f"{len(notes)} note{'s' if len(notes) != 1 else ''}. Newest first.")
+            _render_workpaper_table(
+                ["When", "By", "Note"],
+                [[_display_time(item.get("created_at")), item.get("actor"), item.get("note_text")] for item in notes],
+                "No notes are stored on this alert.",
+            )
+        if "Add Note" in note_inner:
+            with note_inner["Add Note"]:
+                note_nonce = int(st.session_state.get(f"note_form_nonce_{alert_id}", 0))
+                with st.form(f"note_form_{alert_id}_{note_nonce}"):
+                    note = st.text_area("Note", placeholder="Write the review note for this alert.")
+                    submitted = st.form_submit_button("Save note")
+                if submitted:
+                    try:
+                        save_alert_note(ledger, alert_id, role, actor, note)
+                        st.session_state[f"note_form_nonce_{alert_id}"] = note_nonce + 1
+                        _set_workpaper_notice("Note saved.")
+                        _focus_workpaper("notes", "view")
+                        _rerun_after_write()
+                    except MvpError as exc:
+                        st.session_state["workpaper_focus"] = "notes"
+                        st.session_state["workpaper_action"] = "add"
+                        st.error(str(exc))
         else:
             st.caption("This role can view notes.")
     with attach_tab:
-        attachments = detail.get("attachments") or []
-        _render_workpaper_table(
-            ["When", "By", "File", "Type", "Bytes"],
-            [
-                [
-                    item.get("created_at"),
-                    item.get("actor"),
-                    item.get("file_name"),
-                    item.get("content_type"),
-                    item.get("byte_size"),
-                ]
-                for item in attachments
-            ],
-            "No attachments are stored on this alert.",
-        )
-        if attachments:
-            labels = [f"{item['file_name']} · {item['attachment_id']}" for item in attachments]
-            chosen = st.selectbox("View Attachments", labels, key=f"attach_view_{alert_id}")
-            selected = attachments[labels.index(chosen)]
-            path = Path(selected["storage_path"])
-            download_key = f"attach_dl_bytes_{alert_id}_{selected['attachment_id']}"
+        attach_labels = ["View Attachments", "Add Attachments"] if role in ATTACH_ROLES else ["View Attachments"]
+        attach_default = "Add Attachments" if action == "add" and focus == "attachments" else "View Attachments"
+        attach_inner = _workpaper_subtabs(attach_labels, attach_default, "attach_subtabs", alert_id)
+        with attach_inner["View Attachments"]:
+            attachments = _newest_first(detail.get("attachments") or [])
+            grid_nonce = int(st.session_state.get(f"attach_grid_nonce_{alert_id}", 0))
+            refresh_clicked = False
+            delete_clicked = False
             download_clicked = False
-            with st.container(horizontal=True, gap="small", wrap=False):
-                if path.exists():
-                    download_clicked = st.button(
-                        "",
-                        icon=":material/download:",
-                        help="Download attachment",
-                        key=f"attach_dl_prep_{alert_id}_{selected['attachment_id']}",
-                    )
-                else:
-                    st.warning("The stored attachment file is missing from disk.")
+            with st.container(horizontal=True, gap="small", wrap=True):
+                refresh_clicked = st.button("Refresh", key=f"attach_refresh_{alert_id}")
                 if role in ATTACH_ROLES:
-                    if st.button(
-                        "",
-                        icon=":material/delete:",
-                        help="Delete attachment",
-                        key=f"attach_del_{alert_id}_{selected['attachment_id']}",
-                    ):
-                        _delete_attachment_dialog(ledger, alert_id, selected, role, actor)
+                    delete_clicked = st.button("Delete Attachment", key=f"attach_del_btn_{alert_id}")
+                download_clicked = st.button("Download Attachment", key=f"attach_dl_btn_{alert_id}")
+            selected_items: list[dict] = []
+            if attachments:
+                attach_frame = pd.DataFrame(
+                    [
+                        {
+                            "File Name": item.get("file_name") or "",
+                            "File Path": _attachment_display_path(item),
+                            "Uploaded Date": _display_time(item.get("created_at")),
+                            "Uploaded By": item.get("actor") or "",
+                        }
+                        for item in attachments
+                    ]
+                )
+                grid_event = st.dataframe(
+                    attach_frame,
+                    hide_index=True,
+                    width="stretch",
+                    height=min(420, 42 + (36 * max(len(attachments), 1))),
+                    on_select="rerun",
+                    selection_mode="multi-row",
+                    key=f"attach_grid_{alert_id}_{grid_nonce}",
+                    column_config={
+                        "File Name": st.column_config.TextColumn("File Name", width=150),
+                        "File Path": st.column_config.TextColumn("File Path", width=320),
+                        "Uploaded Date": st.column_config.TextColumn("Uploaded Date", width=190),
+                        "Uploaded By": st.column_config.TextColumn("Uploaded By", width=110),
+                    },
+                )
+                selected_items = _selected_attachment_rows(grid_event, attachments)
+            else:
+                _render_workpaper_table(
+                    ["File Name", "File Path", "Uploaded Date", "Uploaded By"],
+                    [],
+                    "No records to show",
+                )
+            if refresh_clicked:
+                _focus_workpaper("attachments", "view")
+                _rerun_after_write()
+            if delete_clicked:
+                _focus_workpaper("attachments", "view")
+                if role not in ATTACH_ROLES:
+                    st.error("This role can view attachments and cannot delete them.")
+                elif not selected_items:
+                    st.error("Select one or more attachments to delete.")
+                else:
+                    _delete_attachment_dialog(ledger, alert_id, selected_items, role, actor)
             if download_clicked:
-                progress = st.progress(0, text="Preparing download...")
-                st.session_state[download_key] = read_attachment_bytes(
-                    path,
-                    progress=lambda pct: progress.progress(pct, text="Preparing download..."),
-                )
-                progress.progress(100, text="Download ready.")
-            if download_key in st.session_state:
-                st.download_button(
-                    "Save downloaded file",
-                    data=st.session_state[download_key],
-                    file_name=selected["file_name"],
-                    mime=selected.get("content_type") or "application/octet-stream",
-                    icon=":material/download:",
-                    key=f"attach_dl_{alert_id}_{selected['attachment_id']}",
-                )
-        if role in ATTACH_ROLES:
-            with st.form(f"attach_form_{alert_id}"):
-                uploaded = st.file_uploader(
-                    "Add Attachments",
-                    type=["pdf", "png", "jpg", "jpeg", "txt", "csv", "xlsx", "docx"],
-                )
-                submitted = st.form_submit_button("Save attachment", icon=":material/upload:")
-            if submitted:
+                _focus_workpaper("attachments", "view")
                 try:
-                    if uploaded is None:
-                        raise MvpError("Choose a file before saving the attachment.")
-                    progress = st.progress(0, text="Saving attachment...")
-                    save_alert_attachment(
-                        ledger,
-                        alert_id,
-                        role,
-                        actor,
-                        uploaded.name,
-                        uploaded.type or "application/octet-stream",
-                        uploaded.getvalue(),
-                        progress=lambda pct: progress.progress(pct, text="Saving attachment..."),
-                    )
-                    progress.progress(100, text="Attachment saved.")
-                    _rerun_after_write()
+                    payload, file_name, mime = _attachment_download_payload(selected_items)
+                    st.session_state[f"attach_dl_bytes_{alert_id}"] = payload
+                    st.session_state[f"attach_dl_name_{alert_id}"] = file_name
+                    st.session_state[f"attach_dl_mime_{alert_id}"] = mime
                 except MvpError as exc:
                     st.error(str(exc))
+            if f"attach_dl_bytes_{alert_id}" in st.session_state:
+                st.download_button(
+                    "Save downloaded file",
+                    data=st.session_state[f"attach_dl_bytes_{alert_id}"],
+                    file_name=st.session_state.get(f"attach_dl_name_{alert_id}") or "attachment",
+                    mime=st.session_state.get(f"attach_dl_mime_{alert_id}") or "application/octet-stream",
+                    icon=":material/download:",
+                    key=f"attach_dl_save_{alert_id}",
+                )
+        if "Add Attachments" in attach_inner:
+            with attach_inner["Add Attachments"]:
+                attach_nonce = int(st.session_state.get(f"attach_uploader_nonce_{alert_id}", 0))
+                with st.form(f"attach_form_{alert_id}_{attach_nonce}"):
+                    uploaded_files = st.file_uploader(
+                        "Choose files",
+                        type=["pdf", "png", "jpg", "jpeg", "txt", "csv", "xlsx", "docx"],
+                        accept_multiple_files=True,
+                        key=f"attach_upload_{alert_id}_{attach_nonce}",
+                    )
+                    submitted = st.form_submit_button("Save attachments", icon=":material/upload:")
+                if submitted:
+                    try:
+                        files = list(uploaded_files or [])
+                        if not files:
+                            raise MvpError("Choose one or more files before saving the attachments.")
+                        prepared = []
+                        for uploaded in files:
+                            payload = uploaded.getvalue()
+                            if not payload:
+                                raise MvpError(f"{uploaded.name} is empty.")
+                            prepared.append((uploaded, payload))
+                        progress = st.progress(0, text="Saving attachments...")
+                        total = len(prepared)
+                        for index, (uploaded, payload) in enumerate(prepared, start=1):
+                            progress.progress(
+                                int((index - 1) * 100 / total),
+                                text=f"Saving {uploaded.name} ({index} of {total})...",
+                            )
+                            save_alert_attachment(
+                                ledger,
+                                alert_id,
+                                role,
+                                actor,
+                                uploaded.name,
+                                uploaded.type or "application/octet-stream",
+                                payload,
+                            )
+                        progress.progress(100, text="Attachments saved.")
+                        st.session_state[f"attach_uploader_nonce_{alert_id}"] = attach_nonce + 1
+                        saved_count = len(prepared)
+                        _set_workpaper_notice(
+                            "Attachment saved." if saved_count == 1 else f"{saved_count} attachments saved."
+                        )
+                        _focus_workpaper("attachments", "view")
+                        _rerun_after_write()
+                    except MvpError as exc:
+                        st.session_state["workpaper_focus"] = "attachments"
+                        st.session_state["workpaper_action"] = "add"
+                        st.error(str(exc))
         else:
             st.caption("This role can view attachments.")
     with rfi_tab:
-        messages = detail.get("rfiMessages") or []
-        _render_workpaper_table(
-            ["When", "Direction", "From", "To", "Subject", "Status", "In reply to", "Message"],
-            [
+        rfi_labels = ["View RFI", "Send RFI"] if role in RFI_ROLES else ["View RFI"]
+        rfi_default = "Send RFI" if action == "add" and focus == "rfi" else "View RFI"
+        rfi_inner = _workpaper_subtabs(rfi_labels, rfi_default, "rfi_subtabs", alert_id)
+        with rfi_inner["View RFI"]:
+            messages = _newest_first(detail.get("rfiMessages") or [])
+            if messages:
+                st.caption(f"{len(messages)} RFI message{'s' if len(messages) != 1 else ''}. Newest first.")
+            _render_workpaper_table(
+                ["When", "Direction", "From", "To", "Subject", "Status", "In reply to", "Message"],
                 [
-                    item.get("created_at"),
-                    item.get("direction"),
-                    item.get("from_address"),
-                    item.get("to_address"),
-                    item.get("subject"),
-                    item.get("send_status") or "",
-                    item.get("in_reply_to_message_id"),
-                    item.get("body_text"),
-                ]
-                for item in messages
-            ],
-            "No RFI is stored on this alert.",
-        )
-        persons = detail.get("persons") or []
-        default_to = next((str(person.get("email") or "") for person in persons if person.get("email")), "")
-        inbound = [item for item in messages if item.get("direction") == "INBOUND"]
-        if role in RFI_ROLES:
-            if st.button("Send RFI", key=f"rfi_send_btn_{alert_id}"):
-                _send_rfi_dialog(ledger, alert_id, role, actor, default_to)
+                    [
+                        _display_time(item.get("created_at")),
+                        item.get("direction"),
+                        item.get("from_address"),
+                        item.get("to_address"),
+                        item.get("subject"),
+                        item.get("send_status") or "",
+                        item.get("in_reply_to_message_id"),
+                        item.get("body_text"),
+                    ]
+                    for item in messages
+                ],
+                "No RFI is stored on this alert.",
+            )
+            inbound = [item for item in messages if item.get("direction") == "INBOUND"]
+            st.markdown("**Incoming RFI**")
+            st.caption("This is incoming RFI.")
+            _render_workpaper_table(
+                ["When", "From", "To", "Subject", "In reply to", "Message"],
+                [
+                    [
+                        _display_time(item.get("created_at")),
+                        item.get("from_address"),
+                        item.get("to_address"),
+                        item.get("subject"),
+                        item.get("in_reply_to_message_id"),
+                        item.get("body_text"),
+                    ]
+                    for item in inbound
+                ],
+                "No incoming RFI is stored on this alert.",
+            )
+            from ctr_graph import graph_configured
+            if graph_configured():
+                st.caption("Outbound RFI email is sent through Microsoft Graph and stored on this alert.")
+            else:
+                st.caption("RFI rows are stored on this local alert workpaper until Microsoft Graph is configured.")
+        if "Send RFI" in rfi_inner:
+            with rfi_inner["Send RFI"]:
+                from ctr_ui.alert_workpaper import send_alert_rfi
+
+                persons = detail.get("persons") or []
+                default_to = next((str(person.get("email") or "") for person in persons if person.get("email")), "")
+                from_address = _rfi_from_address()
+                if from_address:
+                    st.caption(f"From: {from_address}")
+                else:
+                    st.error("The signed-in user has no mailbox for this RFI email.")
+                rfi_nonce = int(st.session_state.get(f"rfi_form_nonce_{alert_id}", 0))
+                with st.form(f"rfi_form_{alert_id}_{rfi_nonce}"):
+                    to_address = st.text_input("To", value=default_to, key=f"rfi_to_{alert_id}_{rfi_nonce}")
+                    subject = st.text_input(
+                        "Subject",
+                        value=f"RFI for {ui_alert_id(alert_id)}",
+                        key=f"rfi_subject_{alert_id}_{rfi_nonce}",
+                    )
+                    body = st.text_area("Message", key=f"rfi_body_{alert_id}_{rfi_nonce}")
+                    submitted = st.form_submit_button("Send RFI", disabled=not from_address)
+                if submitted:
+                    try:
+                        sent = send_alert_rfi(
+                            ledger,
+                            alert_id,
+                            role,
+                            actor,
+                            to_address=to_address,
+                            subject=subject,
+                            body_text=body,
+                            from_address=from_address,
+                        )
+                        st.session_state[f"rfi_form_nonce_{alert_id}"] = rfi_nonce + 1
+                        status = str((sent or {}).get("sendStatus") or "")
+                        _set_workpaper_notice(
+                            "RFI email sent." if status == "SENT" else "RFI saved on this alert."
+                        )
+                        _focus_workpaper("rfi", "view")
+                        _rerun_after_write()
+                    except MvpError as exc:
+                        st.session_state["workpaper_focus"] = "rfi"
+                        st.session_state["workpaper_action"] = "add"
+                        st.error(str(exc))
         else:
             st.caption("This role can view RFI.")
-        st.markdown("**Incoming RFI**")
-        st.caption("This is incoming RFI.")
-        _render_workpaper_table(
-            ["When", "From", "To", "Subject", "In reply to", "Message"],
-            [
-                [
-                    item.get("created_at"),
-                    item.get("from_address"),
-                    item.get("to_address"),
-                    item.get("subject"),
-                    item.get("in_reply_to_message_id"),
-                    item.get("body_text"),
-                ]
-                for item in inbound
-            ],
-            "No incoming RFI is stored on this alert.",
-        )
-        from ctr_graph import graph_configured
-        if graph_configured():
-            st.caption("Outbound RFI email is sent through Microsoft Graph and stored on this alert.")
-        else:
-            st.caption("RFI rows are stored on this local alert workpaper until Microsoft Graph is configured.")
 
 
 def _ack_error_frame(errors: list[dict]) -> pd.DataFrame:
@@ -1463,7 +1706,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.warning("Click an Item ID hyperlink first, then add attachments.")
             else:
                 st.session_state["selected_alert_id"] = alert_id
-                st.session_state["workpaper_focus"] = "attachments"
+                _focus_workpaper("attachments", "add")
                 st.rerun()
     with view_col:
         if st.button("View Attachments", key="queue_view_attachments", width="stretch", wrap=True):
@@ -1471,7 +1714,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.warning("Click an Item ID hyperlink first, then view attachments.")
             else:
                 st.session_state["selected_alert_id"] = alert_id
-                st.session_state["workpaper_focus"] = "attachments"
+                _focus_workpaper("attachments", "view")
                 st.rerun()
     with refresh_col:
         if st.button("Refresh", key="queue_refresh", width="stretch", wrap=True):
@@ -1480,7 +1723,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
     with action_col:
         action = st.selectbox(
             "CTR Actions",
-            ["CTR Actions", "Open alert", "Add Note", "View Notes", "RFI"],
+            ["CTR Actions", "Open alert", "Add Note", "View Notes", "View RFI", "Send RFI"],
             key="queue_ctr_actions",
             label_visibility="collapsed",
         )
@@ -1489,10 +1732,14 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.warning("Click an Item ID hyperlink first.")
             else:
                 st.session_state["selected_alert_id"] = alert_id
-                if action == "Add Note" or action == "View Notes":
-                    st.session_state["workpaper_focus"] = "notes"
-                elif action == "RFI":
-                    st.session_state["workpaper_focus"] = "rfi"
+                if action == "Add Note":
+                    _focus_workpaper("notes", "add")
+                elif action == "View Notes":
+                    _focus_workpaper("notes", "view")
+                elif action == "Send RFI":
+                    _focus_workpaper("rfi", "add")
+                elif action == "View RFI":
+                    _focus_workpaper("rfi", "view")
                 st.session_state["queue_ctr_actions"] = "CTR Actions"
                 st.rerun()
 
@@ -1603,12 +1850,15 @@ def _alert_row_ids(rows: list[dict]) -> list[str]:
 def _close_open_alert() -> None:
     st.session_state.pop("selected_alert_id", None)
     st.session_state.pop("queue_pick", None)
+    st.session_state.pop("workpaper_focus", None)
+    st.session_state.pop("workpaper_action", None)
     _clear_alert_query()
     st.session_state["alert_table_nonce"] = int(st.session_state.get("alert_table_nonce", 0)) + 1
 
 
 def _open_alert_id(alert_id: str, rows: list[dict]) -> None:
     st.session_state["selected_alert_id"] = alert_id
+    _focus_workpaper("notes", "view")
     _set_alert_query(alert_id, rows)
 
 
@@ -1636,7 +1886,7 @@ def _render_open_alert(ledger, selected_alert_id: str, alert_ids: list[str], rol
     with nav_count:
         st.caption(f"Item {current_index + 1} of {len(alert_ids)}")
 
-    detail = _cached_alert_detail(str(ledger), selected_alert_id, _ui_data_nonce())
+    detail = _fresh_alert_detail(ledger, selected_alert_id)
     if detail is None:
         st.warning("The selected alert could not be loaded.")
         return

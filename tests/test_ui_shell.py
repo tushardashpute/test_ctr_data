@@ -169,8 +169,15 @@ def test_open_alert_shows_notes_attachments_rfi_once_at_the_top():
     html = _rendered_html(at)
     headings = [str(item.value) for item in at.markdown if "Notes, attachments, and RFI" in str(item.value)]
     assert len(headings) == 1
-    assert html.count('class="workpaper-table"') >= 3
+    assert html.count('class="workpaper-table"') >= 2
     assert "When" in html and "Note" in html
+    assert any(button.label == "Refresh" for button in at.button)
+    assert any(button.label == "Delete Attachment" for button in at.button)
+    assert any(button.label == "Download Attachment" for button in at.button)
+    tab_labels = [tab.label for tab in at.tabs]
+    assert "View Notes" in tab_labels and "Add Note" in tab_labels
+    assert "View Attachments" in tab_labels and "Add Attachments" in tab_labels
+    assert "View RFI" in tab_labels and "Send RFI" in tab_labels
     assert any(button.label == "Send RFI" for button in at.button)
     assert not any(button.label == "Receive RFI" for button in at.button)
     assert not any(button.label == "Send RFI email" for button in at.button)
@@ -190,9 +197,15 @@ def test_open_alert_shows_notes_attachments_rfi_once_at_the_top():
     assert sum(1 for button in at.button if button.label == "View Notes") == 0
     assert not any(button.label == "Download attachment" for button in at.button)
     assert not any(button.label == "Delete attachment" for button in at.button)
+    attach_frames = [
+        frame.value
+        for frame in at.dataframe
+        if list(getattr(frame.value, "columns", [])) == ["File Name", "File Path", "Uploaded Date", "Uploaded By"]
+    ]
+    assert attach_frames or "No records to show" in html or "File Name" in html
 
 
-def test_attachment_actions_use_compact_download_and_delete_icons():
+def test_attachment_panel_uses_refresh_delete_and_download_toolbar():
     from ctr_ui.alert_workflow import load_alert_detail
     from ctr_ui.alert_workpaper import delete_alert_attachment, save_alert_attachment
 
@@ -216,14 +229,22 @@ def test_attachment_actions_use_compact_download_and_delete_icons():
         created_id = saved["attachmentId"]
     try:
         at.session_state["selected_alert_id"] = alert_id
+        at.session_state["workpaper_focus"] = "attachments"
+        at.session_state["workpaper_action"] = "view"
         at.run()
         assert not at.exception
-        download = next(button for button in at.button if getattr(button, "help", None) == "Download attachment")
-        delete = next(button for button in at.button if getattr(button, "help", None) == "Delete attachment")
-        assert download.label in {"", "Download"}
-        assert delete.label in {"", "Delete"}
-        assert getattr(download, "icon", ":material/download:") in {None, ":material/download:", "download"}
-        assert getattr(delete, "icon", ":material/delete:") in {None, ":material/delete:", "delete"}
+        assert any(button.label == "Refresh" for button in at.button)
+        assert any(button.label == "Delete Attachment" for button in at.button)
+        assert any(button.label == "Download Attachment" for button in at.button)
+        attach_frames = [
+            frame.value
+            for frame in at.dataframe
+            if list(getattr(frame.value, "columns", [])) == ["File Name", "File Path", "Uploaded Date", "Uploaded By"]
+        ]
+        assert attach_frames, "expected the attachments table columns"
+        assert "File Name" in list(attach_frames[0].columns)
+        assert not any(getattr(button, "help", None) == "Download attachment" for button in at.button)
+        assert not any(getattr(button, "help", None) == "Delete attachment" for button in at.button)
     finally:
         if created_id:
             delete_alert_attachment(ledger, alert_id, created_id, "admin", "admin")

@@ -43,9 +43,8 @@ The bank already owns these ETL tables. Do not recreate them. Grant `SELECT` to 
 | `CTR_GRAPH_TENANT_ID` | Microsoft Entra tenant |
 | `CTR_GRAPH_CLIENT_ID` | app registration client id (supplied at application time) |
 | `CTR_GRAPH_CLIENT_SECRET` | app registration client secret (supplied at application time; never commit) |
-| `CTR_GRAPH_SENDER` | mailbox that sends the RFI |
 
-The app uses client credentials against Microsoft Graph `sendMail`. The app registration needs application permission `Mail.Send` on that mailbox. Until these four values are set, Send RFI stores the row locally and does not send mail.
+The app uses client credentials against Microsoft Graph `sendMail`. The sending mailbox is the signed-in user's mail or userPrincipalName from LDAP at send time. The app registration needs application permission `Mail.Send` for those user mailboxes. Until the three Graph app settings are set, Send RFI stores the row locally and does not send mail.
 
 ## API, front end and XML engine
 

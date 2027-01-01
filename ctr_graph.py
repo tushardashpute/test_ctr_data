@@ -6,9 +6,12 @@ they are never logged.
     CTR_GRAPH_TENANT_ID
     CTR_GRAPH_CLIENT_ID
     CTR_GRAPH_CLIENT_SECRET
-    CTR_GRAPH_SENDER          mailbox that sends the RFI, for example ctr-ops@bank.example
 
-When any of those is missing, Graph is treated as not configured and the UI keeps the local RFI row only.
+The sending mailbox is chosen at runtime from the signed-in user. Bank LDAP login supplies
+that user's mail or userPrincipalName. Graph still needs that mailbox on sendMail.
+
+When any of the three app settings is missing, Graph is treated as not configured and the UI
+keeps the local RFI row only.
 """
 from __future__ import annotations
 
@@ -34,13 +37,24 @@ def graph_configured() -> bool:
             "CTR_GRAPH_TENANT_ID",
             "CTR_GRAPH_CLIENT_ID",
             "CTR_GRAPH_CLIENT_SECRET",
-            "CTR_GRAPH_SENDER",
         )
     )
 
 
-def graph_sender() -> str:
-    return os.environ.get("CTR_GRAPH_SENDER", "").strip()
+def mailbox_from_user(user: dict[str, Any] | None) -> str:
+    """Return the signed-in user's mailbox. LDAP login is expected to supply mail or UPN."""
+    user = user or {}
+    for key in ("email", "mail", "upn", "userPrincipalName", "username"):
+        value = str(user.get(key) or "").strip()
+        if "@" in value:
+            return value
+    username = str(user.get("username") or "").strip().lower()
+    try:
+        from ctr_ui.auth import DEMO_USERS
+    except Exception:
+        return ""
+    demo = next((item for item in DEMO_USERS if item["username"] == username), {})
+    return str(demo.get("email") or "").strip()
 
 
 def _token(client: httpx.Client) -> str:
@@ -69,11 +83,13 @@ def _token(client: httpx.Client) -> str:
     return token
 
 
-def send_graph_mail(*, to_address: str, subject: str, body_text: str, sender: str | None = None) -> dict[str, str]:
-    """Send one RFI message as the configured mailbox. Returns Graph identifiers when present."""
+def send_graph_mail(*, to_address: str, subject: str, body_text: str, sender: str) -> dict[str, str]:
+    """Send one RFI message as the runtime sender mailbox. Returns Graph identifiers when present."""
     if not graph_configured():
         raise GraphMailError("Microsoft Graph is not configured.")
-    mailbox = (sender or graph_sender()).strip()
+    mailbox = (sender or "").strip()
+    if "@" not in mailbox:
+        raise GraphMailError("The signed-in user has no mailbox for this RFI email.")
     with httpx.Client() as client:
         token = _token(client)
         response = client.post(
