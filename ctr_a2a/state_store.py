@@ -505,7 +505,17 @@ class StateStore:
         columns = self._workpaper_columns(db)
         if not columns:
             return
-        for column in ("send_status", "graph_message_id", "internet_message_id", "send_error"):
+        for column in (
+            "send_status",
+            "graph_message_id",
+            "internet_message_id",
+            "send_error",
+            "rfi_name",
+            "cc_address",
+            "bcc_address",
+            "template_name",
+            "attach_pdf",
+        ):
             if column not in columns:
                 db.execute(f"ALTER TABLE alert_rfi_message ADD COLUMN {column} TEXT")
 
@@ -513,7 +523,17 @@ class StateStore:
         columns = self._workpaper_columns(db)
         missing = [
             column
-            for column in ("send_status", "graph_message_id", "internet_message_id", "send_error")
+            for column in (
+                "send_status",
+                "graph_message_id",
+                "internet_message_id",
+                "send_error",
+                "rfi_name",
+                "cc_address",
+                "bcc_address",
+                "template_name",
+                "attach_pdf",
+            )
             if column not in columns
         ]
         if missing:

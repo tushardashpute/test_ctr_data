@@ -10,7 +10,7 @@ The ACK state is a local simulated acknowledgement. The UI does not connect to B
 
 MVP coverage tabs show multi-TIN and conductor aggregation, exemptions, MIL, DOEP validation and filing, assignment, GetNext, QA sampling, amendments, audit, retention, purge, internal reporting, and a local automated filing queue.
 
-The page requires login. Demo accounts are stored in the ledger database (PostgreSQL or Oracle) with hashed passwords:
+The page requires login. Local demo accounts are stored in the ledger database (PostgreSQL or Oracle) with hashed passwords. In the bank, set `CTR_AUTH_MODE=ldap` and the LDAP values before starting Streamlit. Create RFI then searches the directory for Sender and To; on a laptop with LDAP off, the same boxes search the demo users and the party emails on the alert.
 
 | Username | Password | Role | Access |
 |---|---|---|---|

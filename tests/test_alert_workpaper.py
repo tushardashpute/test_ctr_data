@@ -77,6 +77,11 @@ def test_alert_notes_attachments_and_rfi_reply_round_trip(tmp_path):
         to_address="party@synthetic.test",
         subject="Need source of funds",
         body_text="Please provide the source of the cash deposit.",
+        cc_address="ops@synthetic.test",
+        bcc_address="audit@synthetic.test",
+        rfi_name="Source of funds",
+        template_name="Source of funds request",
+        attach_pdf=True,
     )
     reply = record_alert_rfi_reply(
         ledger,
@@ -89,6 +94,12 @@ def test_alert_notes_attachments_and_rfi_reply_round_trip(tmp_path):
         body_text="The cash came from a documented sale.",
     )
     paper = load_alert_workpaper(ledger, alert_id)
+    outbound = [item for item in paper["rfiMessages"] if item["message_id"] == sent["messageId"]]
+    assert outbound
+    assert outbound[0]["cc_address"] == "ops@synthetic.test"
+    assert outbound[0]["bcc_address"] == "audit@synthetic.test"
+    assert outbound[0]["rfi_name"] == "Source of funds"
+    assert outbound[0]["attach_pdf"] == "Y"
     assert any(item["note_text"] == "Workpaper note for review" for item in paper["notes"])
     assert any(item["attachment_id"] == saved["attachmentId"] for item in paper["attachments"])
     assert any(item["attachment_id"] == large["attachmentId"] for item in paper["attachments"])

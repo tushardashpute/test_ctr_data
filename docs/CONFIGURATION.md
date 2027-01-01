@@ -36,14 +36,19 @@ set in the real environment overrides the file, so a secret manager or CI can su
 They are read with the same database login (`python ctr_source.py --extract ...`). See [SOURCE_TABLES.md](SOURCE_TABLES.md).
 The bank already owns these ETL tables. Do not recreate them. Grant `SELECT` to the application login.
 
-## LDAP login
+## LDAP login and RFI directory search
+
+Create RFI Sender and To search the directory as the user types a name or email, then let the user select a match. On a laptop with `CTR_AUTH_MODE=local`, the same search uses the demo users and the party emails on the alert.
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `CTR_AUTH_MODE` | `local` | `local` = ledger/demo accounts. `ldap` = bank directory only. `ldap_then_local` = LDAP first, then ledger accounts |
-| `CTR_LDAP_URL` | – | `ldaps://host:636` or `ldap://host:389` |
-| `CTR_LDAP_BASE_DN` | – | search base, for example `DC=bank,DC=example` |
-| `CTR_LDAP_BIND_DN`, `CTR_LDAP_BIND_PASSWORD` | – | service account used to find the user. Prefer the secret manager for the password |
+| `CTR_LDAP_URL` | – | `ldaps://host:636` or `ldap://host:389`. Alias: `LDAP_HOST` + `LDAP_PORT` + `USE_SSL` |
+| `CTR_LDAP_HOST`, `CTR_LDAP_PORT`, `CTR_LDAP_USE_SSL` | `636` / `true` when SSL | used when `CTR_LDAP_URL` is empty. Aliases: `LDAP_HOST`, `LDAP_PORT`, `USE_SSL` |
+| `CTR_LDAP_BASE_DN` | – | search base, for example `DC=bank,DC=example`. Alias: `SEARCH_BASE` |
+| `CTR_LDAP_BIND_DN`, `CTR_LDAP_BIND_PASSWORD` | – | service account used to find the user and to search people. Prefer the secret manager for the password. Aliases: `BIND_USER`, `BIND_PASSWORD` |
+| `CTR_LDAP_USER_SUBTREE` | `true` | search the user base and its children. Alias: `USER_SUBTREE` |
+| `CTR_LDAP_ROLE_BASE`, `CTR_LDAP_ROLE_SUBTREE` | search base / `true` | nested group search. Aliases: `ROLE_BASE`, `ROLE_SUBTREE` |
 | `CTR_LDAP_USER_DN_TEMPLATE` | – | optional direct bind, for example `{username}@bank.example`, when no service account is used |
 | `CTR_LDAP_USER_FILTER` | AD user filter | `{username}` is replaced with the typed login after LDAP escaping |
 | `CTR_LDAP_MAIL_ATTR` | `mail` | mailbox used as the RFI From address |
@@ -52,11 +57,11 @@ The bank already owns these ETL tables. Do not recreate them. Grant `SELECT` to 
 | `CTR_LDAP_GROUP_ATTR` | `memberOf` | groups used to choose the CTR role |
 | `CTR_LDAP_ADMIN_GROUP`, `CTR_LDAP_ANALYST_GROUP`, `CTR_LDAP_FILER_GROUP`, `CTR_LDAP_VIEWER_GROUP` | – | group DN or CN. Highest matching role wins |
 | `CTR_LDAP_DEFAULT_ROLE` | empty | leave empty so a user with no CTR group cannot sign in |
-| `CTR_LDAP_TIMEOUT_SECONDS` | `10` | directory timeout |
+| `CTR_LDAP_TIMEOUT_SECONDS` | `10` | directory timeout. Alias: `TIMEOUT_SECONDS` |
 | `CTR_LDAP_NESTED_GROUPS` | `false` | `true` = also read nested Active Directory groups |
 | `CTR_LDAP_START_TLS` | `false` | `true` = StartTLS on `ldap://` |
 | `CTR_LDAP_TLS_VERIFY` | `true` | `false` only for a lab directory |
-| `CTR_LDAP_CA_CERT` | – | bank CA file when the directory certificate is private |
+| `CTR_LDAP_CA_CERT` | – | bank CA file when the directory certificate is private. Alias: `CA_FILE` |
 
 The same names can be set in `config/env/<env>.env` or exported in the shell. A value already in the environment wins over the file.
 
@@ -67,8 +72,17 @@ The same names can be set in `config/env/<env>.env` or exported in the shell. A 
 | `CTR_GRAPH_TENANT_ID` | Microsoft Entra tenant |
 | `CTR_GRAPH_CLIENT_ID` | app registration client id (supplied at application time) |
 | `CTR_GRAPH_CLIENT_SECRET` | app registration client secret (supplied at application time; never commit) |
+| `CTR_GRAPH_AUTHORITY` | login host. Default `https://login.microsoftonline.com`. Alias: `GRAPH_AUTHORITY` |
+| `CTR_GRAPH_ENDPOINT` | Graph API root. Default `https://graph.microsoft.com/v1.0`. Bank QA uses `https://graph.microsoft.us/v1.0`. Alias: `GRAPH_ENDPOINT` |
+| `CTR_GRAPH_TIMEOUT` | token and send timeout in seconds. Default `30` |
+| `CTR_GRAPH_SENDER_MODE` | `user` (default) sends as the signed-in LDAP mailbox. `rfi_mailbox` sends as `CTR_GRAPH_RFI_MAILBOX` |
+| `CTR_GRAPH_RFI_MAILBOX` | shared RFI mailbox. Used when sender mode is `rfi_mailbox`, or when the signed-in user has no mailbox. Alias: `GRAPH_RFI_MAILBOX` |
+| `CTR_GRAPH_ADMIN_EMAIL` | optional reply-to address on the Graph message. Alias: `GRAPH_ADMIN_EMAIL` |
+| `CTR_GRAPH_PROXY_TYPE` | `none` (default) or `http`. Alias: `GRAPH_PROXY_TYPE` |
+| `CTR_GRAPH_PROXY_HOST` | proxy host when the proxy type is `http`. Alias: `GRAPH_PROXY_HOST` |
+| `CTR_GRAPH_PROXY_PORT` | proxy port. Default `8080`. Alias: `GRAPH_PROXY_PORT` |
 
-The app uses client credentials against Microsoft Graph `sendMail`. The sending mailbox is the signed-in user's mail or userPrincipalName from LDAP at send time. The app registration needs application permission `Mail.Send` for those user mailboxes. Until the three Graph app settings are set, Send RFI stores the row locally and does not send mail.
+The app uses client credentials against Microsoft Graph `sendMail`. The default sending mailbox is the signed-in user's mail or userPrincipalName from LDAP at send time. The app registration needs application permission `Mail.Send` for that mailbox. Until the three Graph app settings are set, Create RFI stores the row locally and does not send mail.
 
 ## API, front end and XML engine
 
@@ -109,6 +123,7 @@ CTR_UI_SEED_DEMO_USERS=false
 CTR_DB_REQUIRE_ENV=true          # PostgreSQL
 CTR_AUTH_MODE=ldap
 CTR_LDAP_URL=ldaps://ldap.bank.example:636
+# or LDAP_HOST=ldap.bank.example LDAP_PORT=636 USE_SSL=true
 CTR_LDAP_BASE_DN=DC=bank,DC=example
 CTR_LDAP_BIND_DN=CN=ctr-ldap,OU=Service,DC=bank,DC=example
 CTR_LDAP_BIND_PASSWORD=...
@@ -125,4 +140,4 @@ The default names are schema `ctr` and application user `ctr_app`; use the gener
 Verified: the scripts were applied on Oracle AI Database 26ai Free and on PostgreSQL 17, and a full batch was run with the
 application login, `CTR_DB_AUTO_DDL=false` and `CTR_DB_SCHEMA` set.
 
-Known limits: use of a non-default `CTR_POC_DB` needs CREATE TABLE. LDAP login is available through `CTR_AUTH_MODE=ldap`.
+Known limits: use of a non-default `CTR_POC_DB` needs CREATE TABLE. LDAP login is available through `CTR_AUTH_MODE=ldap`. Create RFI Sender and To search LDAP when the directory is configured, and search the local demo users and party emails when it is not. Set the bank values in the README section "What to set before you run" before starting the UI.

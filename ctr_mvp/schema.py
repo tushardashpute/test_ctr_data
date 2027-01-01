@@ -183,7 +183,12 @@ CREATE TABLE IF NOT EXISTS alert_rfi_message (
     send_status TEXT,
     graph_message_id TEXT,
     internet_message_id TEXT,
-    send_error TEXT
+    send_error TEXT,
+    rfi_name TEXT,
+    cc_address TEXT,
+    bcc_address TEXT,
+    template_name TEXT,
+    attach_pdf TEXT
 );
 CREATE INDEX IF NOT EXISTS alert_rfi_alert_ix ON alert_rfi_message (alert_id);
 CREATE TABLE IF NOT EXISTS amount_adjustment (

@@ -656,7 +656,12 @@ CREATE TABLE IF NOT EXISTS alert_rfi_message (
     send_status TEXT,
     graph_message_id TEXT,
     internet_message_id TEXT,
-    send_error TEXT
+    send_error TEXT,
+    rfi_name TEXT,
+    cc_address TEXT,
+    bcc_address TEXT,
+    template_name TEXT,
+    attach_pdf TEXT
 );
 
 CREATE INDEX IF NOT EXISTS alert_rfi_alert_ix ON alert_rfi_message (alert_id);
@@ -1231,6 +1236,11 @@ SELECT ctr_ensure_column('alert_rfi_message', 'send_status', 'TEXT');
 SELECT ctr_ensure_column('alert_rfi_message', 'graph_message_id', 'TEXT');
 SELECT ctr_ensure_column('alert_rfi_message', 'internet_message_id', 'TEXT');
 SELECT ctr_ensure_column('alert_rfi_message', 'send_error', 'TEXT');
+SELECT ctr_ensure_column('alert_rfi_message', 'rfi_name', 'TEXT');
+SELECT ctr_ensure_column('alert_rfi_message', 'cc_address', 'TEXT');
+SELECT ctr_ensure_column('alert_rfi_message', 'bcc_address', 'TEXT');
+SELECT ctr_ensure_column('alert_rfi_message', 'template_name', 'TEXT');
+SELECT ctr_ensure_column('alert_rfi_message', 'attach_pdf', 'TEXT');
 SELECT ctr_ensure_column('amount_adjustment', 'transaction_id', 'TEXT');
 SELECT ctr_ensure_column('amount_adjustment', 'original_amount', 'TEXT');
 SELECT ctr_ensure_column('amount_adjustment', 'adjusted_amount', 'TEXT');

@@ -177,8 +177,17 @@ def test_open_alert_shows_notes_attachments_rfi_once_at_the_top():
     tab_labels = [tab.label for tab in at.tabs]
     assert "View Notes" in tab_labels and "Add Note" in tab_labels
     assert "View Attachments" in tab_labels and "Add Attachments" in tab_labels
-    assert "View RFI" in tab_labels and "Send RFI" in tab_labels
-    assert any(button.label == "Send RFI" for button in at.button)
+    assert "View RFI" in tab_labels and "Create RFI" in tab_labels
+    assert any(button.label == "Send" for button in at.button)
+    assert any(button.label == "Cancel" for button in at.button)
+    assert any(box.label == "Templates" for box in at.selectbox)
+    assert any(item.label == "RFI Name" for item in at.text_input)
+    assert any(item.label == "Sender" for item in at.text_input)
+    assert any(item.label == "To" for item in at.text_input)
+    assert any(box.label == "Sender matches" for box in at.selectbox)
+    assert any(box.label == "To matches" for box in at.selectbox)
+    assert any(item.label == "Cc" for item in at.text_input)
+    assert any(item.label == "Bcc" for item in at.text_input)
     assert not any(button.label == "Receive RFI" for button in at.button)
     assert not any(button.label == "Send RFI email" for button in at.button)
     assert not any(button.label == "Save received reply" for button in at.button)

@@ -190,6 +190,10 @@ macOS/Linux:
 Open `http://localhost:8501`. Demo accounts (synthetic, local only) are under "Demo accounts" on the login page:
 `admin`, `analyst`, `viewer`, `filer`. Screenshots of every screen: `docs/SCREENSHOTS.md`.
 
+Before a bank start, set LDAP and, when RFI email is required, Graph. The checklist is in the README section
+[What to set before you run](../README.md#what-to-set-before-you-run). On an open alert, Notes, Attachments, and RFI
+are separate tabs. Create RFI: type a name or email in Sender or To, then select a match.
+
 ## 7b. API and React front end (prototype)
 
 A second UI: `ctr_api/` (FastAPI over the same Python logic, signed login tokens, role checks) and `ctr_web/` (React + TypeScript). It has the alerts queue

@@ -18,6 +18,66 @@ Follow the steps in order. Nothing is assumed. Everything here uses **synthetic 
 $10,000 per person per day), official FinCEN XML files that pass the FinCEN schema check, a simulated acknowledgement,
 and a web screen (the UI) to look at it all.
 
+### What to set before you run
+
+Set the values for the place you are running. Do this before the batch and before the UI. A laptop demo and a bank server do not use the same settings.
+
+#### Laptop / local demo
+
+Finish Step 2 first so the database is running. For PostgreSQL option A, no extra variables are required. For Oracle option B, set the Oracle variables in that step. LDAP and Graph can stay unset on a laptop.
+
+| Setting | Local value | Why |
+|---|---|---|
+| Database | Step 2A PostgreSQL, or Step 2B Oracle | Where alerts, notes, attachments, and RFI are stored |
+| `CTR_AUTH_MODE` | `local` (the default) | Sign in with the demo accounts |
+| `CTR_UI_SEED_DEMO_USERS` | `true` | Creates `viewer`, `analyst`, `filer`, and `admin` |
+| LDAP | leave unset | Create RFI still searches the demo users and the party emails on the alert |
+| Microsoft Graph | leave unset | Create RFI stores the message on the alert and does not send email |
+
+Open http://localhost:8501 and sign in as `admin` / `Admin123!`.
+
+#### Bank / UAT / production
+
+Set these **before** you start the UI or the daily process. Copy a template, fill in the placeholders, and pass the file to both commands:
+
+```powershell
+# Windows
+Copy-Item config\env\uat.env.example config\env\uat.env
+# edit config\env\uat.env
+$env:CTR_ENV_FILE = "config\env\uat.env"
+.venv\Scripts\python -m ctr_a2a.orchestrator --env-file config\env\uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+.venv\Scripts\streamlit run ctr_ui/app.py -- --env-file config\env\uat.env
+```
+
+```bash
+# macOS/Linux
+cp config/env/uat.env.example config/env/uat.env
+chmod 600 config/env/uat.env
+# edit config/env/uat.env
+.venv/bin/python -m ctr_a2a.orchestrator --env-file config/env/uat.env --batch-id MY-BATCH --data data/ui_multidate --simulate-approval
+.venv/bin/streamlit run ctr_ui/app.py -- --env-file config/env/uat.env
+```
+
+Use `config/env/prod.env.example` for production. The full variable list is in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+
+| What | Set this | What happens if it is missing |
+|---|---|---|
+| Database | `CTR_DB_BACKEND`, the connection values, `CTR_DB_SCHEMA`, `CTR_DB_AUTO_DDL=false` | The UI cannot open the ledger |
+| Ledger tables | Schema owner re-runs `deploy/ddl/<postgres\|oracle>/01_ledger.sql` after this code change | Create RFI can fail because `ALERT_RFI_MESSAGE` is missing `rfi_name`, `cc_address`, `bcc_address`, `template_name`, or `attach_pdf` |
+| Demo accounts | `CTR_UI_SEED_DEMO_USERS=false` | The bank UI would still create the synthetic demo logins |
+| Login | `CTR_AUTH_MODE=ldap` | The UI keeps using local demo passwords |
+| LDAP connection | `CTR_LDAP_URL` **or** `LDAP_HOST` + `LDAP_PORT` + `USE_SSL` | LDAP login and directory search cannot connect |
+| LDAP search | `CTR_LDAP_BASE_DN` or `SEARCH_BASE`; bind account `CTR_LDAP_BIND_DN` / `CTR_LDAP_BIND_PASSWORD` or `BIND_USER` / `BIND_PASSWORD` | The app cannot find the user or search Sender / To |
+| LDAP roles | `CTR_LDAP_ADMIN_GROUP`, `CTR_LDAP_ANALYST_GROUP`, `CTR_LDAP_FILER_GROUP`, `CTR_LDAP_VIEWER_GROUP` | A signed-in user with no mapped CTR group cannot enter |
+| Optional LDAP | `USER_SUBTREE`, `ROLE_BASE`, `ROLE_SUBTREE`, `CA_FILE`, `TIMEOUT_SECONDS` | Defaults are subtree search, 10-second timeout, and the normal CA store |
+| Graph send | `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, `CTR_GRAPH_CLIENT_SECRET` | Create RFI still saves the row, and no email is sent |
+| Graph QA, if the bank uses it | `CTR_GRAPH_ENDPOINT=https://graph.microsoft.us/v1.0`, `CTR_GRAPH_AUTHORITY`, timeout `30`, proxy host/port or `none` | The app uses the commercial Graph defaults |
+| Graph sender | Leave `CTR_GRAPH_SENDER_MODE=user` so Graph sends as the Sender chosen on Create RFI. Set `rfi_mailbox` and `CTR_GRAPH_RFI_MAILBOX` only if every RFI must come from one shared mailbox | Create RFI starts with the signed-in user and can change Sender from directory search |
+
+The Graph app registration needs application permission `Mail.Send` for the sending mailbox. Fill the client id and client secret at application time. Never commit them.
+
+Network needed in the bank: outbound to the database, the LDAP port, and Microsoft Graph. Nothing is sent to FinCEN.
+
 ### Step 0 - What to install
 
 | You need | Check it with | Note |
@@ -234,8 +294,8 @@ export CTR_UI_SEED_DEMO_USERS=true                   # local demo logins only
 | `CTR_DB_AUTO_DDL` | `false` (tables were created by the scripts) | `false` |
 | `CTR_UI_SEED_DEMO_USERS` | `false` in the bank | `false` in the bank |
 | `CTR_AUTH_MODE` | `ldap` in the bank | `ldap` in the bank |
-| LDAP | `CTR_LDAP_URL`, `CTR_LDAP_BASE_DN`, bind account, CTR group DNs | same; see [docs/CONFIGURATION.md](docs/CONFIGURATION.md) |
-| Graph RFI | `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, `CTR_GRAPH_CLIENT_SECRET` | same; sender mailbox comes from the signed-in LDAP user |
+| LDAP | `CTR_LDAP_URL` or `LDAP_HOST`/`LDAP_PORT`/`USE_SSL`, search base, bind account, CTR group DNs | same; Create RFI Sender and To search this directory. See [What to set before you run](#what-to-set-before-you-run) |
+| Graph RFI | `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, `CTR_GRAPH_CLIENT_SECRET` | same, plus optional authority, endpoint, proxy, and RFI mailbox; default sender is the mailbox chosen on Create RFI |
 
 ### Step 3 - Check the setup
 
@@ -278,7 +338,7 @@ for the sample data: it deliberately contains bad records so you can see the val
 
 ### Step 5 - Look at the result in the UI
 
-Keep the same database variables set in the UI terminal.
+Keep the same database variables set in the UI terminal. In the bank, also keep the LDAP and Graph values from [What to set before you run](#what-to-set-before-you-run). If you use an env file, start Streamlit with `-- --env-file`.
 
 Windows:
 
@@ -292,7 +352,39 @@ macOS/Linux:
 .venv/bin/streamlit run ctr_ui/app.py
 ```
 
-Open http://localhost:8501 and log in with a demo account (synthetic, local only; shown on the login page): `admin` / `Admin123!`.
+Open http://localhost:8501.
+
+- Local demo: sign in as `admin` / `Admin123!`. Other demo accounts are on the login page.
+- Bank LDAP: sign in with the directory username and password. The role comes from the CTR LDAP groups.
+
+#### UI flow after login
+
+1. The queue lists CTR, MIL, and DOEP alerts for every loaded date. Filter by view, business date, and filing status, or search by alert id.
+2. Click an Item ID. Notes, attachments, and RFI open at the top of that alert. There is no separate case id.
+3. Use the inner tabs:
+   - **Notes:** View Notes / Add Note
+   - **Attachments:** View Attachments / Add Attachments. Save more than one file. Delete one or more selected files.
+   - **RFI:** View RFI / Create RFI
+4. Analyst and admin can edit the alert to correct validations, then change the filing step.
+
+#### Create RFI flow
+
+On **Create RFI**:
+
+1. Choose a template, or leave **Blank Template**.
+2. Enter the RFI name.
+3. **Sender** starts as the signed-in user's mailbox. Type a name or email, wait for **Sender matches**, then select the person. The chosen mailbox becomes From.
+4. **To** starts with a party email when the alert has one. Type a name or email, wait for **To matches**, then select the person. You can also type a full address, or use **Use party emails**.
+5. Optional: Cc, Bcc, subject, message, attachments, and **Attach work item data as PDF**.
+6. Click **Send**. Click **Cancel** to leave the form.
+
+Local demo search uses the synthetic users (`analyst`, `filer`, `admin`, `viewer` at `synthetic.test`) and the party emails on that alert. Bank search uses LDAP with the same Sender and To boxes.
+
+If Graph is not configured, Send stores the RFI on the alert and **View RFI** shows it. If the three Graph app settings are set, Send also emails the message. Graph is not a live BSA filing path.
+
+#### View RFI flow
+
+**View RFI** lists the stored messages newest first, including RFI name, From, To, Cc, subject, and status. Incoming replies stay in the incoming RFI table on the same tab.
 
 ### Step 6 - Use the bank's own source tables instead of the sample CSV files (optional)
 
@@ -427,7 +519,7 @@ The PostgreSQL checks were run against a login with partial rights; the Oracle c
    and `CTR_UI_SEED_DEMO_USERS=false`. If a table is missing the app stops and names it.
 3. **Secrets in one file per environment**, not in the shell history: copy `config/env/prod.env.example` to `config/env/prod.env`, fill it in, `chmod 600 config/env/prod.env`
    (the app refuses a file other users can read). Better still, let the bank's secret manager write that file at start-up. Passwords are never printed or logged.
-   Run with `--env-file config/env/prod.env`.
+   Run with `--env-file config/env/prod.env`. Before the first UI start, fill LDAP (`CTR_AUTH_MODE=ldap` and the directory values) and, when RFI email is required, the three Graph app settings. Re-run `01_ledger.sql` as the schema owner so the RFI columns exist. See [What to set before you run](#what-to-set-before-you-run).
 4. **Writable folders only where needed.** Give the run user write access to `data/runtime`, `logs` and `reports` and read-only access to everything else
    (`chmod -R a-w` on the code, or mount it read-only). Set `PYTHONDONTWRITEBYTECODE=1` so Python does not try to write into the code folder.
 5. **Expose only the UI, and only through the bank's gateway.** Start Streamlit with `--server.address 127.0.0.1` (and the API with `--host 127.0.0.1`) behind the bank's reverse proxy,
@@ -455,6 +547,10 @@ Not covered here and still the bank's call: encryption at rest, retention period
 | `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
 | Oracle UI starts but finds no ledger | The UI terminal is missing `CTR_DB_BACKEND=oracle` and the other `CTR_ORACLE_*` variables, or `CTR_DB_SCHEMA` is not `CTR` |
 | `ORA-00942 table or view does not exist` after Oracle login | `CTR_APP` is looking in its own schema. Set `CTR_DB_SCHEMA=CTR` |
+| LDAP login fails, or Sender / To search finds nobody in the bank | Set `CTR_AUTH_MODE=ldap`, the LDAP URL or host/port, search base, bind account, and the four CTR group DNs. Confirm the UI process can reach the LDAP port |
+| Create RFI search shows only demo users | LDAP is not configured. That is expected on a laptop with `CTR_AUTH_MODE=local` |
+| Create RFI saves, but no email is sent | Set `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, and `CTR_GRAPH_CLIENT_SECRET`, then restart the UI |
+| Create RFI fails on `rfi_name` or another RFI column | `CTR_DB_AUTO_DDL=false`. Re-run `deploy/ddl/<postgres\|oracle>/01_ledger.sql` as the schema owner |
 | Port 8501 or 5434 already in use | Another copy is running; stop it or choose another port (`--server.port 8502`, `CTR_PG_PORT`) |
 | More help | [docs/TEAM_GUIDE.md](docs/TEAM_GUIDE.md) (day-to-day team guide), [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (every variable) |
 
@@ -608,8 +704,10 @@ The UI requires login. Demo roles are `viewer`, `analyst`, `filer`, and `admin`.
 Open one CTR alert work item to review the filing packet, validations,
 persons involved, branch, transactions, and amounts, then change the filing
 step. Analyst and admin can edit the alert to correct validations. Ready to
-e-file stays blocked when validations remain. See `ctr_ui/README.md` for the
-local demo passwords and access rules.
+e-file stays blocked when validations remain. Notes, attachments, and RFI
+are on the open alert. Create RFI searches Sender and To, then you select a
+match. See [Step 5](#step-5---look-at-the-result-in-the-ui) and `ctr_ui/README.md`
+for the local demo passwords and access rules.
 
 The default ledger is the local PostgreSQL 19 database `ctr_poc` on
 `127.0.0.1:5434`. Mock artifacts stay under `data/runtime/`. Override the

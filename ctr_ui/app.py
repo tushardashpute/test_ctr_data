@@ -170,6 +170,12 @@ st.markdown(
       table.workpaper-table td.nowrap {white-space:nowrap; word-break:normal;}
       table.workpaper-table tr:nth-child(even) td {background:#f8fafc;}
       .attach-toolbar-label {font-size: 0.82rem; color: #334e68; margin: 0.15rem 0 0.35rem 0;}
+      .create-rfi-title {font-size: 1.05rem; font-weight: 700; color: #0b3a5b; margin: 0.15rem 0 0.45rem 0;}
+      .rfi-toolbar {
+        border: 1px solid #c5d0da; background: #f4f7fa; padding: 0.25rem 0.45rem; margin: 0.2rem 0 0.35rem 0;
+        font-size: 0.78rem; color: #334e68;
+      }
+      .rfi-attach-empty {color: #627d98; font-size: 0.82rem; margin: 0.35rem 0 0 0;}
       [data-testid="stDataFrame"] [data-testid="stElementToolbar"] {display: none !important;}
       [data-testid="stDataFrame"] [data-testid="stDataFrameResizable"] {
         border: 1px solid #c5d0da !important;
@@ -1128,16 +1134,124 @@ def _workpaper_subtabs(labels: list[str], default_label: str, prefix: str, alert
     return dict(zip(labels, tabs))
 
 
+RFI_TEMPLATES = {
+    "Blank Template": {"name": "", "subject": "", "body": ""},
+    "Source of funds request": {
+        "name": "Source of funds",
+        "subject": "Request for source of funds",
+        "body": "Please provide documents that show the source of the cash for this transaction.",
+    },
+    "Identity document request": {
+        "name": "Identity documents",
+        "subject": "Request for identity documents",
+        "body": "Please provide a copy of a current government identity document for the person named on this alert.",
+    },
+    "Account ownership request": {
+        "name": "Account ownership",
+        "subject": "Request for account ownership information",
+        "body": "Please confirm the account owner and any related beneficial owners for this transaction.",
+    },
+}
+
+
 def _rfi_from_address() -> str:
-    from ctr_graph import graph_configured, mailbox_from_user
+    from ctr_graph import graph_configured, mailbox_from_user, resolve_graph_sender
     from ctr_ui.alert_workpaper import DEFAULT_FROM
 
-    from_address = mailbox_from_user(_current_user())
+    from_address = resolve_graph_sender(mailbox_from_user(_current_user()))
     if from_address:
         return from_address
     if graph_configured():
         return ""
     return DEFAULT_FROM
+
+
+def _rfi_party_emails(detail: dict) -> list[str]:
+    emails: list[str] = []
+    for person in detail.get("persons") or []:
+        email = str(person.get("email") or "").strip()
+        if email and email not in emails:
+            emails.append(email)
+    return emails
+
+
+def _rfi_directory_extras(detail: dict) -> list[dict[str, str]]:
+    from ctr_graph import mailbox_from_user
+    from ctr_ldap import _person_label
+
+    extras: list[dict[str, str]] = []
+    user = _current_user() or {}
+    mailbox = mailbox_from_user(user)
+    if mailbox:
+        person = {
+            "display_name": str(user.get("display_name") or user.get("username") or mailbox),
+            "mail": mailbox,
+            "username": str(user.get("username") or ""),
+            "source": "session",
+        }
+        person["label"] = _person_label(person)
+        extras.append(person)
+    for person in detail.get("persons") or []:
+        email = str(person.get("email") or "").strip()
+        if not email:
+            continue
+        record = {
+            "display_name": str(
+                person.get("displayName")
+                or person.get("name")
+                or " ".join(
+                    part
+                    for part in (person.get("firstName"), person.get("lastOrEntityName"))
+                    if part
+                )
+                or email
+            ),
+            "mail": email,
+            "username": email.split("@", 1)[0],
+            "source": "party",
+        }
+        record["label"] = _person_label(record)
+        extras.append(record)
+    return extras
+
+
+def _split_last_recipient(value: str) -> tuple[list[str], str]:
+    parts = [item.strip() for item in str(value or "").split(",")]
+    if not parts:
+        return [], ""
+    prefix = [item for item in parts[:-1] if item]
+    return prefix, parts[-1]
+
+
+def _search_rfi_directory(query: str, extras: list[dict[str, str]]) -> tuple[list[dict[str, str]], str]:
+    from ctr_ldap import LdapAuthError, search_local_people, search_rfi_people
+
+    try:
+        return search_rfi_people(query, extra=extras), ""
+    except LdapAuthError as exc:
+        return search_local_people(query, extra=extras), str(exc)
+
+
+def _rfi_match_options(people: list[dict[str, str]], placeholder: str) -> tuple[list[str], dict[str, str]]:
+    labels = [str(person.get("label") or person.get("mail") or "") for person in people]
+    labels = [label for label in labels if label]
+    mapping = {
+        str(person.get("label") or person.get("mail") or ""): str(person.get("mail") or "")
+        for person in people
+        if person.get("mail")
+    }
+    return [placeholder, *labels], mapping
+
+
+def _rfi_html_body(text: str, *, bold: bool, italic: bool, underline: bool, align: str) -> str:
+    escaped = html.escape(text or "").replace("\n", "<br>")
+    if bold:
+        escaped = f"<strong>{escaped}</strong>"
+    if italic:
+        escaped = f"<em>{escaped}</em>"
+    if underline:
+        escaped = f"<u>{escaped}</u>"
+    return f'<div style="text-align:{html.escape(align)}">{escaped}</div>'
 
 
 @st.dialog("Delete attachments")
@@ -1373,21 +1487,23 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
         else:
             st.caption("This role can view attachments.")
     with rfi_tab:
-        rfi_labels = ["View RFI", "Send RFI"] if role in RFI_ROLES else ["View RFI"]
-        rfi_default = "Send RFI" if action == "add" and focus == "rfi" else "View RFI"
+        rfi_labels = ["View RFI", "Create RFI"] if role in RFI_ROLES else ["View RFI"]
+        rfi_default = "Create RFI" if action == "add" and focus == "rfi" else "View RFI"
         rfi_inner = _workpaper_subtabs(rfi_labels, rfi_default, "rfi_subtabs", alert_id)
         with rfi_inner["View RFI"]:
             messages = _newest_first(detail.get("rfiMessages") or [])
             if messages:
                 st.caption(f"{len(messages)} RFI message{'s' if len(messages) != 1 else ''}. Newest first.")
             _render_workpaper_table(
-                ["When", "Direction", "From", "To", "Subject", "Status", "In reply to", "Message"],
+                ["When", "RFI Name", "Direction", "From", "To", "Cc", "Subject", "Status", "In reply to", "Message"],
                 [
                     [
                         _display_time(item.get("created_at")),
+                        item.get("rfi_name") or "",
                         item.get("direction"),
                         item.get("from_address"),
                         item.get("to_address"),
+                        item.get("cc_address") or "",
                         item.get("subject"),
                         item.get("send_status") or "",
                         item.get("in_reply_to_message_id"),
@@ -1420,29 +1536,270 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
                 st.caption("Outbound RFI email is sent through Microsoft Graph and stored on this alert.")
             else:
                 st.caption("RFI rows are stored on this local alert workpaper until Microsoft Graph is configured.")
-        if "Send RFI" in rfi_inner:
-            with rfi_inner["Send RFI"]:
-                from ctr_ui.alert_workpaper import send_alert_rfi
+        if "Create RFI" in rfi_inner:
+            with rfi_inner["Create RFI"]:
+                from ctr_mvp.engine import MvpError
+                from ctr_ui.alert_print import alert_pdf_filename, build_alert_pdf
+                from ctr_ui.alert_workpaper import save_alert_attachment, send_alert_rfi
 
-                persons = detail.get("persons") or []
-                default_to = next((str(person.get("email") or "") for person in persons if person.get("email")), "")
-                from_address = _rfi_from_address()
+                party_emails = _rfi_party_emails(detail)
+                default_to = party_emails[0] if party_emails else ""
+                directory_extras = _rfi_directory_extras(detail)
+                default_from = _rfi_from_address()
+                from_address = str(st.session_state.get(f"rfi_from_value_{alert_id}", default_from) or "")
+                st.markdown('<div class="create-rfi-title">Create RFI</div>', unsafe_allow_html=True)
                 if from_address:
                     st.caption(f"From: {from_address}")
                 else:
                     st.error("The signed-in user has no mailbox for this RFI email.")
                 rfi_nonce = int(st.session_state.get(f"rfi_form_nonce_{alert_id}", 0))
-                with st.form(f"rfi_form_{alert_id}_{rfi_nonce}"):
-                    to_address = st.text_input("To", value=default_to, key=f"rfi_to_{alert_id}_{rfi_nonce}")
+                rfi_pick_nonce = int(st.session_state.get(f"rfi_pick_nonce_{alert_id}", 0))
+                template_name = st.selectbox(
+                    "Templates",
+                    list(RFI_TEMPLATES),
+                    key=f"rfi_template_{alert_id}_{rfi_nonce}",
+                )
+                applied_template = st.session_state.get(f"rfi_template_applied_{alert_id}")
+                if applied_template != template_name:
+                    spec = RFI_TEMPLATES[template_name]
+                    st.session_state[f"rfi_name_value_{alert_id}"] = spec["name"]
+                    st.session_state[f"rfi_subject_value_{alert_id}"] = spec["subject"] or f"RFI for {ui_alert_id(alert_id)}"
+                    st.session_state[f"rfi_body_value_{alert_id}"] = spec["body"]
+                    st.session_state[f"rfi_template_applied_{alert_id}"] = template_name
+                    if applied_template is not None:
+                        next_nonce = rfi_nonce + 1
+                        st.session_state[f"rfi_form_nonce_{alert_id}"] = next_nonce
+                        st.session_state[f"rfi_template_{alert_id}_{next_nonce}"] = template_name
+                        st.rerun()
+                name_col, attach_col = st.columns([3.2, 1.3])
+                with attach_col:
+                    with st.container(border=True):
+                        st.markdown("**Attachments**")
+                        rfi_files = st.file_uploader(
+                            "Add attachments",
+                            type=["pdf", "png", "jpg", "jpeg", "txt", "csv", "xlsx", "docx"],
+                            accept_multiple_files=True,
+                            key=f"rfi_attach_{alert_id}_{rfi_nonce}",
+                            label_visibility="collapsed",
+                        )
+                        if rfi_files:
+                            st.caption(", ".join(item.name for item in rfi_files))
+                        else:
+                            st.markdown('<div class="rfi-attach-empty">No Attachments Selected</div>', unsafe_allow_html=True)
+                with name_col:
+                    rfi_name = st.text_input(
+                        "RFI Name",
+                        value=st.session_state.get(f"rfi_name_value_{alert_id}", ""),
+                        key=f"rfi_name_{alert_id}_{rfi_nonce}",
+                    )
+                    sender_text = st.text_input(
+                        "Sender",
+                        value=st.session_state.get(f"rfi_from_value_{alert_id}", default_from),
+                        key=f"rfi_sender_{alert_id}_{rfi_nonce}_{rfi_pick_nonce}",
+                        help="Type a name or email, then select a directory match.",
+                    )
+                    sender_query = sender_text.strip()
+                    if "@" in sender_query:
+                        sender_query = sender_query.split("@", 1)[0]
+                    sender_people, sender_search_error = _search_rfi_directory(sender_query, directory_extras)
+                    if sender_search_error:
+                        st.warning(sender_search_error)
+                    sender_options, sender_map = _rfi_match_options(sender_people, "Select a sender")
+                    sender_choice = st.selectbox(
+                        "Sender matches",
+                        sender_options,
+                        key=f"rfi_sender_match_{alert_id}_{rfi_nonce}_{rfi_pick_nonce}",
+                    )
+                    if (
+                        sender_choice != "Select a sender"
+                        and st.session_state.get(f"rfi_sender_applied_{alert_id}") != sender_choice
+                    ):
+                        chosen_sender = sender_map.get(sender_choice, "")
+                        if chosen_sender:
+                            st.session_state[f"rfi_sender_applied_{alert_id}"] = sender_choice
+                            st.session_state[f"rfi_from_value_{alert_id}"] = chosen_sender
+                            st.session_state[f"rfi_pick_nonce_{alert_id}"] = rfi_pick_nonce + 1
+                            st.rerun()
+                    if sender_choice in sender_map:
+                        from_address = sender_map[sender_choice]
+                        st.session_state[f"rfi_from_value_{alert_id}"] = from_address
+                    elif "@" in sender_text and sender_text.strip() != from_address:
+                        from_address = sender_text.strip()
+                        st.session_state[f"rfi_from_value_{alert_id}"] = from_address
+                    to_address = st.text_input(
+                        "To",
+                        value=st.session_state.get(f"rfi_to_value_{alert_id}", default_to),
+                        key=f"rfi_to_{alert_id}_{rfi_nonce}_{rfi_pick_nonce}",
+                        help="Type a name or email, then select a directory match.",
+                    )
+                    st.session_state[f"rfi_to_value_{alert_id}"] = to_address
+                    _to_prefix, to_query = _split_last_recipient(to_address)
+                    to_people, to_search_error = _search_rfi_directory(to_query, directory_extras)
+                    if to_search_error and to_search_error != sender_search_error:
+                        st.warning(to_search_error)
+                    to_options, to_map = _rfi_match_options(to_people, "Select a recipient")
+                    to_choice = st.selectbox(
+                        "To matches",
+                        to_options,
+                        key=f"rfi_to_match_{alert_id}_{rfi_nonce}_{rfi_pick_nonce}",
+                    )
+                    if (
+                        to_choice != "Select a recipient"
+                        and st.session_state.get(f"rfi_to_applied_{alert_id}") != to_choice
+                    ):
+                        chosen_to = to_map.get(to_choice, "")
+                        if chosen_to:
+                            prefix, token = _split_last_recipient(to_address)
+                            recipients = list(prefix)
+                            if token and "@" in token and token.lower() != chosen_to.lower():
+                                recipients.append(token)
+                            if chosen_to.lower() not in {item.lower() for item in recipients}:
+                                recipients.append(chosen_to)
+                            next_to = ", ".join(recipients)
+                            st.session_state[f"rfi_to_applied_{alert_id}"] = to_choice
+                            st.session_state[f"rfi_to_value_{alert_id}"] = next_to
+                            st.session_state[f"rfi_pick_nonce_{alert_id}"] = rfi_pick_nonce + 1
+                            st.rerun()
+                    if to_choice in to_map:
+                        prefix, token = _split_last_recipient(to_address)
+                        if not token or "@" not in token:
+                            recipients = list(prefix)
+                            chosen_to = to_map[to_choice]
+                            if chosen_to.lower() not in {item.lower() for item in recipients}:
+                                recipients.append(chosen_to)
+                            to_address = ", ".join(recipients)
+                            st.session_state[f"rfi_to_value_{alert_id}"] = to_address
+                    if party_emails and st.button(
+                        "Use party emails",
+                        key=f"rfi_party_pick_{alert_id}_{rfi_nonce}",
+                        help="Fill To with the party emails on this alert",
+                    ):
+                        st.session_state[f"rfi_to_value_{alert_id}"] = ", ".join(party_emails)
+                        st.session_state[f"rfi_pick_nonce_{alert_id}"] = rfi_pick_nonce + 1
+                        st.rerun()
+                    cc_address = st.text_input("Cc", key=f"rfi_cc_{alert_id}_{rfi_nonce}")
+                    bcc_address = st.text_input("Bcc", key=f"rfi_bcc_{alert_id}_{rfi_nonce}")
                     subject = st.text_input(
                         "Subject",
-                        value=f"RFI for {ui_alert_id(alert_id)}",
+                        value=st.session_state.get(
+                            f"rfi_subject_value_{alert_id}",
+                            f"RFI for {ui_alert_id(alert_id)}",
+                        ),
                         key=f"rfi_subject_{alert_id}_{rfi_nonce}",
                     )
-                    body = st.text_area("Message", key=f"rfi_body_{alert_id}_{rfi_nonce}")
-                    submitted = st.form_submit_button("Send RFI", disabled=not from_address)
-                if submitted:
+                    attach_pdf = st.checkbox(
+                        "Attach work item data as PDF",
+                        key=f"rfi_attach_pdf_{alert_id}_{rfi_nonce}",
+                    )
+                style_cols = st.columns([2.2, 0.7, 0.7, 0.7, 1.4, 3])
+                with style_cols[0]:
+                    paragraph = st.selectbox(
+                        "Paragraph",
+                        ["Paragraph", "Heading"],
+                        key=f"rfi_paragraph_{alert_id}_{rfi_nonce}",
+                        label_visibility="collapsed",
+                    )
+                with style_cols[1]:
+                    bold = st.checkbox("B", key=f"rfi_bold_{alert_id}_{rfi_nonce}")
+                with style_cols[2]:
+                    italic = st.checkbox("I", key=f"rfi_italic_{alert_id}_{rfi_nonce}")
+                with style_cols[3]:
+                    underline = st.checkbox("U", key=f"rfi_underline_{alert_id}_{rfi_nonce}")
+                with style_cols[4]:
+                    align = st.selectbox(
+                        "Align",
+                        ["left", "center", "right"],
+                        key=f"rfi_align_{alert_id}_{rfi_nonce}",
+                        label_visibility="collapsed",
+                    )
+                body = st.text_area(
+                    "Message",
+                    value=st.session_state.get(f"rfi_body_value_{alert_id}", ""),
+                    height=220,
+                    key=f"rfi_body_{alert_id}_{rfi_nonce}",
+                    label_visibility="collapsed",
+                )
+                body_to_send = f"# {body}" if paragraph == "Heading" else body
+                html_text = _rfi_html_body(
+                    body_to_send,
+                    bold=bold,
+                    italic=italic,
+                    underline=underline,
+                    align=align,
+                )
+                action_left, send_col, cancel_col = st.columns([6, 1, 1])
+                with send_col:
+                    send_clicked = st.button(
+                        "Send",
+                        type="primary",
+                        disabled=not from_address,
+                        key=f"rfi_send_{alert_id}_{rfi_nonce}",
+                        width="stretch",
+                    )
+                with cancel_col:
+                    cancel_clicked = st.button(
+                        "Cancel",
+                        key=f"rfi_cancel_{alert_id}_{rfi_nonce}",
+                        width="stretch",
+                    )
+                if cancel_clicked:
+                    for key in (
+                        f"rfi_name_value_{alert_id}",
+                        f"rfi_subject_value_{alert_id}",
+                        f"rfi_body_value_{alert_id}",
+                        f"rfi_to_value_{alert_id}",
+                        f"rfi_from_value_{alert_id}",
+                        f"rfi_sender_applied_{alert_id}",
+                        f"rfi_to_applied_{alert_id}",
+                        f"rfi_pick_nonce_{alert_id}",
+                        f"rfi_template_applied_{alert_id}",
+                    ):
+                        st.session_state.pop(key, None)
+                    st.session_state[f"rfi_form_nonce_{alert_id}"] = rfi_nonce + 1
+                    _focus_workpaper("rfi", "view")
+                    st.rerun()
+                if send_clicked:
                     try:
+                        prepared_attachments = []
+                        for uploaded in rfi_files or []:
+                            payload = uploaded.getvalue()
+                            if not payload:
+                                raise MvpError(f"{uploaded.name} is empty.")
+                            prepared_attachments.append(
+                                {
+                                    "name": uploaded.name,
+                                    "contentType": uploaded.type or "application/octet-stream",
+                                    "payload": payload,
+                                }
+                            )
+                            save_alert_attachment(
+                                ledger,
+                                alert_id,
+                                role,
+                                actor,
+                                uploaded.name,
+                                uploaded.type or "application/octet-stream",
+                                payload,
+                            )
+                        if attach_pdf:
+                            pdf_bytes = build_alert_pdf(detail)
+                            pdf_name = alert_pdf_filename(detail)
+                            prepared_attachments.append(
+                                {
+                                    "name": pdf_name,
+                                    "contentType": "application/pdf",
+                                    "payload": pdf_bytes,
+                                }
+                            )
+                            save_alert_attachment(
+                                ledger,
+                                alert_id,
+                                role,
+                                actor,
+                                pdf_name,
+                                "application/pdf",
+                                pdf_bytes,
+                            )
                         sent = send_alert_rfi(
                             ledger,
                             alert_id,
@@ -1450,9 +1807,29 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
                             actor,
                             to_address=to_address,
                             subject=subject,
-                            body_text=body,
+                            body_text=body_to_send,
                             from_address=from_address,
+                            cc_address=cc_address,
+                            bcc_address=bcc_address,
+                            rfi_name=rfi_name,
+                            template_name=template_name,
+                            attach_pdf=attach_pdf,
+                            attachments=prepared_attachments,
+                            html_body=True,
+                            html_text=html_text,
                         )
+                        for key in (
+                            f"rfi_name_value_{alert_id}",
+                            f"rfi_subject_value_{alert_id}",
+                            f"rfi_body_value_{alert_id}",
+                            f"rfi_to_value_{alert_id}",
+                            f"rfi_from_value_{alert_id}",
+                            f"rfi_sender_applied_{alert_id}",
+                            f"rfi_to_applied_{alert_id}",
+                            f"rfi_pick_nonce_{alert_id}",
+                            f"rfi_template_applied_{alert_id}",
+                        ):
+                            st.session_state.pop(key, None)
                         st.session_state[f"rfi_form_nonce_{alert_id}"] = rfi_nonce + 1
                         status = str((sent or {}).get("sendStatus") or "")
                         _set_workpaper_notice(
@@ -1736,7 +2113,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
     with action_col:
         action = st.selectbox(
             "CTR Actions",
-            ["CTR Actions", "Open alert", "Add Note", "View Notes", "View RFI", "Send RFI"],
+            ["CTR Actions", "Open alert", "Add Note", "View Notes", "View RFI", "Create RFI"],
             key="queue_ctr_actions",
             label_visibility="collapsed",
         )
@@ -1749,7 +2126,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                     _focus_workpaper("notes", "add")
                 elif action == "View Notes":
                     _focus_workpaper("notes", "view")
-                elif action == "Send RFI":
+                elif action in {"Send RFI", "Create RFI"}:
                     _focus_workpaper("rfi", "add")
                 elif action == "View RFI":
                     _focus_workpaper("rfi", "view")

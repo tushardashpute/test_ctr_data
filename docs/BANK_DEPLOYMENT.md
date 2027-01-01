@@ -21,7 +21,8 @@ Nothing here has been run against Oracle, Docker or a pipeline.
 - Add an Oracle vector index only when the corpus is large; at this size exact search is fine.
 
 ## Bank-readiness checklist (not done yet)
-- Authentication: set `CTR_AUTH_MODE=ldap` and the `CTR_LDAP_*` values; never ship demo passwords.
+- Authentication: set `CTR_AUTH_MODE=ldap` and the `CTR_LDAP_*` values (or the host/port aliases in `docs/CONFIGURATION.md`); never ship demo passwords. Create RFI Sender and To search that directory.
+- RFI email: set `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, and `CTR_GRAPH_CLIENT_SECRET` at application time. Until those three are set, Create RFI stores the row and does not send mail. Re-run `01_ledger.sql` so the RFI columns exist when `CTR_DB_AUTO_DDL=false`.
 - PII: the POC uses synthetic data. Real CTR data needs encryption at rest and in transit, field-level access
   control, and log review (the PII-safe logger is an allowlist, keep it that way).
 - Real filing: `ctr_sdtm.py` stays disabled; enable only in the bank's approved environment, after UAT against

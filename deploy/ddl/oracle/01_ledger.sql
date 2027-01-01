@@ -822,7 +822,12 @@ CREATE TABLE IF NOT EXISTS alert_rfi_message (
     send_status VARCHAR2(4000),
     graph_message_id VARCHAR2(4000),
     internet_message_id VARCHAR2(4000),
-    send_error CLOB
+    send_error CLOB,
+    rfi_name VARCHAR2(4000),
+    cc_address VARCHAR2(4000),
+    bcc_address VARCHAR2(4000),
+    template_name VARCHAR2(4000),
+    attach_pdf VARCHAR2(4000)
 );
 
 CREATE INDEX IF NOT EXISTS alert_rfi_alert_ix ON alert_rfi_message (alert_id);
@@ -1913,6 +1918,16 @@ BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'GRAPH_MESSAGE_ID', 'VARCHAR2
 BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'INTERNET_MESSAGE_ID', 'VARCHAR2(4000)'); END;
 /
 BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'SEND_ERROR', 'CLOB'); END;
+/
+BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'RFI_NAME', 'VARCHAR2(4000)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'CC_ADDRESS', 'VARCHAR2(4000)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'BCC_ADDRESS', 'VARCHAR2(4000)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'TEMPLATE_NAME', 'VARCHAR2(4000)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'ALERT_RFI_MESSAGE', 'ATTACH_PDF', 'VARCHAR2(4000)'); END;
 /
 BEGIN ctr_ensure_column(USER, 'AMOUNT_ADJUSTMENT', 'TRANSACTION_ID', 'VARCHAR2(4000)'); END;
 /
