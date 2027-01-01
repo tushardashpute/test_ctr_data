@@ -107,7 +107,7 @@ def login(body: Login) -> dict[str, Any]:
         raise HTTPException(503, "The ledger database is not available") from None
     if user is None:
         raise HTTPException(401, "Wrong username or password")
-    safe = {k: user[k] for k in ("username", "display_name", "role", "role_label") if k in user}
+    safe = {k: user[k] for k in ("username", "display_name", "role", "role_label", "email", "mail", "upn") if k in user}
     return {"token": _signer.dumps(safe), "user": safe, "expiresInHours": TOKEN_HOURS}
 
 

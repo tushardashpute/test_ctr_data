@@ -233,6 +233,9 @@ export CTR_UI_SEED_DEMO_USERS=true                   # local demo logins only
 | `CTR_DB_SCHEMA` | the existing schema | the existing schema (owner) |
 | `CTR_DB_AUTO_DDL` | `false` (tables were created by the scripts) | `false` |
 | `CTR_UI_SEED_DEMO_USERS` | `false` in the bank | `false` in the bank |
+| `CTR_AUTH_MODE` | `ldap` in the bank | `ldap` in the bank |
+| LDAP | `CTR_LDAP_URL`, `CTR_LDAP_BASE_DN`, bind account, CTR group DNs | same; see [docs/CONFIGURATION.md](docs/CONFIGURATION.md) |
+| Graph RFI | `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, `CTR_GRAPH_CLIENT_SECRET` | same; sender mailbox comes from the signed-in LDAP user |
 
 ### Step 3 - Check the setup
 
@@ -372,7 +375,7 @@ Everything above works on a laptop. In a bank you normally cannot be admin, cann
 | Run user (a normal service account, never root/Administrator) | Read the code folder; write only `data/runtime`, `logs`, `reports`; read its own env file (`chmod 600`); for Oracle, read Instant Client and set `CTR_ORACLE_CLIENT_LIB` | sudo, Docker, admin rights, write access to the code |
 | Database account used by the app (`ctr_app`) | `CREATE SESSION` (Oracle) / `LOGIN` + `USAGE` on the schema (PostgreSQL), and `SELECT, INSERT, UPDATE, DELETE` on the ledger tables | `CREATE TABLE`, `DROP`, `DBA`, any rights on other schemas. Tables are made once by a DBA with `deploy/ddl/` |
 | Source tables (`CORE.*`, `REFERENCE.*`) | `SELECT` only, through `11_source_grants.sql` | INSERT/UPDATE/DELETE on bank data. The app only reads the day's data |
-| Network | Outbound to the database port only. The six agents listen on `127.0.0.1` (ports 8181-8186), nothing else | Internet access, inbound ports for the agents. No call goes to FinCEN (real filing is off) |
+| Network | Outbound to the database port, the bank LDAP port, and Microsoft Graph when RFI email is enabled. The six agents listen on `127.0.0.1` (ports 8181-8186), nothing else | Internet access beyond Graph, inbound ports for the agents. No call goes to FinCEN (real filing is off) |
 
 **Which steps need elevated rights, and which do not.** Typical bank case: the DBA creates one schema, gives you a login with rights **on that schema only**, and nothing else.
 The work then splits into three levels:

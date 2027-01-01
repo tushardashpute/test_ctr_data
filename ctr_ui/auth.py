@@ -181,7 +181,7 @@ def ensure_auth_store() -> None:
     _AUTH_READY = True
 
 
-def authenticate(username: str, password: str) -> dict[str, str] | None:
+def authenticate_local(username: str, password: str) -> dict[str, str] | None:
     ensure_auth_store()
     cleaned = username.strip().lower()
     if not cleaned or not password:
@@ -204,6 +204,24 @@ def authenticate(username: str, password: str) -> dict[str, str] | None:
         "role_label": ROLE_LABELS.get(row["role"], row["role"].title()),
         "email": email,
     }
+
+
+def authenticate(username: str, password: str) -> dict[str, str] | None:
+    from ctr_ldap import LdapAuthError, auth_mode, authenticate_ldap
+
+    mode = auth_mode()
+    if mode in {"ldap", "ldap_then_local"}:
+        try:
+            user = authenticate_ldap(username, password)
+        except LdapAuthError:
+            if mode == "ldap":
+                raise
+            user = None
+        if user is not None:
+            return user
+        if mode == "ldap":
+            return None
+    return authenticate_local(username, password)
 
 
 def list_users() -> list[dict[str, Any]]:

@@ -36,6 +36,30 @@ set in the real environment overrides the file, so a secret manager or CI can su
 They are read with the same database login (`python ctr_source.py --extract ...`). See [SOURCE_TABLES.md](SOURCE_TABLES.md).
 The bank already owns these ETL tables. Do not recreate them. Grant `SELECT` to the application login.
 
+## LDAP login
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `CTR_AUTH_MODE` | `local` | `local` = ledger/demo accounts. `ldap` = bank directory only. `ldap_then_local` = LDAP first, then ledger accounts |
+| `CTR_LDAP_URL` | – | `ldaps://host:636` or `ldap://host:389` |
+| `CTR_LDAP_BASE_DN` | – | search base, for example `DC=bank,DC=example` |
+| `CTR_LDAP_BIND_DN`, `CTR_LDAP_BIND_PASSWORD` | – | service account used to find the user. Prefer the secret manager for the password |
+| `CTR_LDAP_USER_DN_TEMPLATE` | – | optional direct bind, for example `{username}@bank.example`, when no service account is used |
+| `CTR_LDAP_USER_FILTER` | AD user filter | `{username}` is replaced with the typed login after LDAP escaping |
+| `CTR_LDAP_MAIL_ATTR` | `mail` | mailbox used as the RFI From address |
+| `CTR_LDAP_UPN_ATTR` | `userPrincipalName` | used when `mail` is empty |
+| `CTR_LDAP_NAME_ATTR` | `displayName` | name shown in the UI |
+| `CTR_LDAP_GROUP_ATTR` | `memberOf` | groups used to choose the CTR role |
+| `CTR_LDAP_ADMIN_GROUP`, `CTR_LDAP_ANALYST_GROUP`, `CTR_LDAP_FILER_GROUP`, `CTR_LDAP_VIEWER_GROUP` | – | group DN or CN. Highest matching role wins |
+| `CTR_LDAP_DEFAULT_ROLE` | empty | leave empty so a user with no CTR group cannot sign in |
+| `CTR_LDAP_TIMEOUT_SECONDS` | `10` | directory timeout |
+| `CTR_LDAP_NESTED_GROUPS` | `false` | `true` = also read nested Active Directory groups |
+| `CTR_LDAP_START_TLS` | `false` | `true` = StartTLS on `ldap://` |
+| `CTR_LDAP_TLS_VERIFY` | `true` | `false` only for a lab directory |
+| `CTR_LDAP_CA_CERT` | – | bank CA file when the directory certificate is private |
+
+The same names can be set in `config/env/<env>.env` or exported in the shell. A value already in the environment wins over the file.
+
 ## Microsoft Graph RFI email
 
 | Variable | Meaning |
@@ -83,6 +107,15 @@ CTR_DB_SCHEMA=<owner schema>
 CTR_DB_AUTO_DDL=false
 CTR_UI_SEED_DEMO_USERS=false
 CTR_DB_REQUIRE_ENV=true          # PostgreSQL
+CTR_AUTH_MODE=ldap
+CTR_LDAP_URL=ldaps://ldap.bank.example:636
+CTR_LDAP_BASE_DN=DC=bank,DC=example
+CTR_LDAP_BIND_DN=CN=ctr-ldap,OU=Service,DC=bank,DC=example
+CTR_LDAP_BIND_PASSWORD=...
+CTR_LDAP_ADMIN_GROUP=CN=CTR-Admin,OU=Groups,DC=bank,DC=example
+CTR_LDAP_ANALYST_GROUP=CN=CTR-Analyst,OU=Groups,DC=bank,DC=example
+CTR_LDAP_FILER_GROUP=CN=CTR-Filer,OU=Groups,DC=bank,DC=example
+CTR_LDAP_VIEWER_GROUP=CN=CTR-Viewer,OU=Groups,DC=bank,DC=example
 ```
 
 The scripts are generated from the code (`python deploy/generate_ddl.py --schema <name> --app-user <login>`), and a test
@@ -92,5 +125,4 @@ The default names are schema `ctr` and application user `ctr_app`; use the gener
 Verified: the scripts were applied on Oracle AI Database 26ai Free and on PostgreSQL 17, and a full batch was run with the
 application login, `CTR_DB_AUTO_DDL=false` and `CTR_DB_SCHEMA` set.
 
-Known limits: UI accounts need to be created by the bank's own process when seeding is off (SSO/LDAP not yet built);
-use of a non-default `CTR_POC_DB` needs CREATE TABLE.
+Known limits: use of a non-default `CTR_POC_DB` needs CREATE TABLE. LDAP login is available through `CTR_AUTH_MODE=ldap`.

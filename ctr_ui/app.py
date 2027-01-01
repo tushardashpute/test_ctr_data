@@ -384,7 +384,14 @@ def _render_login() -> None:
         "<h1>CTR Alert Work Items</h1></div>",
         unsafe_allow_html=True,
     )
-    st.caption("Sign in to open a CTR alert, review the filing packet, and change the filing step. Access depends on your role.")
+    from ctr_db import seed_demo_users
+    from ctr_ldap import LdapAuthError, auth_mode, ldap_enabled
+
+    mode = auth_mode()
+    if ldap_enabled():
+        st.caption("Sign in with your bank LDAP account. Access depends on the CTR group assigned to that account.")
+    else:
+        st.caption("Sign in to open a CTR alert, review the filing packet, and change the filing step. Access depends on your role.")
     left, right = st.columns([1.2, 1])
     with left:
         with st.form("login_form"):
@@ -392,31 +399,37 @@ def _render_login() -> None:
             password = st.text_input("Password", type="password")
             submitted = st.form_submit_button("Sign in")
         if submitted:
-            user = authenticate(username, password)
-            if user is None:
-                st.error("Username or password is not valid.")
+            try:
+                user = authenticate(username, password)
+            except LdapAuthError:
+                st.error("Bank LDAP sign-in is unavailable. Check the LDAP settings and try again.")
+                user = None
             else:
+                if user is None:
+                    st.error("Username or password is not valid.")
+            if user is not None:
                 st.session_state["auth_user"] = user
                 _remember_user(user)
                 st.rerun()
     with right:
         st.subheader("Roles")
-        with st.expander("Show local demo accounts", expanded=False):
-            st.caption("Synthetic accounts for this local POC only. Passwords are stored as hashes in PostgreSQL.")
-            st.dataframe(
-                pd.DataFrame(
-                    [
-                        {
-                            "Username": user["username"],
-                            "Password": user["password"],
-                            "Role": user["role"].title(),
-                        }
-                        for user in DEMO_USERS
-                    ]
-                ),
-                width="stretch",
-                hide_index=True,
-            )
+        if seed_demo_users() and mode != "ldap":
+            with st.expander("Show local demo accounts", expanded=False):
+                st.caption("Synthetic accounts for this local POC only. Passwords are stored as hashes in the ledger database.")
+                st.dataframe(
+                    pd.DataFrame(
+                        [
+                            {
+                                "Username": user["username"],
+                                "Password": user["password"],
+                                "Role": user["role"].title(),
+                            }
+                            for user in DEMO_USERS
+                        ]
+                    ),
+                    width="stretch",
+                    hide_index=True,
+                )
         st.markdown(
             """
             - **Viewer** sees the CTR alert view and filing status.

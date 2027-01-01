@@ -21,7 +21,7 @@ Nothing here has been run against Oracle, Docker or a pipeline.
 - Add an Oracle vector index only when the corpus is large; at this size exact search is fine.
 
 ## Bank-readiness checklist (not done yet)
-- Authentication: replace the demo accounts with the bank's SSO/LDAP; never ship demo passwords.
+- Authentication: set `CTR_AUTH_MODE=ldap` and the `CTR_LDAP_*` values; never ship demo passwords.
 - PII: the POC uses synthetic data. Real CTR data needs encryption at rest and in transit, field-level access
   control, and log review (the PII-safe logger is an allowlist, keep it that way).
 - Real filing: `ctr_sdtm.py` stays disabled; enable only in the bank's approved environment, after UAT against
