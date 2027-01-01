@@ -72,7 +72,7 @@ Use `config/env/prod.env.example` for production. The full variable list is in [
 | Optional LDAP | `USER_SUBTREE`, `ROLE_BASE`, `ROLE_SUBTREE`, `CA_FILE`, `TIMEOUT_SECONDS` | Defaults are subtree search, 10-second timeout, and the normal CA store |
 | Graph send | `CTR_GRAPH_TENANT_ID`, `CTR_GRAPH_CLIENT_ID`, `CTR_GRAPH_CLIENT_SECRET` | Create RFI still saves the row, and no email is sent |
 | Graph QA, if the bank uses it | `CTR_GRAPH_ENDPOINT=https://graph.microsoft.us/v1.0`, `CTR_GRAPH_AUTHORITY`, timeout `30`, proxy host/port or `none` | The app uses the commercial Graph defaults |
-| Graph sender | Leave `CTR_GRAPH_SENDER_MODE=user` so Graph sends as the Sender chosen on Create RFI. Set `rfi_mailbox` and `CTR_GRAPH_RFI_MAILBOX` only if every RFI must come from one shared mailbox | Create RFI starts with the signed-in user and can change Sender from directory search |
+| Graph sender | Leave `CTR_GRAPH_SENDER_MODE=user` so Graph sends as the Sender chosen on Create RFI. Set `rfi_mailbox` and `CTR_GRAPH_RFI_MAILBOX` only if every RFI must come from one shared mailbox | Shared mailbox is missing while sender mode is `rfi_mailbox`, or Create RFI has no usable Sender mailbox |
 
 The Graph app registration needs application permission `Mail.Send` for the sending mailbox. Fill the client id and client secret at application time. Never commit them.
 

@@ -75,14 +75,14 @@ The same names can be set in `config/env/<env>.env` or exported in the shell. A 
 | `CTR_GRAPH_AUTHORITY` | login host. Default `https://login.microsoftonline.com`. Alias: `GRAPH_AUTHORITY` |
 | `CTR_GRAPH_ENDPOINT` | Graph API root. Default `https://graph.microsoft.com/v1.0`. Bank QA uses `https://graph.microsoft.us/v1.0`. Alias: `GRAPH_ENDPOINT` |
 | `CTR_GRAPH_TIMEOUT` | token and send timeout in seconds. Default `30` |
-| `CTR_GRAPH_SENDER_MODE` | `user` (default) sends as the signed-in LDAP mailbox. `rfi_mailbox` sends as `CTR_GRAPH_RFI_MAILBOX` |
-| `CTR_GRAPH_RFI_MAILBOX` | shared RFI mailbox. Used when sender mode is `rfi_mailbox`, or when the signed-in user has no mailbox. Alias: `GRAPH_RFI_MAILBOX` |
+| `CTR_GRAPH_SENDER_MODE` | `user` (default) sends as the Sender chosen on Create RFI. That mailbox starts as the signed-in user and can be changed from directory search. `rfi_mailbox` sends as `CTR_GRAPH_RFI_MAILBOX` |
+| `CTR_GRAPH_RFI_MAILBOX` | shared RFI mailbox. Used when sender mode is `rfi_mailbox`, or when Create RFI has no usable Sender mailbox. Alias: `GRAPH_RFI_MAILBOX` |
 | `CTR_GRAPH_ADMIN_EMAIL` | optional reply-to address on the Graph message. Alias: `GRAPH_ADMIN_EMAIL` |
 | `CTR_GRAPH_PROXY_TYPE` | `none` (default) or `http`. Alias: `GRAPH_PROXY_TYPE` |
 | `CTR_GRAPH_PROXY_HOST` | proxy host when the proxy type is `http`. Alias: `GRAPH_PROXY_HOST` |
 | `CTR_GRAPH_PROXY_PORT` | proxy port. Default `8080`. Alias: `GRAPH_PROXY_PORT` |
 
-The app uses client credentials against Microsoft Graph `sendMail`. The default sending mailbox is the signed-in user's mail or userPrincipalName from LDAP at send time. The app registration needs application permission `Mail.Send` for that mailbox. Until the three Graph app settings are set, Create RFI stores the row locally and does not send mail.
+The app uses client credentials against Microsoft Graph `sendMail`. With `CTR_GRAPH_SENDER_MODE=user`, Graph sends as the Sender mailbox chosen on Create RFI. That mailbox starts as the signed-in user's mail or userPrincipalName. The app registration needs application permission `Mail.Send` for that mailbox. Until the three Graph app settings are set, Create RFI stores the row locally and does not send mail.
 
 ## API, front end and XML engine
 

@@ -133,7 +133,7 @@ def mailbox_from_user(user: dict[str, Any] | None) -> str:
 
 
 def resolve_graph_sender(signed_in_mailbox: str) -> str:
-    """Choose the sendMail mailbox. Default is the signed-in user; bank QA can use the shared RFI mailbox."""
+    """Choose the sendMail mailbox. Default is the mailbox passed from Create RFI; bank QA can use the shared RFI mailbox."""
     signed_in = (signed_in_mailbox or "").strip()
     shared = graph_rfi_mailbox()
     if graph_sender_mode() == "rfi_mailbox":
