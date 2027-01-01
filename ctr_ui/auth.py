@@ -129,7 +129,13 @@ def verify_password(password: str, salt: str, password_hash: str) -> bool:
     return hmac.compare_digest(digest, password_hash)
 
 
+_AUTH_READY = False
+
+
 def ensure_auth_store() -> None:
+    global _AUTH_READY
+    if _AUTH_READY:
+        return
     from ctr_db import auto_ddl, seed_demo_users
 
     with connect() as db:
@@ -145,6 +151,7 @@ def ensure_auth_store() -> None:
                    )"""
             )
         if not seed_demo_users():
+            _AUTH_READY = True
             return  # real users come from the bank's own process, never from the public demo list
         existing = {
             row["username"]
@@ -167,6 +174,7 @@ def ensure_auth_store() -> None:
                     "Y",
                 ),
             )
+    _AUTH_READY = True
 
 
 def authenticate(username: str, password: str) -> dict[str, str] | None:

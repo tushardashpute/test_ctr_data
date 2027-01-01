@@ -56,9 +56,23 @@ def normalize(text: str) -> str:
     return _NON_ALNUM.sub(" ", str(text).lower()).strip()
 
 
+_DATE_KEYS = frozenset({
+    "businessdate", "transactiondate", "adjustmentdate", "createdat", "updatedat",
+    "lastupdatedate", "creationdate", "itemdate", "caseid",
+})
+_DATE_QUERY = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b20\d{6}\b")
+
+
+def without_dates(text: str) -> str:
+    """Drop calendar dates from a global-search query. Date filtering stays on the Business date control."""
+    return " ".join(_DATE_QUERY.sub(" ", str(text)).split())
+
+
 def _flatten(value: Any) -> Iterable[str]:
     if isinstance(value, dict):
-        for item in value.values():
+        for key, item in value.items():
+            if str(key).replace("_", "").lower() in _DATE_KEYS:
+                continue
             yield from _flatten(item)
     elif isinstance(value, (list, tuple)):
         for item in value:
@@ -81,34 +95,39 @@ class PostgresSearchIndex:
             _READY_SCHEMAS.add(store.schema)
 
     def index_alert(self, alert: dict[str, Any]) -> None:
-        payload = alert.get("payload") or {}
-        doc = build_document(
-            alert["alertId"], alert["batchId"], payload, alert.get("status", ""), alert.get("missingFields") or []
-        )
-        if is_oracle():
-            with self.store.connect() as db:
-                db.execute(
-                    """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc)
-                       VALUES (?,?,?,?,?,?)
-                       ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
-                         business_date=excluded.business_date, party_id=excluded.party_id""",
-                    (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
-                     payload.get("applicablePartyId", ""), alert.get("status", ""), doc),
-                )
+        self.index_alerts([alert])
+
+    def index_alerts(self, alerts: list[dict[str, Any]]) -> None:
+        if not alerts:
             return
         with self.store.connect() as db:
-            db.execute(
-                """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc,tsv)
-                   VALUES (?,?,?,?,?,?,to_tsvector('simple', ?))
-                   ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
-                     business_date=excluded.business_date, party_id=excluded.party_id, tsv=excluded.tsv""",
-                (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
-                 payload.get("applicablePartyId", ""), alert.get("status", ""), doc, doc),
-            )
+            for alert in alerts:
+                payload = alert.get("payload") or {}
+                doc = build_document(
+                    alert["alertId"], alert["batchId"], payload, alert.get("status", ""), alert.get("missingFields") or []
+                )
+                if is_oracle():
+                    db.execute(
+                        """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc)
+                           VALUES (?,?,?,?,?,?)
+                           ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
+                             business_date=excluded.business_date, party_id=excluded.party_id""",
+                        (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
+                         payload.get("applicablePartyId", ""), alert.get("status", ""), doc),
+                    )
+                else:
+                    db.execute(
+                        """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc,tsv)
+                           VALUES (?,?,?,?,?,?,to_tsvector('simple', ?))
+                           ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
+                             business_date=excluded.business_date, party_id=excluded.party_id, tsv=excluded.tsv""",
+                        (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
+                         payload.get("applicablePartyId", ""), alert.get("status", ""), doc, doc),
+                    )
 
     def search(self, query: str, limit: int = 50000) -> list[str]:
         """Return matching alert ids, best match first. Every word is a prefix match and all words must match."""
-        terms = normalize(query).split()
+        terms = normalize(without_dates(query)).split()
         if not terms:
             return []
         if is_oracle():
@@ -140,12 +159,34 @@ class PostgresSearchIndex:
                 """SELECT a.alert_id, a.batch_id, a.status, a.missing_fields_json, c.payload_json
                    FROM ctr_alert a JOIN ctr_candidate c ON c.candidate_id = a.candidate_id"""
             ).fetchall()
-        for row in rows:
-            self.index_alert({
-                "alertId": row["alert_id"], "batchId": row["batch_id"], "status": row["status"],
-                "missingFields": json.loads(row["missing_fields_json"] or "[]"),
-                "payload": json.loads(row["payload_json"]),
-            })
+            for row in rows:
+                alert = {
+                    "alertId": row["alert_id"], "batchId": row["batch_id"], "status": row["status"],
+                    "missingFields": json.loads(row["missing_fields_json"] or "[]"),
+                    "payload": json.loads(row["payload_json"]),
+                }
+                payload = alert["payload"]
+                doc = build_document(
+                    alert["alertId"], alert["batchId"], payload, alert.get("status", ""), alert.get("missingFields") or []
+                )
+                if is_oracle():
+                    db.execute(
+                        """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc)
+                           VALUES (?,?,?,?,?,?)
+                           ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
+                             business_date=excluded.business_date, party_id=excluded.party_id""",
+                        (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
+                         payload.get("applicablePartyId", ""), alert.get("status", ""), doc),
+                    )
+                else:
+                    db.execute(
+                        """INSERT INTO ctr_search_index (alert_id,batch_id,business_date,party_id,status,doc,tsv)
+                           VALUES (?,?,?,?,?,?,to_tsvector('simple', ?))
+                           ON CONFLICT (alert_id) DO UPDATE SET status=excluded.status, doc=excluded.doc,
+                             business_date=excluded.business_date, party_id=excluded.party_id, tsv=excluded.tsv""",
+                        (alert["alertId"], alert["batchId"], payload.get("businessDate", ""),
+                         payload.get("applicablePartyId", ""), alert.get("status", ""), doc, doc),
+                    )
         return len(rows)
 
 

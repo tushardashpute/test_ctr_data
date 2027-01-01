@@ -20,17 +20,31 @@ def test_oracle_scripts_list_created_objects():
     assert "Creates these ledger tables:" in ledger
     assert "--   CTR_ALERT" in ledger and "--   UI_USER" in ledger
     assert "--   ALERT_NOTE" in ledger and "--   ALERT_ATTACHMENT" in ledger
+    assert "widen_to_clob('ALERT_NOTE', 'NOTE_TEXT')" in ledger
+    assert "SEND_STATUS" in ledger and "GRAPH_MESSAGE_ID" in ledger
     assert "--   CTR_SEARCH_INDEX" in search
-    assert "--   CORE.PARTY" in source and "--   CORE.CASH_TRANSACTION" in source
+    assert "--   CORE.PARTY" in source and "--   CORE.TRANSACTIONS" in source
 
 
 def test_oracle_scripts_portable_and_no_secrets():
-    for path in (ROOT / "deploy" / "ddl" / "oracle").glob("0[1-4]*.sql"):
-        body = "\n".join(l for l in path.read_text().splitlines() if not l.startswith("--"))
-        assert "IF NOT EXISTS" not in body.upper(), path.name
+    ledger = (ROOT / "deploy/ddl/oracle/01_ledger.sql").read_text()
+    search = (ROOT / "deploy/ddl/oracle/02_search_index.sql").read_text()
+    users = (ROOT / "deploy/ddl/oracle/00_create_users_and_grants.sql").read_text()
+    assert "CREATE OR REPLACE PROCEDURE ctr_ensure_column" in ledger
+    assert "create table if not exists agent_health" in ledger.lower()
+    assert "CREATE OR REPLACE PROCEDURE ctr_ensure_column" in search
+    assert "CREATE USER IF NOT EXISTS CTR" in users
+    assert "CREATE PROCEDURE" in users
     for path in (ROOT / "deploy" / "ddl").rglob("*.sql"):
         assert not re.search(r"IDENTIFIED BY \"(?!<)", path.read_text()), path.name
         assert not re.search(r"PASSWORD '(?!<)", path.read_text()), path.name
+
+
+def test_postgres_scripts_are_rerunnable_with_create_or_replace():
+    ledger = (ROOT / "deploy/ddl/postgres/01_ledger.sql").read_text()
+    assert "CREATE OR REPLACE FUNCTION ctr.ctr_ensure_column" in ledger
+    assert "CREATE TABLE IF NOT EXISTS agent_health" in ledger
+    assert "SELECT ctr_ensure_column(" in ledger
 
 
 def test_every_ledger_table_is_granted():
@@ -44,13 +58,15 @@ def test_source_tables_match_bank_dictionary():
     import ctr_source
 
     names = {t for _, t in ctr_source.SPEC}
-    assert {"PARTY", "PARTY_ACCOUNT_RELATIONS", "PARTY_ADDRESS", "ACCOUNT", "BRANCH", "TRANSACTION_TYPE", "TRANSACTION_TYPE_MAPPING"} <= names
+    assert {"PARTY", "PARTY_ACCOUNT_RELATIONS", "PARTY_ADDRESS", "ACCOUNT", "BRANCH", "TRANSACTIONS", "TRANSACTION_TYPE", "TRANSACTION_TYPE_MAPPING"} <= names
     counts = {t: len(c) for (_, t), c in ctr_source.SPEC.items()}
     assert counts["PARTY"] == 24 and counts["ACCOUNT"] == 12 and counts["BRANCH"] == 22
     assert counts["PARTY_ADDRESS"] == 13 and counts["PARTY_ACCOUNT_RELATIONS"] == 4
-    assert ctr_source.PROPOSED == {("CORE", "CASH_TRANSACTION")}
+    assert counts["TRANSACTIONS"] == 39
+    assert ctr_source.PROPOSED == set()
     for oracle in (True, False):
-        assert "CREATE TABLE CORE.PARTY" in ctr_source.ddl(oracle)["10_source_tables.sql"] or not oracle
+        source_sql = ctr_source.ddl(oracle)["10_source_tables.sql"]
+        assert "CREATE TABLE IF NOT EXISTS CORE.PARTY" in source_sql
 
 
 def test_only_ctr_db_talks_to_postgres_directly():

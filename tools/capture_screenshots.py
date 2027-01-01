@@ -77,7 +77,7 @@ def main() -> int:
                 print("SKIPPED", name, "-", str(error).splitlines()[0][:120])
 
         def search():
-            page.get_by_placeholder("Alert ID, party, date, amount, TIN, transaction").fill("P03A")
+            page.get_by_placeholder("Alert ID, party, amount, TIN, transaction").fill("P03A")
             page.get_by_role("button", name="Search").click()
             settle(page, 3000)
 

@@ -13,7 +13,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, time
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry, RuleSet, RuleSetNotFoundError
 
@@ -143,6 +143,7 @@ class CTRAgent:
         accounts: dict[str, dict[str, str]],
         branches: set[str],
         relationships: list[dict[str, str]],
+        progress: Callable[[str, int, int, int, str, str], None] | None = None,
     ) -> AgentResult:
         relationship_map: dict[str, list[tuple[str, str]]] = defaultdict(list)
         for relationship in relationships:
@@ -153,124 +154,136 @@ class CTRAgent:
         issues: list[ValidationIssue] = []
         transaction_statuses: dict[str, str] = {}
         groups: dict[tuple[str, str], dict[str, Any]] = {}
-        for row in transactions:
+        total = len(transactions)
+        for index, row in enumerate(transactions, start=1):
             transaction_id = row.get("transaction_id", "")
             business_date_value = row.get("business_date", "").strip()
             try:
-                parsed_business_date = date.fromisoformat(business_date_value)
-                ruleset = self.rule_registry.for_date(parsed_business_date)
-            except ValueError:
-                issues.append(
-                    ValidationIssue(
-                        transaction_id,
-                        "INVALID_BUSINESS_DATE",
-                        business_date_value or "business_date is required",
+                try:
+                    parsed_business_date = date.fromisoformat(business_date_value)
+                    ruleset = self.rule_registry.for_date(parsed_business_date)
+                except ValueError:
+                    issues.append(
+                        ValidationIssue(
+                            transaction_id,
+                            "INVALID_BUSINESS_DATE",
+                            business_date_value or "business_date is required",
+                        )
                     )
-                )
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
-            except RuleSetNotFoundError as error:
-                issues.append(ValidationIssue(transaction_id, "RULE_SET_NOT_FOUND", str(error)))
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
+                except RuleSetNotFoundError as error:
+                    issues.append(ValidationIssue(transaction_id, "RULE_SET_NOT_FOUND", str(error)))
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
 
-            row_issues = self._validate(row, parties, accounts, branches, relationship_map, ruleset)
-            if row_issues:
-                issues.extend(row_issues)
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
+                row_issues = self._validate(row, parties, accounts, branches, relationship_map, ruleset)
+                if row_issues:
+                    issues.extend(row_issues)
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
 
-            if row["transaction_status"].upper() != "POSTED":
-                transaction_statuses[transaction_id] = "EXCLUDED"
-                continue
-            if row["exemption_status"].upper() == "VALID":
-                transaction_statuses[transaction_id] = "EXEMPT"
-                continue
-            if row["currency_involved"].strip().lower() not in {"true", "yes", "1"}:
-                transaction_statuses[transaction_id] = "NON_CURRENCY"
-                continue
-            if row.get("is_ctr_reportable", "").strip().upper() == "N":
-                transaction_statuses[transaction_id] = "NON_CURRENCY"
-                continue
+                if row["transaction_status"].upper() != "POSTED":
+                    transaction_statuses[transaction_id] = "EXCLUDED"
+                    continue
+                if row["exemption_status"].upper() == "VALID":
+                    transaction_statuses[transaction_id] = "EXEMPT"
+                    continue
+                if row["currency_involved"].strip().lower() not in {"true", "yes", "1"}:
+                    transaction_statuses[transaction_id] = "NON_CURRENCY"
+                    continue
+                if row.get("is_ctr_reportable", "").strip().upper() == "N":
+                    transaction_statuses[transaction_id] = "NON_CURRENCY"
+                    continue
 
-            direction = row["direction"].strip().lower()
-            if direction not in ruleset.valid_directions:
-                issues.append(ValidationIssue(transaction_id, "INVALID_DIRECTION", "Expected a configured cash direction"))
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
-            transaction_statuses[transaction_id] = "CLASSIFIED"
+                direction = row["direction"].strip().lower()
+                if direction not in ruleset.valid_directions:
+                    issues.append(ValidationIssue(transaction_id, "INVALID_DIRECTION", "Expected a configured cash direction"))
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
+                transaction_statuses[transaction_id] = "CLASSIFIED"
 
-            amount = _money(row["currency_amount"], "currency_amount", transaction_id)
-            account_id = row["account_id"]
-            owners = [
-                party_id
-                for party_id, relation_type in relationship_map.get(account_id, [])
-                if relation_type.upper() in {"OWNER", "JOINT_OWNER"}
-            ]
-            primary_owner = accounts[account_id]["primary_owner_party_id"]
-            applicable_party = row["on_behalf_of_party_id"].strip() or primary_owner
-            if not applicable_party:
-                issues.append(
-                    ValidationIssue(
-                        transaction_id,
-                        "MISSING_APPLICABLE_PARTY",
-                        "No owner or on-behalf-of party is resolvable",
+                amount = _money(row["currency_amount"], "currency_amount", transaction_id)
+                account_id = row["account_id"]
+                owners = [
+                    party_id
+                    for party_id, relation_type in relationship_map.get(account_id, [])
+                    if relation_type.upper() in {"OWNER", "JOINT_OWNER"}
+                ]
+                primary_owner = accounts[account_id]["primary_owner_party_id"]
+                applicable_party = row["on_behalf_of_party_id"].strip() or primary_owner
+                if not applicable_party:
+                    issues.append(
+                        ValidationIssue(
+                            transaction_id,
+                            "MISSING_APPLICABLE_PARTY",
+                            "No owner or on-behalf-of party is resolvable",
+                        )
                     )
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
+
+                key = (row["business_date"], applicable_party)
+                group = groups.setdefault(
+                    key,
+                    {
+                        "cash_in": Decimal("0.00"),
+                        "cash_out": Decimal("0.00"),
+                        "transaction_ids": set(),
+                        "roles": {},
+                        "rule_set_version": ruleset.version,
+                    },
                 )
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
+                group["transaction_ids"].add(transaction_id)
+                total_field = "cash_in" if direction == "cash-in" else "cash_out"
+                group[total_field] += amount
 
-            key = (row["business_date"], applicable_party)
-            group = groups.setdefault(
-                key,
-                {
-                    "cash_in": Decimal("0.00"),
-                    "cash_out": Decimal("0.00"),
-                    "transaction_ids": set(),
-                    "roles": {},
-                    "rule_set_version": ruleset.version,
-                },
-            )
-            group["transaction_ids"].add(transaction_id)
-            total_field = "cash_in" if direction == "cash-in" else "cash_out"
-            group[total_field] += amount
+                role_parties: set[tuple[str, str]] = set()
+                conductor = row["conductor_party_id"].strip()
+                if conductor:
+                    if conductor == applicable_party or conductor in owners:
+                        role_parties.add((conductor, "2a"))
+                    else:
+                        role_parties.add((conductor, "2b"))
+                if row["on_behalf_of_party_id"].strip():
+                    role_parties.add((applicable_party, "2c"))
+                if direction == "cash-in" and not row["on_behalf_of_party_id"].strip():
+                    # With no known conductor the owner is the person on whose behalf the deposit was made (2c),
+                    # not someone known to have conducted it (2a).
+                    owner_role = "2a" if conductor else "2c"
+                    for owner in owners:
+                        role_parties.add((owner, owner_role))
 
-            role_parties: set[tuple[str, str]] = set()
-            conductor = row["conductor_party_id"].strip()
-            if conductor:
-                if conductor == applicable_party or conductor in owners:
-                    role_parties.add((conductor, "2a"))
-                else:
-                    role_parties.add((conductor, "2b"))
-            if row["on_behalf_of_party_id"].strip():
-                role_parties.add((applicable_party, "2c"))
-            if direction == "cash-in" and not row["on_behalf_of_party_id"].strip():
-                # With no known conductor the owner is the person on whose behalf the deposit was made (2c),
-                # not someone known to have conducted it (2a).
-                owner_role = "2a" if conductor else "2c"
-                for owner in owners:
-                    role_parties.add((owner, owner_role))
-
-            unsupported_roles = {role for _, role in role_parties} - ruleset.valid_party_roles
-            if unsupported_roles:
-                issues.append(
-                    ValidationIssue(
-                        transaction_id,
-                        "UNSUPPORTED_PARTY_ROLE",
-                        f"Roles not enabled by {ruleset.version}: {sorted(unsupported_roles)}",
+                unsupported_roles = {role for _, role in role_parties} - ruleset.valid_party_roles
+                if unsupported_roles:
+                    issues.append(
+                        ValidationIssue(
+                            transaction_id,
+                            "UNSUPPORTED_PARTY_ROLE",
+                            f"Roles not enabled by {ruleset.version}: {sorted(unsupported_roles)}",
+                        )
                     )
-                )
-                transaction_statuses[transaction_id] = "INCOMPLETE"
-                continue
+                    transaction_statuses[transaction_id] = "INCOMPLETE"
+                    continue
 
-            for party_id, role in role_parties:
-                role_key = (party_id, role)
-                role_total = group["roles"].setdefault(
-                    role_key,
-                    PartyRoleTotal(party_id=party_id, role=role),
-                )
-                setattr(role_total, total_field, getattr(role_total, total_field) + amount)
-                role_total.transaction_ids.add(transaction_id)
+                for party_id, role in role_parties:
+                    role_key = (party_id, role)
+                    role_total = group["roles"].setdefault(
+                        role_key,
+                        PartyRoleTotal(party_id=party_id, role=role),
+                    )
+                    setattr(role_total, total_field, getattr(role_total, total_field) + amount)
+                    role_total.transaction_ids.add(transaction_id)
+            finally:
+                if progress:
+                    progress(
+                        transaction_id,
+                        index,
+                        total,
+                        total - index,
+                        transaction_statuses.get(transaction_id, "INCOMPLETE"),
+                        business_date_value,
+                    )
 
         decisions: list[GroupDecision] = []
         for (business_date, applicable_party), group in sorted(groups.items()):

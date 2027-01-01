@@ -156,6 +156,7 @@ CREATE TABLE IF NOT EXISTS alert_note (
     note_text TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS alert_note_alert_ix ON alert_note (alert_id);
 CREATE TABLE IF NOT EXISTS alert_attachment (
     attachment_id TEXT PRIMARY KEY,
     alert_id TEXT NOT NULL,
@@ -166,6 +167,7 @@ CREATE TABLE IF NOT EXISTS alert_attachment (
     storage_path TEXT NOT NULL,
     created_at TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS alert_attachment_alert_ix ON alert_attachment (alert_id);
 CREATE TABLE IF NOT EXISTS alert_rfi_message (
     message_id TEXT PRIMARY KEY,
     alert_id TEXT NOT NULL,
@@ -177,8 +179,13 @@ CREATE TABLE IF NOT EXISTS alert_rfi_message (
     subject TEXT NOT NULL,
     body_text TEXT NOT NULL,
     actor TEXT NOT NULL,
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    send_status TEXT,
+    graph_message_id TEXT,
+    internet_message_id TEXT,
+    send_error TEXT
 );
+CREATE INDEX IF NOT EXISTS alert_rfi_alert_ix ON alert_rfi_message (alert_id);
 CREATE TABLE IF NOT EXISTS amount_adjustment (
     adjustment_id TEXT PRIMARY KEY,
     transaction_id TEXT NOT NULL,

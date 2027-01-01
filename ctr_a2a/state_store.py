@@ -20,6 +20,14 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
 
+BULK_CHUNK = 2000
+
+
+def _chunks(rows: list[Any], size: int = BULK_CHUNK):
+    for start in range(0, len(rows), size):
+        yield rows[start:start + size]
+
+
 def schema_for(path: str | Path | None) -> str:
     if path is None:
         return "public"
@@ -402,10 +410,12 @@ class StateStore:
             if not auto_ddl():
                 # A DBA created the tables from deploy/ddl/. The app only checks they are there.
                 self._verify_tables(db)
+                self._verify_workpaper_columns(db)
                 return
             self._migrate_legacy_tables(db)
             db.executescript(SCHEMA_SQL)
             self._ensure_filing_columns(db)
+            self._ensure_workpaper_columns(db)
 
     def _verify_tables(self, db: CompatConnection) -> None:
         import re
@@ -481,6 +491,38 @@ class StateStore:
             if column not in columns:
                 db.execute(f"ALTER TABLE filing_packet ADD COLUMN {column} TEXT")
 
+    def _workpaper_columns(self, db: CompatConnection) -> set[str]:
+        return {
+            row["column_name"]
+            for row in db.execute(
+                """SELECT column_name FROM information_schema.columns
+                   WHERE table_schema=? AND table_name='alert_rfi_message'""",
+                (db.schema,),
+            ).fetchall()
+        }
+
+    def _ensure_workpaper_columns(self, db: CompatConnection) -> None:
+        columns = self._workpaper_columns(db)
+        if not columns:
+            return
+        for column in ("send_status", "graph_message_id", "internet_message_id", "send_error"):
+            if column not in columns:
+                db.execute(f"ALTER TABLE alert_rfi_message ADD COLUMN {column} TEXT")
+
+    def _verify_workpaper_columns(self, db: CompatConnection) -> None:
+        columns = self._workpaper_columns(db)
+        missing = [
+            column
+            for column in ("send_status", "graph_message_id", "internet_message_id", "send_error")
+            if column not in columns
+        ]
+        if missing:
+            raise RuntimeError(
+                "CTR_DB_AUTO_DDL is off but alert_rfi_message is missing: "
+                + ", ".join(missing)
+                + ". Re-run deploy/ddl/<backend>/01_ledger.sql as the schema owner."
+            )
+
     def heartbeat(self, agent_name: str, status: str = "RUNNING", details: dict[str, Any] | None = None) -> None:
         with self.connect() as db:
             db.execute(
@@ -524,13 +566,18 @@ class StateStore:
             )
 
     def set_checkpoint(self, batch_id: str, stage: str, key: str, status: str) -> None:
-        with self.connect() as db:
-            db.execute(
-                """INSERT INTO batch_checkpoint(batch_id,stage,checkpoint_key,status,updated_at)
+        self.set_checkpoints([(batch_id, stage, key, status)])
+
+    def set_checkpoints(self, rows: list[tuple[str, str, str, str]]) -> None:
+        if not rows:
+            return
+        now = utc_now()
+        sql = """INSERT INTO batch_checkpoint(batch_id,stage,checkpoint_key,status,updated_at)
                    VALUES(?,?,?,?,?) ON CONFLICT(batch_id,stage,checkpoint_key) DO UPDATE SET
-                   status=excluded.status,updated_at=excluded.updated_at""",
-                (batch_id, stage, key, status, utc_now()),
-            )
+                   status=excluded.status,updated_at=excluded.updated_at"""
+        with self.connect() as db:
+            for chunk in _chunks(rows):
+                db.executemany(sql, [(*row, now) for row in chunk])
 
     def upsert_transaction_status(
         self,
@@ -540,54 +587,84 @@ class StateStore:
         error_code: str | None = None,
         error_reason: str | None = None,
     ) -> None:
-        with self.connect() as db:
-            db.execute(
-                """INSERT INTO transaction_processing_status
+        self.upsert_transaction_statuses(batch_id, [(transaction_id, status, error_code, error_reason)])
+
+    def upsert_transaction_statuses(
+        self,
+        batch_id: str,
+        rows: list[tuple[str, str, str | None, str | None]],
+    ) -> None:
+        if not rows:
+            return
+        now = utc_now()
+        sql = """INSERT INTO transaction_processing_status
                    (batch_id,transaction_id,status,error_code,error_reason,updated_at)
                    VALUES(?,?,?,?,?,?) ON CONFLICT(batch_id,transaction_id) DO UPDATE SET
                    status=excluded.status,error_code=excluded.error_code,
-                   error_reason=excluded.error_reason,updated_at=excluded.updated_at""",
-                (batch_id, transaction_id, status, error_code, error_reason, utc_now()),
-            )
+                   error_reason=excluded.error_reason,updated_at=excluded.updated_at"""
+        with self.connect() as db:
+            for chunk in _chunks(rows):
+                db.executemany(sql, [(batch_id, tx_id, status, error_code, error_reason, now) for tx_id, status, error_code, error_reason in chunk])
 
     def record_error(self, batch_id: str, stage: str, work_item_id: str, code: str, reason: str) -> None:
-        with self.connect() as db:
-            db.execute(
-                """INSERT INTO processing_error
+        self.record_errors([(batch_id, stage, work_item_id, code, reason)])
+
+    def record_errors(self, rows: list[tuple[str, str, str, str, str]]) -> None:
+        if not rows:
+            return
+        now = utc_now()
+        sql = """INSERT INTO processing_error
                    (batch_id,stage,work_item_id,error_code,error_reason,created_at)
-                   VALUES(?,?,?,?,?,?)""",
-                (batch_id, stage, work_item_id, code, reason, utc_now()),
-            )
+                   VALUES(?,?,?,?,?,?)"""
+        with self.connect() as db:
+            for chunk in _chunks(rows):
+                db.executemany(sql, [(*row, now) for row in chunk])
 
     def upsert_aggregation(self, row: dict[str, Any]) -> None:
-        with self.connect() as db:
-            db.execute(
-                """INSERT INTO ctr_aggregation
+        self.upsert_aggregations([row])
+
+    def upsert_aggregations(self, rows: list[dict[str, Any]]) -> None:
+        if not rows:
+            return
+        sql = """INSERT INTO ctr_aggregation
                    (batch_id,aggregation_key,business_date,applicable_party_id,status,cash_in,cash_out,
                     transaction_ids_json,rule_set_version,error_reason)
                    VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(batch_id,aggregation_key) DO UPDATE SET
                    status=excluded.status,cash_in=excluded.cash_in,cash_out=excluded.cash_out,
                    transaction_ids_json=excluded.transaction_ids_json,
-                   rule_set_version=excluded.rule_set_version,error_reason=excluded.error_reason""",
-                (
-                    row["batch_id"], row["aggregation_key"], row["business_date"],
-                    row["applicable_party_id"], row["status"], str(row["cash_in"]),
-                    str(row["cash_out"]), json.dumps(row["transaction_ids"]),
-                    row["rule_set_version"], row.get("error_reason"),
-                ),
+                   rule_set_version=excluded.rule_set_version,error_reason=excluded.error_reason"""
+        params = [
+            (
+                row["batch_id"], row["aggregation_key"], row["business_date"],
+                row["applicable_party_id"], row["status"], str(row["cash_in"]),
+                str(row["cash_out"]), json.dumps(row["transaction_ids"]),
+                row["rule_set_version"], row.get("error_reason"),
             )
+            for row in rows
+        ]
+        with self.connect() as db:
+            for chunk in _chunks(params):
+                db.executemany(sql, chunk)
 
     def upsert_candidate(self, candidate_id: str, batch_id: str, aggregation_key: str, payload: dict[str, Any]) -> None:
+        self.upsert_candidates([(candidate_id, batch_id, aggregation_key, payload)])
+
+    def upsert_candidates(self, rows: list[tuple[str, str, str, dict[str, Any]]]) -> None:
+        if not rows:
+            return
         now = utc_now()
-        with self.connect() as db:
-            db.execute(
-                """INSERT INTO ctr_candidate
+        sql = """INSERT INTO ctr_candidate
                    (candidate_id,batch_id,aggregation_key,status,payload_json,created_at,updated_at)
                    VALUES(?,?,?,?,?,?,?) ON CONFLICT(batch_id,aggregation_key) DO UPDATE SET
                    status=CASE WHEN ctr_candidate.status='SUPERSEDED' THEN 'READY' ELSE ctr_candidate.status END,
-                   payload_json=excluded.payload_json,updated_at=excluded.updated_at""",
-                (candidate_id, batch_id, aggregation_key, "READY", json.dumps(payload, sort_keys=True), now, now),
-            )
+                   payload_json=excluded.payload_json,updated_at=excluded.updated_at"""
+        params = [
+            (candidate_id, batch_id, aggregation_key, "READY", json.dumps(payload, sort_keys=True), now, now)
+            for candidate_id, batch_id, aggregation_key, payload in rows
+        ]
+        with self.connect() as db:
+            for chunk in _chunks(params):
+                db.executemany(sql, chunk)
 
     def create_alert_once(
         self,

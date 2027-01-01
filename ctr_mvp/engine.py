@@ -162,7 +162,12 @@ def _eligible_cash(row: dict[str, str]) -> bool:
     posted = str(row.get("transaction_status", "")).strip().lower() == "posted"
     cash = str(row.get("currency_involved", "")).strip().lower() in {"true", "y", "yes", "1"}
     exemption = str(row.get("exemption_status", "")).strip().upper()
-    return posted and cash and exemption not in {"VALID", "INVALID"}
+    # Match primary CTR screening: only a VALID exemption is excluded. INVALID still aggregates.
+    return posted and cash and exemption != "VALID"
+
+
+def _is_cash_out(row: dict[str, str]) -> bool:
+    return str(row.get("direction", "")).strip().lower() == "cash-out"
 
 
 def complete_transactions(
@@ -202,12 +207,23 @@ def identify_mil_rows(transactions: list[dict[str, str]]) -> list[dict[str, Any]
     return rows
 
 
-def _party_tin_map(parties: list[dict[str, str]]) -> dict[str, str]:
-    return {
-        row.get("party_id", ""): str(row.get("tin", "")).strip()
-        for row in parties
-        if str(row.get("tin", "")).strip()
-    }
+def _normalize_tin(value: str) -> str:
+    return str(value or "").strip().upper().replace("-", "").replace(" ", "")
+
+
+def _applicable_party(row: dict[str, str], accounts: dict[str, dict[str, str]]) -> str:
+    account = accounts.get(row.get("account_id", ""), {})
+    return (row.get("on_behalf_of_party_id") or "").strip() or account.get("primary_owner_party_id", "")
+
+
+def _party_tin_map(parties: list[dict[str, str]]) -> dict[str, tuple[str, str, str]]:
+    mapped: dict[str, tuple[str, str, str]] = {}
+    for row in parties:
+        display = str(row.get("tin", "")).strip()
+        tin = _normalize_tin(display)
+        if tin:
+            mapped[row.get("party_id", "")] = (tin, str(row.get("tin_type", "")).strip().upper(), display)
+    return mapped
 
 
 def identify_multi_tin_groups(
@@ -218,23 +234,30 @@ def identify_multi_tin_groups(
     incomplete_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     tin_by_party = _party_tin_map(parties)
-    groups: dict[tuple[str, str], dict[str, Any]] = {}
+    groups: dict[tuple[str, str, str], dict[str, Any]] = {}
     for row in transactions:
         if not _eligible_cash(row):
             continue
-        account = accounts.get(row.get("account_id", ""), {})
-        party_id = (row.get("on_behalf_of_party_id") or "").strip() or account.get("primary_owner_party_id", "")
-        tin = tin_by_party.get(party_id, "")
-        if not party_id or not tin:
+        party_id = _applicable_party(row, accounts)
+        tin_info = tin_by_party.get(party_id)
+        if not party_id or not tin_info:
             continue
-        key = (row.get("business_date", ""), tin)
+        tin, tin_type, display_tin = tin_info
+        key = (row.get("business_date", ""), tin, tin_type)
         group = groups.setdefault(
             key,
-            {"party_ids": set(), "cash_in": Decimal("0.00"), "cash_out": Decimal("0.00"), "transaction_ids": [], "incomplete": False},
+            {
+                "party_ids": set(),
+                "cash_in": Decimal("0.00"),
+                "cash_out": Decimal("0.00"),
+                "transaction_ids": [],
+                "incomplete": False,
+                "tin": display_tin,
+            },
         )
         group["party_ids"].add(party_id)
         amount = _money(row.get("currency_amount"))
-        if str(row.get("direction", "")).strip().lower() == "cash-out":
+        if _is_cash_out(row):
             group["cash_out"] += amount
         else:
             group["cash_in"] += amount
@@ -242,7 +265,7 @@ def identify_multi_tin_groups(
         if row.get("transaction_id", "") in (incomplete_ids or set()):
             group["incomplete"] = True
     results = []
-    for (business_date, tin), group in sorted(groups.items()):
+    for (business_date, tin, tin_type), group in sorted(groups.items()):
         if len(group["party_ids"]) < 2:
             continue
         required = (group["cash_in"] > threshold or group["cash_out"] > threshold) and not group.get("incomplete")
@@ -250,12 +273,14 @@ def identify_multi_tin_groups(
             {
                 "aggregationKind": "MULTI_TIN",
                 "businessDate": business_date,
-                "tin": tin,
+                "tin": group["tin"],
+                "tinType": tin_type,
                 "partyIds": sorted(group["party_ids"]),
                 "applicablePartyId": sorted(group["party_ids"])[0],
                 "cashIn": group["cash_in"],
                 "cashOut": group["cash_out"],
                 "transactionIds": sorted(set(group["transaction_ids"])),
+                "incomplete": bool(group.get("incomplete")),
                 "ctrRequired": required,
             }
         )
@@ -282,15 +307,14 @@ def identify_conductor_groups(
             {"cash_in": Decimal("0.00"), "cash_out": Decimal("0.00"), "transaction_ids": [], "beneficiary_ids": set(), "incomplete": False},
         )
         amount = _money(row.get("currency_amount"))
-        if str(row.get("direction", "")).strip().lower() == "cash-out":
+        if _is_cash_out(row):
             group["cash_out"] += amount
         else:
             group["cash_in"] += amount
         group["transaction_ids"].append(row.get("transaction_id", ""))
         if row.get("transaction_id", "") in (incomplete_ids or set()):
             group["incomplete"] = True
-        account = accounts.get(row.get("account_id", ""), {})
-        beneficiary = (row.get("on_behalf_of_party_id") or "").strip() or account.get("primary_owner_party_id", "")
+        beneficiary = _applicable_party(row, accounts)
         if beneficiary:
             group["beneficiary_ids"].add(beneficiary)
     results = []
@@ -307,25 +331,54 @@ def identify_conductor_groups(
                 "cashIn": group["cash_in"],
                 "cashOut": group["cash_out"],
                 "transactionIds": sorted(tx_ids),
+                "incomplete": bool(group.get("incomplete")),
                 "ctrRequired": required and uncovered,
             }
         )
     return results
 
 
-def _decision_from_group(group: dict[str, Any], rule_version: str) -> GroupDecision:
+def supplemental_aggregation_key(group: dict[str, Any], rule_version: str) -> str:
+    return (
+        f"{group['businessDate']}|{group['aggregationKind']}|"
+        f"{group.get('tin') or group['applicablePartyId']}|{rule_version}"
+    )
+
+
+def supplemental_candidate_payload(group: dict[str, Any], rule_version: str, threshold: Decimal) -> dict[str, Any]:
+    decision = _decision_from_group(group, rule_version, threshold)
+    payload = _decision_to_dict(decision)
+    payload["aggregationKind"] = group["aggregationKind"]
+    payload["partyIds"] = group.get("partyIds") or [group["applicablePartyId"]]
+    if group.get("tin"):
+        payload["tin"] = group["tin"]
+    if group.get("tinType"):
+        payload["tinType"] = group["tinType"]
+    payload["validationStatus"] = "PENDING"
+    payload["filingStatus"] = "NOT_SUBMITTED"
+    return payload
+
+
+def _decision_from_group(group: dict[str, Any], rule_version: str, threshold: Decimal | None = None) -> GroupDecision:
+    limit = threshold if threshold is not None else Decimal("10000.00")
     reasons = []
-    if group["cashIn"] > Decimal("10000.00"):
+    if group["cashIn"] > limit:
         reasons.append(f"{group['aggregationKind']}_CASH_IN_THRESHOLD_EXCEEDED")
-    if group["cashOut"] > Decimal("10000.00"):
+    if group["cashOut"] > limit:
         reasons.append(f"{group['aggregationKind']}_CASH_OUT_THRESHOLD_EXCEEDED")
-    conductor_for_others = group.get("aggregationKind") == "CONDUCTOR" and any(
+    kind = group.get("aggregationKind")
+    conductor_for_others = kind == "CONDUCTOR" and any(
         party_id != group["applicablePartyId"] for party_id in group.get("partyIds") or []
     )
+    beneficiary_kind = kind in {"COMMON_BENEFICIARY", "PRIMARY_BENEFICIARY"}
     parties = [
         PartyRoleTotal(
             party_id=party_id,
-            role=("2b" if conductor_for_others else "2a") if party_id == group["applicablePartyId"] else "2c",
+            role=(
+                "2c"
+                if beneficiary_kind
+                else (("2b" if conductor_for_others else "2a") if party_id == group["applicablePartyId"] else "2c")
+            ),
             cash_in=group["cashIn"],
             cash_out=group["cashOut"],
             transaction_ids=set(group["transactionIds"]),
@@ -352,11 +405,8 @@ def _ensure_supplemental_alert(
     group: dict[str, Any],
     rule_version: str,
 ) -> str:
-    agg_key = f"{group['businessDate']}|{group['aggregationKind']}|{group.get('tin') or group['applicablePartyId']}|{rule_version}"
-    decision = _decision_from_group(group, rule_version)
-    payload = _decision_to_dict(decision)
-    payload["aggregationKind"] = group["aggregationKind"]
-    payload["partyIds"] = group.get("partyIds") or [group["applicablePartyId"]]
+    agg_key = supplemental_aggregation_key(group, rule_version)
+    payload = supplemental_candidate_payload(group, rule_version, Decimal(str(group.get("threshold") or "10000.00")))
     candidate_id = _stable_id("CAND", batch_id, agg_key)
     alert_id = _stable_id("ALERT", candidate_id)
     store.upsert_aggregation(
@@ -435,6 +485,7 @@ def _primary_covers_group(store: StateStore, group: dict[str, Any]) -> bool:
     tx_ids = set(group.get("transactionIds") or [])
     if not tx_ids:
         return False
+    kind = group.get("aggregationKind")
     with store.connect() as db:
         rows = [
             dict(row)
@@ -446,18 +497,26 @@ def _primary_covers_group(store: StateStore, group: dict[str, Any]) -> bool:
                    WHERE a.status <> 'SUPERSEDED'"""
             ).fetchall()
         ]
+    primary_txs: set[str] = set()
     for row in rows:
         payload = json.loads(row.get("payload_json") or "{}")
-        if payload.get("aggregationKind"):
-            continue
-        if (row.get("business_date") or payload.get("businessDate")) != group.get("businessDate"):
-            continue
-        party_id = row.get("subject_customer_id") or payload.get("applicablePartyId")
-        if party_id != group.get("applicablePartyId"):
+        payload_kind = payload.get("aggregationKind")
+        same_date = (row.get("business_date") or payload.get("businessDate")) == group.get("businessDate")
+        if not same_date:
             continue
         covered = set(payload.get("transactionIds") or [])
+        if not payload_kind:
+            primary_txs.update(covered)
+        # Same supplemental kind must not cover itself, or refresh would drop the alert it just kept.
+        if payload_kind == kind:
+            continue
+        party_id = payload.get("applicablePartyId") or row.get("subject_customer_id")
+        if party_id != group.get("applicablePartyId"):
+            continue
         if tx_ids <= covered:
             return True
+    if kind in {"COMMON_BENEFICIARY", "PRIMARY_BENEFICIARY"} and tx_ids <= primary_txs:
+        return True
     return False
 
 
@@ -472,7 +531,8 @@ def _drop_stale_supplemental_alerts(store: StateStore, required_keys: set[str]) 
                    WHERE c.aggregation_key LIKE '%|MULTI_TIN|%'
                       OR c.aggregation_key LIKE '%|CONDUCTOR|%'
                       OR c.aggregation_key LIKE '%|RELATED_TIN|%'
-                      OR c.aggregation_key LIKE '%|COMMON_BENEFICIARY|%'"""
+                      OR c.aggregation_key LIKE '%|COMMON_BENEFICIARY|%'
+                      OR c.aggregation_key LIKE '%|PRIMARY_BENEFICIARY|%'"""
             ).fetchall()
         ]
         for row in rows:
@@ -573,6 +633,7 @@ def refresh_mvp_coverage(
         filter_mil_exemptions,
         guide_coverage_rows,
         identify_common_beneficiary_groups,
+        identify_primary_beneficiary_groups,
         identify_related_tin_groups,
         ingest_external_forms,
         load_related_tin_groups,
@@ -590,6 +651,9 @@ def refresh_mvp_coverage(
     multi_tin = identify_multi_tin_groups(transactions, accounts, feed["parties"], threshold, incomplete_ids)
     related_tin = identify_related_tin_groups(
         transactions, accounts, feed["parties"], related_groups, threshold, incomplete_ids
+    )
+    primary_beneficiary = identify_primary_beneficiary_groups(
+        transactions, accounts, feed["relationships"], threshold, incomplete_ids
     )
     common_beneficiary = identify_common_beneficiary_groups(
         transactions,
@@ -618,11 +682,10 @@ def refresh_mvp_coverage(
     persist_mil_logs(store, mil_groups)
     supplemental_alerts: list[str] = []
     required_keys: set[str] = set()
-    for group in multi_tin + related_tin + common_beneficiary + conductor:
+    for group in multi_tin + related_tin + conductor + primary_beneficiary + common_beneficiary:
         if group.get("ctrRequired") and not _primary_covers_group(store, group):
-            required_keys.add(
-                f"{group['businessDate']}|{group['aggregationKind']}|{group.get('tin') or group['applicablePartyId']}|{ruleset.version}"
-            )
+            group = {**group, "threshold": threshold}
+            required_keys.add(supplemental_aggregation_key(group, ruleset.version))
             supplemental_alerts.append(
                 _ensure_supplemental_alert(store, batch, data_path, group, ruleset.version)
             )
@@ -776,6 +839,10 @@ def refresh_mvp_coverage(
     snapshot["commonBeneficiaryGroups"] = [
         {**group, "cashIn": str(group["cashIn"]), "cashOut": str(group["cashOut"])}
         for group in common_beneficiary
+    ]
+    snapshot["primaryBeneficiaryGroups"] = [
+        {**group, "cashIn": str(group["cashIn"]), "cashOut": str(group["cashOut"])}
+        for group in primary_beneficiary
     ]
     with store.connect() as db:
         db.execute(

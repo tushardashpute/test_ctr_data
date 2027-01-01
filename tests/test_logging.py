@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 
 import ctr_logging as cl
 
@@ -71,6 +72,74 @@ def test_logged_exception_records_only_the_error_class(tmp_path):
     (entry,) = _read(tmp_path / "unit_exc.log")
     assert entry["error_code"] == "RuntimeError"
     assert "Jane" not in json.dumps(entry)
+
+
+def test_detection_and_alerts_log_progress_without_pii(tmp_path, monkeypatch):
+    import logging
+    import shutil
+
+    from ctr_a2a.agents import AgentConfig, BusinessHandlers
+    from ctr_a2a.state_store import StateStore
+
+    monkeypatch.setattr(cl, "LOG_DIR", tmp_path / "logs")
+    for name in ("detection", "alerts"):
+        logging.getLogger(f"ctr.{name}").handlers.clear()
+    root = Path(__file__).resolve().parents[1]
+    data_dir = tmp_path / "data"
+    shutil.copytree(root / "data" / "phase1", data_dir)
+    store = StateStore(tmp_path / "state.sqlite")
+    handlers = BusinessHandlers(
+        store,
+        AgentConfig(data_dir, tmp_path / "state.sqlite", tmp_path / "out", root / "rules" / "ctr_rules.json"),
+    )
+    detection = handlers.detect_batch({"batchId": "LOG-PROGRESS"})
+    alerts = handlers.create_alerts({"batchId": "LOG-PROGRESS"})
+    detection_log = (tmp_path / "logs" / "detection.log").read_text(encoding="utf-8")
+    alerts_log = (tmp_path / "logs" / "alerts.log").read_text(encoding="utf-8")
+    detection_rows = [json.loads(line) for line in detection_log.splitlines() if line]
+    alert_rows = [json.loads(line) for line in alerts_log.splitlines() if line]
+    started = next(row for row in detection_rows if row["event_name"] == "detection_started")
+    processed = [row for row in detection_rows if row["event_name"] == "transaction_processed"]
+    aggregated = [row for row in detection_rows if row["event_name"] == "aggregation_processed"]
+    finished = next(row for row in detection_rows if row["event_name"] == "detection_finished")
+    assert started["total_count"] == detection["totalTransactions"]
+    assert started["pending_count"] == detection["totalTransactions"]
+    assert len(processed) == detection["totalTransactions"]
+    assert processed[-1]["processed_count"] == detection["totalTransactions"]
+    assert processed[-1]["pending_count"] == 0
+    assert processed[0]["transaction_key"]
+    assert aggregated and aggregated[-1]["pending_count"] == 0
+    assert aggregated[0]["total_count"] == len(aggregated)
+    assert finished["processed_count"] == detection["evaluatedTransactions"]
+    alert_started = next(row for row in alert_rows if row["event_name"] == "alert_creation_started")
+    alert_processed = [row for row in alert_rows if row["event_name"] == "alert_processed"]
+    assert alert_started["total_count"] == alerts["candidateCount"]
+    assert len(alert_processed) == alerts["candidateCount"]
+    assert any(row.get("transaction_key") for row in alert_rows if row["event_name"] == "alert_transaction_linked")
+    raw = detection_log + alerts_log
+    assert "123-45-6789" not in raw
+    parties = root / "data" / "phase1" / "parties.csv"
+    if parties.exists():
+        import csv
+        with parties.open(newline="", encoding="utf-8-sig") as handle:
+            for row in csv.DictReader(handle):
+                for key in ("legal_name", "tin", "email", "phone"):
+                    value = row.get(key) or ""
+                    if len(value) >= 6:
+                        assert value not in raw
+
+
+def test_progress_counts_and_transaction_keys_are_logged(tmp_path):
+    logger = cl.get_logger("unit_progress", tmp_path)
+    cl.log_event(
+        logger, "transaction_processed", batch_id="B1", transaction_key="TX12345678901",
+        total_count=10, processed_count=3, pending_count=7, status="CLASSIFIED",
+        customer_name="Jane Roe", tin="123-45-6789",
+    )
+    (entry,) = _read(tmp_path / "unit_progress.log")
+    assert entry["transaction_key"] == "TX12345678901"
+    assert entry["total_count"] == 10 and entry["processed_count"] == 3 and entry["pending_count"] == 7
+    assert "Jane" not in json.dumps(entry) and "123-45-6789" not in json.dumps(entry)
 
 
 def test_no_fixture_pii_appears_in_any_agent_log():

@@ -21,7 +21,7 @@ EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 DIMENSIONS = 384
 
 DDL = f"""
-CREATE TABLE FINCEN_DOCUMENT_VECTORS (
+CREATE TABLE IF NOT EXISTS FINCEN_DOCUMENT_VECTORS (
     CHUNK_ID      VARCHAR2(200) PRIMARY KEY,
     DOCUMENT_ID   VARCHAR2(200) NOT NULL,
     TITLE         VARCHAR2(500),
@@ -81,7 +81,9 @@ class OracleVectorStore:
         if settings is None:
             return None
         import oracledb  # optional dependency
+        from ctr_oracle import enable_thick_mode
 
+        enable_thick_mode()
         return cls(oracledb.connect(**settings), default_embedder())
 
     def ingest(self, chunks: Sequence[dict[str, Any]]) -> int:

@@ -25,6 +25,7 @@ and a web screen (the UI) to look at it all.
 | Git | `git --version` | |
 | Python 3.13 or 3.14 | Windows: `py -3.14 --version` · macOS/Linux: `python3.14 --version` | Install 3.14 from python.org if that command fails. 3.13 still works. |
 | Docker (only to run a database on your own machine) | `docker --version` | Not needed if the bank gives you a database |
+| Oracle Instant Client (only if you use Oracle) | Windows: `Test-Path $env:CTR_ORACLE_CLIENT_LIB` | Thick mode. Point at the Instant Client directory; see Step 2B |
 
 ### Step 1 - Get the code and install Python packages
 
@@ -92,9 +93,26 @@ The scripts live in `deploy/ddl/oracle/`. Each file lists the users or tables it
 | optional | `04_vector_store.sql` | `CTR` | `FINCEN_DOCUMENT_VECTORS` (Oracle 23ai or later) |
 | optional | `09` / `10` / `11` | SYSTEM | `CORE` and `REFERENCE` source schemas and tables (Step 6) |
 
-Skip `00` if `CTR` and `CTR_APP` already exist. Skip `01`/`02` if those tables already exist. Oracle scripts have no `IF NOT EXISTS`.
+Skip `00` if `CTR` and `CTR_APP` already exist. Re-run `01`/`02` after code changes: tables use `CREATE TABLE IF NOT EXISTS`, and `CREATE OR REPLACE` refreshes the helper that adds any missing columns.
 
-You do not need Oracle client tools on the PC. The commands below run `sqlplus` **inside** the Docker container.
+The Python app connects in **thick mode** and needs Oracle Instant Client on this PC. The `sqlplus` commands below still run **inside** the Docker container.
+
+Install Instant Client Basic 23.26 (or later) from Oracle, unzip it, and point `CTR_ORACLE_CLIENT_LIB` at that Instant Client directory. Windows also needs the Visual C++ Redistributable.
+
+Windows:
+
+```powershell
+# after unzipping Instant Client Basic, for example:
+$env:CTR_ORACLE_CLIENT_LIB = "$env:LOCALAPPDATA\Oracle\instantclient_23_26"
+Test-Path $env:CTR_ORACLE_CLIENT_LIB     # must be True
+```
+
+macOS/Linux:
+
+```bash
+export CTR_ORACLE_CLIENT_LIB="$HOME/oracle/instantclient_23_26"
+test -d "$CTR_ORACLE_CLIENT_LIB"
+```
 
 1. Start the database (the first start takes several minutes). If `oracle-vector-db` is already `healthy`, skip to step 2.
    `ORACLE_PWD` is stored in the Docker volume on first start. If the container already exists, reuse that same password.
@@ -181,6 +199,7 @@ $env:CTR_DB_BACKEND = "oracle"
 $env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
 $env:CTR_ORACLE_USER = "ctr_app"
 $env:CTR_ORACLE_PASSWORD = $env:APP_PWD
+$env:CTR_ORACLE_CLIENT_LIB = "$env:LOCALAPPDATA\Oracle\instantclient_23_26"
 $env:CTR_DB_SCHEMA = "CTR"
 $env:CTR_DB_AUTO_DDL = "false"
 $env:CTR_ORACLE_POOL_MAX = "2"
@@ -194,6 +213,7 @@ export CTR_DB_BACKEND=oracle
 export CTR_ORACLE_DSN=localhost:1521/FREEPDB1        # host:port/service_name of your Oracle
 export CTR_ORACLE_USER=ctr_app                       # the application user (not SYSTEM)
 export CTR_ORACLE_PASSWORD="${APP_PWD}"
+export CTR_ORACLE_CLIENT_LIB="$HOME/oracle/instantclient_23_26"   # Instant Client folder
 export CTR_DB_SCHEMA=CTR                             # the schema that owns the tables
 export CTR_DB_AUTO_DDL=false                         # the tables already exist; the app must not create them
 export CTR_ORACLE_POOL_MAX=2                         # Oracle Free session limit
@@ -209,7 +229,7 @@ export CTR_UI_SEED_DEMO_USERS=true                   # local demo logins only
 | Variable | PostgreSQL | Oracle |
 |---|---|---|
 | `CTR_DB_BACKEND` | `postgres` | `oracle` |
-| Connection | `CTR_DATABASE_URL=postgresql://user:password@host:5432/dbname` | `CTR_ORACLE_DSN=host:1521/service` + `CTR_ORACLE_USER` + `CTR_ORACLE_PASSWORD` |
+| Connection | `CTR_DATABASE_URL=postgresql://user:password@host:5432/dbname` | `CTR_ORACLE_DSN=host:1521/service` + `CTR_ORACLE_USER` + `CTR_ORACLE_PASSWORD` + `CTR_ORACLE_CLIENT_LIB` (Instant Client, thick mode) |
 | `CTR_DB_SCHEMA` | the existing schema | the existing schema (owner) |
 | `CTR_DB_AUTO_DDL` | `false` (tables were created by the scripts) | `false` |
 | `CTR_UI_SEED_DEMO_USERS` | `false` in the bank | `false` in the bank |
@@ -274,29 +294,31 @@ Open http://localhost:8501 and log in with a demo account (synthetic, local only
 ### Step 6 - Use the bank's own source tables instead of the sample CSV files (optional)
 
 The input can come from the bank's `CORE` / `REFERENCE` tables (`CORE.PARTY`, `CORE.ACCOUNT`, `CORE.BRANCH`, `CORE.PARTY_ADDRESS`,
-`CORE.PARTY_ACCOUNT_RELATIONS`, `REFERENCE.TRANSACTION_TYPE`, ...). Their column lists and the scripts are in
+`CORE.PARTY_ACCOUNT_RELATIONS`, `CORE.TRANSACTIONS`, `REFERENCE.TRANSACTION_TYPE`, ...). ETL loads those tables. The daily CTR
+process then reads them, detects, aggregates, consolidates and distributes alerts. Their column lists and the scripts are in
 [docs/SOURCE_TABLES.md](docs/SOURCE_TABLES.md). In short:
 
 ```bash
-# once: create the source tables (DBA) - skip if the bank already has them
+# bank: ETL tables already exist. Skip 09 and 10. Grant SELECT only:
+#   deploy/ddl/<postgres|oracle>/11_source_grants.sql
+# local lab only, if CORE/REFERENCE do not exist yet:
 #   deploy/ddl/<postgres|oracle>/09_source_schemas_dba.sql, 10_source_tables.sql, 11_source_grants.sql
-# every run: copy the day's data from the tables into the CSV folder the engine reads
+# every business day: read the ETL tables and run detection, aggregation, consolidation and alert distribution
 # Windows: .venv\Scripts\python    macOS/Linux: .venv/bin/python
-.venv/bin/python ctr_source.py --extract data/extract --business-date 2026-12-21
-.venv/bin/python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
+.venv/bin/python -m ctr_daily --batch-id BANK-2026-12-21 --business-date 2026-12-21
+# extract only: python ctr_source.py --extract data/extract --business-date 2026-12-21
 ```
 
-Windows extract:
+Windows daily process:
 
 ```powershell
-.venv\Scripts\python ctr_source.py --extract data/extract --business-date 2026-12-21
-.venv\Scripts\python -m ctr_a2a.orchestrator --batch-id BANK-2026-12-21 --data data/extract --simulate-approval
+.venv\Scripts\python -m ctr_daily --batch-id BANK-2026-12-21 --business-date 2026-12-21
 ```
 
 These scripts create:
 
 - `09_source_schemas_dba.sql`: Oracle users/schemas `CORE` and `REFERENCE`
-- `10_source_tables.sql`: `CORE.PARTY`, `CORE.PARTY_ACCOUNT_RELATIONS`, `CORE.PARTY_ADDRESS`, `CORE.ACCOUNT`, `CORE.BRANCH`, `CORE.CASH_TRANSACTION`, `REFERENCE.TRANSACTION_TYPE`, `REFERENCE.TRANSACTION_TYPE_MAPPING`
+- `10_source_tables.sql`: `CORE.PARTY`, `CORE.PARTY_ACCOUNT_RELATIONS`, `CORE.PARTY_ADDRESS`, `CORE.ACCOUNT`, `CORE.BRANCH`, `CORE.TRANSACTIONS`, `REFERENCE.TRANSACTION_TYPE`, `REFERENCE.TRANSACTION_TYPE_MAPPING`
 - `11_source_grants.sql`: `SELECT` on those tables for `CTR_APP`
 
 Creating the source tables on **Oracle** (as the DBA; replace the two schema passwords first):
@@ -347,7 +369,7 @@ Everything above works on a laptop. In a bank you normally cannot be admin, cann
 
 | Who | Needs | Does NOT need |
 |---|---|---|
-| Run user (a normal service account, never root/Administrator) | Read the code folder; write only `data/runtime`, `logs`, `reports`; read its own env file (`chmod 600`) | sudo, Docker, admin rights, write access to the code |
+| Run user (a normal service account, never root/Administrator) | Read the code folder; write only `data/runtime`, `logs`, `reports`; read its own env file (`chmod 600`); for Oracle, read Instant Client and set `CTR_ORACLE_CLIENT_LIB` | sudo, Docker, admin rights, write access to the code |
 | Database account used by the app (`ctr_app`) | `CREATE SESSION` (Oracle) / `LOGIN` + `USAGE` on the schema (PostgreSQL), and `SELECT, INSERT, UPDATE, DELETE` on the ledger tables | `CREATE TABLE`, `DROP`, `DBA`, any rights on other schemas. Tables are made once by a DBA with `deploy/ddl/` |
 | Source tables (`CORE.*`, `REFERENCE.*`) | `SELECT` only, through `11_source_grants.sql` | INSERT/UPDATE/DELETE on bank data. The app only reads the day's data |
 | Network | Outbound to the database port only. The six agents listen on `127.0.0.1` (ports 8181-8186), nothing else | Internet access, inbound ports for the agents. No call goes to FinCEN (real filing is off) |
@@ -379,8 +401,8 @@ Please create schema <SCHEMA> and a login <APP_LOGIN> for the CTR application (p
    (PostgreSQL: GRANT USAGE, CREATE ON SCHEMA <SCHEMA> TO <APP_LOGIN>;   Oracle: CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, QUOTA on <TABLESPACE>).
    We will revoke the create right after the tables exist, or you can run deploy/ddl/<postgres|oracle>/01_ledger.sql and 02_search_index.sql yourself as the schema owner.
 3. Day to day, <APP_LOGIN> needs SELECT, INSERT, UPDATE, DELETE on the tables in <SCHEMA> (PostgreSQL also USAGE on the sequences) and nothing else.
-4. Read-only: SELECT on CORE.PARTY, CORE.PARTY_ACCOUNT_RELATIONS, CORE.PARTY_ADDRESS, CORE.ACCOUNT, CORE.BRANCH, <the cash transaction table>,
-   REFERENCE.TRANSACTION_TYPE, REFERENCE.TRANSACTION_TYPE_MAPPING for <APP_LOGIN>.
+4. Read-only: SELECT on the existing ETL tables CORE.PARTY, CORE.PARTY_ACCOUNT_RELATIONS, CORE.PARTY_ADDRESS, CORE.ACCOUNT, CORE.BRANCH, CORE.TRANSACTIONS,
+   REFERENCE.TRANSACTION_TYPE, REFERENCE.TRANSACTION_TYPE_MAPPING for <APP_LOGIN>. Do not recreate those tables.
 No DBA role, no access to other schemas, no database links.
 ```
 
@@ -423,9 +445,10 @@ Not covered here and still the bank's call: encryption at rest, retention period
 |---|---|
 | `connection refused` / cannot connect | The database is not running or the variables are not set in this terminal. Windows: `Get-ChildItem Env:CTR_*` · macOS/Linux: `env \| grep CTR_` |
 | `ORA-01017 invalid username/password` | Wrong `CTR_ORACLE_USER` / `CTR_ORACLE_PASSWORD` |
+| `Oracle thick mode needs Instant Client` / `DPI-1047` | Install Instant Client Basic and set `CTR_ORACLE_CLIENT_LIB` to that Instant Client directory |
 | `ORA-12516` | Too many connections for Oracle Free: set `CTR_ORACLE_POOL_MAX=2` |
 | `ORA-01920 user name conflicts with another user` | `CTR` / `CTR_APP` already exist. Skip `00_create_users_and_grants.sql` |
-| `ORA-00955 name is already used by an existing object` | The tables already exist. Skip `01_ledger.sql` / `02_search_index.sql` |
+| `ORA-00955 name is already used by an existing object` | Re-run `01_ledger.sql` / `02_search_index.sql`. Those scripts keep existing tables and add any missing columns. |
 | `missing tables ... deploy/ddl` | `CTR_DB_AUTO_DDL=false` but the scripts were not run (or `CTR_DB_SCHEMA` is wrong) |
 | Oracle UI starts but finds no ledger | The UI terminal is missing `CTR_DB_BACKEND=oracle` and the other `CTR_ORACLE_*` variables, or `CTR_DB_SCHEMA` is not `CTR` |
 | `ORA-00942 table or view does not exist` after Oracle login | `CTR_APP` is looking in its own schema. Set `CTR_DB_SCHEMA=CTR` |
@@ -690,7 +713,7 @@ returns those citations for manual review. No LLM fills missing filing data.
 | Acknowledgement: accepted, warnings, rejected | Done, see note below | `tests/test_sftp.py` |
 | End-to-end reconciliation (Step 24) | Done | `ctr_reconciliation.py`, UI Reconciliation |
 | Performance metrics and benchmark (Steps 20-22) | Done for configs A, B, C, D (see definitions below) | `ctr_perf.py`, `benchmark.py`, UI Performance |
-| PII-safe structured logging (Step 19) | Done | `ctr_logging.py`, `logs/` |
+| PII-safe structured logging (Step 19) | Done | `ctr_logging.py`, `logs/`. Detection, aggregation, and alert agents log transaction keys plus total/processed/pending counts |
 | Document registry and rule traceability (Steps 3, 5) | Done; all rule sources on file except filing instructions and bank policies | `ctr_registry.py`, UI Traceability |
 | Official document download | Done for CTR guides, XSDs, 31 CFR text and FAQ | `rag-documents/MANIFEST.md` |
 | ChromaDB + MiniLM embeddings | Not done (keyword index with section citations) | see below |

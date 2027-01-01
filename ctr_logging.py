@@ -24,6 +24,14 @@ ALLOWED_FIELDS = frozenset(
         "business_date", "ctr_agg_key", "candidate_id", "alert_id", "report_id", "efile_id",
         "rule_id", "rule_version", "document_id", "document_version", "decision", "reason_code",
         "processing_time_ms", "retry_count", "error_code", "status", "stage", "count",
+        "total_count", "processed_count", "pending_count", "failed_count", "party_id",
+    }
+)
+
+IDENTIFIER_FIELDS = frozenset(
+    {
+        "batch_id", "correlation_id", "a2a_task_id", "transaction_key", "ctr_agg_key",
+        "candidate_id", "alert_id", "report_id", "efile_id", "party_id", "document_id",
     }
 )
 
@@ -47,6 +55,16 @@ def sanitize(text: Any, limit: int = 300) -> str:
     return value if len(value) <= limit else value[: limit - 1] + "…"
 
 
+def sanitize_identifier(text: Any, limit: int = 120) -> str:
+    """Keep operational keys intact, including long numeric transaction keys."""
+    value = str(text)
+    for pattern, replacement in _PATTERNS:
+        if pattern.pattern == r"\b\d{8,}\b":
+            continue
+        value = pattern.sub(replacement, value)
+    return value if len(value) <= limit else value[: limit - 1] + "…"
+
+
 def safe_exception(error: BaseException) -> str:
     """Exception text safe to log or persist: type name plus a sanitised message."""
     return f"{type(error).__name__}: {sanitize(error)}"
@@ -60,6 +78,8 @@ def filter_fields(fields: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
             dropped.append(key)
         elif isinstance(value, (int, float, bool)) or value is None:
             kept[key] = value
+        elif key in IDENTIFIER_FIELDS:
+            kept[key] = sanitize_identifier(value, limit=120)
         else:
             kept[key] = sanitize(value, limit=120)
     return kept, sorted(dropped)

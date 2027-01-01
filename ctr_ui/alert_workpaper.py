@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from ctr_a2a.state_store import StateStore, utc_now
+from ctr_graph import GraphMailError, graph_configured, graph_sender, send_graph_mail
 from ctr_mvp.engine import MvpError, _stable_id, write_audit
 from ctr_mvp.guide_ops import add_alert_note
 
@@ -199,13 +200,41 @@ def send_alert_rfi(
     if not subject or not body_text:
         raise MvpError("RFI subject and message are required.")
     message_id = _stable_id("RFI", alert_id, actor, utc_now(), subject)
+    send_status = "LOCAL"
+    graph_message_id = ""
+    send_error = ""
+    if graph_configured():
+        from_address = graph_sender() or from_address
+        try:
+            sent = send_graph_mail(to_address=to_address, subject=subject, body_text=body_text, sender=from_address)
+            send_status = "SENT"
+            graph_message_id = sent.get("graphMessageId") or ""
+        except GraphMailError as exc:
+            send_status = "FAILED"
+            send_error = str(exc)
+            store = StateStore(db_path)
+            with store.connect() as db:
+                db.execute(
+                    """INSERT INTO alert_rfi_message(
+                           message_id, alert_id, thread_id, in_reply_to_message_id, direction,
+                           from_address, to_address, subject, body_text, actor, created_at,
+                           send_status, graph_message_id, internet_message_id, send_error
+                       ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (
+                        message_id, alert_id, message_id, "", "OUTBOUND", from_address, to_address,
+                        subject, body_text, actor, utc_now(), send_status, graph_message_id, "", send_error,
+                    ),
+                )
+            write_audit(store, actor, "SEND_RFI_FAILED", "ALERT", alert_id, {"messageId": message_id, "to": to_address})
+            raise MvpError("Microsoft Graph could not send this RFI email.") from exc
     store = StateStore(db_path)
     with store.connect() as db:
         db.execute(
             """INSERT INTO alert_rfi_message(
                    message_id, alert_id, thread_id, in_reply_to_message_id, direction,
-                   from_address, to_address, subject, body_text, actor, created_at
-               ) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                   from_address, to_address, subject, body_text, actor, created_at,
+                   send_status, graph_message_id, internet_message_id, send_error
+               ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 message_id,
                 alert_id,
@@ -218,10 +247,14 @@ def send_alert_rfi(
                 body_text,
                 actor,
                 utc_now(),
+                send_status,
+                graph_message_id,
+                "",
+                send_error,
             ),
         )
-    write_audit(store, actor, "SEND_RFI", "ALERT", alert_id, {"messageId": message_id, "to": to_address})
-    return {"messageId": message_id, "threadId": message_id}
+    write_audit(store, actor, "SEND_RFI", "ALERT", alert_id, {"messageId": message_id, "to": to_address, "sendStatus": send_status})
+    return {"messageId": message_id, "threadId": message_id, "sendStatus": send_status}
 
 
 def record_alert_rfi_reply(
@@ -260,8 +293,9 @@ def record_alert_rfi_reply(
         db.execute(
             """INSERT INTO alert_rfi_message(
                    message_id, alert_id, thread_id, in_reply_to_message_id, direction,
-                   from_address, to_address, subject, body_text, actor, created_at
-               ) VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                   from_address, to_address, subject, body_text, actor, created_at,
+                   send_status, graph_message_id, internet_message_id, send_error
+               ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (
                 message_id,
                 alert_id,
@@ -274,6 +308,10 @@ def record_alert_rfi_reply(
                 body_text,
                 actor,
                 utc_now(),
+                "RECEIVED",
+                "",
+                "",
+                "",
             ),
         )
     write_audit(

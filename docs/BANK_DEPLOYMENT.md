@@ -10,6 +10,7 @@ Nothing here has been run against Oracle, Docker or a pipeline.
 - Do not use `SYSTEM` or `SYS` from the application. Create a schema user with `CREATE SESSION`, `CREATE TABLE`
   and a tablespace quota only. Credentials come from the bank's secret store via `CTR_ORACLE_DSN`,
   `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` (the sample passwords in the original notes are for a throwaway laptop only).
+  The Python driver uses thick mode: install Oracle Instant Client and set `CTR_ORACLE_CLIENT_LIB`.
 - Local trial, run by you in your own terminal (this assistant is not permitted to run Docker):
   `docker pull container-registry.oracle.com/database/free:<pinned-tag>`, start it bound to `127.0.0.1:1521`,
   create the user, run the `DDL` string in `ctr_vector_oracle.py`, then
@@ -27,7 +28,7 @@ Nothing here has been run against Oracle, Docker or a pipeline.
   FinCEN's test service, with dual approval.
 - Audit and retention: the ledger tables for audit and 5-year retention exist; confirm them with compliance.
 - Availability: the six agents have no supervised restart yet.
-- Scale: the benchmark ran 100 transactions; the 10 lakh/day target is unproven and needs a load test.
+- Scale: Oracle ETL load/extract was measured at 5 lakh (load 12.6 s, extract 14.8 s) and 10 lakh (load 103.8 s including clear, extract 31.4 s). Daily detection of 5 lakh transactions / 2,500 alerts previously finished in about 4.3 minutes. A full 10 lakh detection-plus-alert run is still the remaining end-to-end timing.
 
 ## CI/CD with GitHub Actions
 A draft pipeline is in `docs/ci/github-actions-ci.yml.draft` (kept out of `.github/workflows` on purpose, because

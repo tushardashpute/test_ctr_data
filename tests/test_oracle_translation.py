@@ -40,3 +40,9 @@ def test_ddl_types_defaults_and_keys():
     assert "agent_name VARCHAR2(400) PRIMARY KEY" in flat and "status VARCHAR2(4000)," in flat
     assert "details_json CLOB DEFAULT '{}'" in flat and "NOT NULL" not in flat.split("details_json")[1].split(",")[0]
     assert "n NUMBER(19) DEFAULT 0 NOT NULL" in flat
+
+
+def test_add_column_keeps_long_workpaper_text_as_clob():
+    assert _t("ALTER TABLE alert_rfi_message ADD COLUMN send_status TEXT") == "ALTER TABLE alert_rfi_message ADD (send_status VARCHAR2(4000))"
+    assert _t("ALTER TABLE alert_rfi_message ADD COLUMN send_error TEXT") == "ALTER TABLE alert_rfi_message ADD (send_error CLOB)"
+    assert _t("ALTER TABLE alert_note ADD COLUMN note_text TEXT") == "ALTER TABLE alert_note ADD (note_text CLOB)"

@@ -33,6 +33,10 @@ class CompatCursor:
     def fetchall(self) -> list[CompatRow]:
         return [CompatRow(row) for row in self._cursor.fetchall()]
 
+    def fetchmany(self, size: int | None = None) -> list[CompatRow]:
+        rows = self._cursor.fetchmany(size) if size is not None else self._cursor.fetchmany()
+        return [CompatRow(row) for row in rows]
+
     @property
     def rowcount(self) -> int:
         return self._cursor.rowcount
@@ -50,6 +54,14 @@ class CompatConnection:
         cursor = self._connection.cursor()
         cursor.execute(converted, tuple(params) if params is not None else None)
         return CompatCursor(cursor)
+
+    def executemany(self, sql: str, seq_of_params: Iterable[Iterable[Any]]) -> None:
+        rows = [tuple(params) for params in seq_of_params]
+        if not rows:
+            return
+        converted = sql.replace("?", "%s")
+        cursor = self._connection.cursor()
+        cursor.executemany(converted, rows)
 
     def executescript(self, script: str) -> None:
         with self._connection.cursor() as cursor:

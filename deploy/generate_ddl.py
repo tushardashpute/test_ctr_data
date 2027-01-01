@@ -39,6 +39,160 @@ def _block(statements: list[str]) -> str:
     return "\n\n".join(s.rstrip().rstrip(";") + ";" for s in statements) + "\n"
 
 
+def _split_top_level(body: str) -> list[str]:
+    items: list[str] = []
+    current: list[str] = []
+    depth = 0
+    for char in body:
+        if char == "(":
+            depth += 1
+        elif char == ")":
+            depth -= 1
+        if char == "," and depth == 0:
+            item = "".join(current).strip()
+            if item:
+                items.append(item)
+            current = []
+            continue
+        current.append(char)
+    item = "".join(current).strip()
+    if item:
+        items.append(item)
+    return items
+
+
+def _table_columns(statement: str) -> tuple[str, list[tuple[str, str]]]:
+    match = re.match(
+        r"CREATE TABLE(?: IF NOT EXISTS)?\s+((?:\w+\.)?\w+)\s*\((.*)\)\s*$",
+        statement.strip().rstrip(";"),
+        re.S | re.I,
+    )
+    if not match:
+        return "", []
+    table, body = match.group(1), match.group(2)
+    columns: list[tuple[str, str]] = []
+    for item in _split_top_level(body):
+        if re.match(r"(PRIMARY\s+KEY|UNIQUE|FOREIGN\s+KEY|CONSTRAINT)\b", item, re.I):
+            continue
+        col = re.match(r"(\w+)\s+(.*)$", item, re.S)
+        if not col:
+            continue
+        name, definition = col.group(1), " ".join(col.group(2).split())
+        if re.search(r"\bPRIMARY KEY\b|\bGENERATED ALWAYS AS IDENTITY\b", definition, re.I):
+            continue
+        definition = re.sub(r"\s+PRIMARY KEY\b", "", definition, flags=re.I)
+        definition = re.sub(r"\s+UNIQUE\b", "", definition, flags=re.I)
+        definition = re.sub(r"\s+NOT NULL\b", "", definition, flags=re.I)
+        definition = re.sub(r"\s+REFERENCES\s+\w+\s*\([^)]*\)", "", definition, flags=re.I)
+        columns.append((name, definition.strip()))
+    return table, columns
+
+
+def _postgres_replace_helpers(schema: str) -> str:
+    return (
+        f"-- CREATE OR REPLACE keeps this helper current when the scripts are re-run.\n"
+        f"CREATE OR REPLACE FUNCTION {schema}.ctr_ensure_column(p_table text, p_column text, p_definition text)\n"
+        "RETURNS void\n"
+        "LANGUAGE plpgsql\n"
+        "AS $$\n"
+        "BEGIN\n"
+        "    IF NOT EXISTS (\n"
+        "        SELECT 1 FROM information_schema.columns\n"
+        "        WHERE table_schema = current_schema()\n"
+        "          AND table_name = p_table\n"
+        "          AND column_name = p_column\n"
+        "    ) THEN\n"
+        "        EXECUTE format('ALTER TABLE %I ADD COLUMN %I %s', p_table, p_column, p_definition);\n"
+        "    END IF;\n"
+        "END;\n"
+        "$$;\n"
+    )
+
+
+def _oracle_replace_helpers() -> str:
+    return (
+        "-- CREATE OR REPLACE keeps this helper current when the scripts are re-run.\n"
+        "CREATE OR REPLACE PROCEDURE ctr_ensure_column (\n"
+        "    p_owner IN VARCHAR2,\n"
+        "    p_table IN VARCHAR2,\n"
+        "    p_column IN VARCHAR2,\n"
+        "    p_definition IN VARCHAR2\n"
+        ") AS\n"
+        "    n NUMBER;\n"
+        "BEGIN\n"
+        "    SELECT COUNT(*) INTO n\n"
+        "      FROM all_tab_columns\n"
+        "     WHERE owner = UPPER(p_owner)\n"
+        "       AND table_name = UPPER(p_table)\n"
+        "       AND column_name = UPPER(p_column);\n"
+        "    IF n = 0 THEN\n"
+        "        EXECUTE IMMEDIATE 'ALTER TABLE ' || p_owner || '.' || p_table || ' ADD (' || p_column || ' ' || p_definition || ')';\n"
+        "    END IF;\n"
+        "END;\n"
+        "/\n"
+    )
+
+
+def _oracle_workpaper_widen() -> str:
+    """Widen existing note/RFI text columns so investigator messages are not cut at 4000 characters."""
+    return (
+        "\n-- Existing installs stored notes and RFI bodies as VARCHAR2(4000). Widen them to CLOB.\n"
+        "DECLARE\n"
+        "    PROCEDURE widen_to_clob(p_table VARCHAR2, p_column VARCHAR2) AS\n"
+        "        v_type VARCHAR2(30);\n"
+        "    BEGIN\n"
+        "        SELECT data_type INTO v_type FROM user_tab_columns\n"
+        "         WHERE table_name = p_table AND column_name = p_column;\n"
+        "        IF v_type = 'VARCHAR2' THEN\n"
+        "            EXECUTE IMMEDIATE 'ALTER TABLE ' || p_table || ' ADD (' || p_column || '_CLOB CLOB)';\n"
+        "            EXECUTE IMMEDIATE 'UPDATE ' || p_table || ' SET ' || p_column || '_CLOB = ' || p_column;\n"
+        "            EXECUTE IMMEDIATE 'ALTER TABLE ' || p_table || ' DROP COLUMN ' || p_column;\n"
+        "            EXECUTE IMMEDIATE 'ALTER TABLE ' || p_table || ' RENAME COLUMN ' || p_column || '_CLOB TO ' || p_column;\n"
+        "        END IF;\n"
+        "    EXCEPTION\n"
+        "        WHEN NO_DATA_FOUND THEN NULL;\n"
+        "    END;\n"
+        "BEGIN\n"
+        "    widen_to_clob('ALERT_NOTE', 'NOTE_TEXT');\n"
+        "    widen_to_clob('ALERT_RFI_MESSAGE', 'BODY_TEXT');\n"
+        "    widen_to_clob('ALERT_RFI_MESSAGE', 'SEND_ERROR');\n"
+        "END;\n"
+        "/\n"
+    )
+
+
+def _ensure_columns(statements: list[str], oracle: bool) -> str:
+    lines: list[str] = []
+    for statement in statements:
+        table, columns = _table_columns(statement)
+        if not table or not columns:
+            continue
+        owner, short = table.split(".", 1) if "." in table else ("", table)
+        if not oracle and owner:
+            lines.append(f"SET search_path TO {owner};")
+        for name, definition in columns:
+            escaped = definition.replace("'", "''")
+            if oracle:
+                owner_sql = f"'{owner.upper()}'" if owner else "USER"
+                lines.append(
+                    f"BEGIN ctr_ensure_column({owner_sql}, '{short.upper()}', '{name.upper()}', '{escaped}'); END;\n/"
+                )
+            else:
+                lines.append(
+                    f"SELECT ctr_ensure_column('{short.lower()}', '{name.lower()}', '{escaped}');"
+                )
+    if not lines:
+        return ""
+    return "\n-- Add columns introduced by later code changes. Existing data is kept.\n" + "\n".join(lines) + "\n"
+
+
+def _as_if_not_exists(statement: str) -> str:
+    text = re.sub(r"CREATE TABLE(?! IF NOT EXISTS)", "CREATE TABLE IF NOT EXISTS", statement, count=1, flags=re.I)
+    text = re.sub(r"CREATE INDEX(?! IF NOT EXISTS)", "CREATE INDEX IF NOT EXISTS", text, count=1, flags=re.I)
+    return text
+
+
+
 def postgres(schema: str, app_user: str) -> dict[str, str]:
     ledger = _split_statements(SCHEMA_SQL)
     search = _split_statements(INDEX_SQL)
@@ -54,12 +208,20 @@ def postgres(schema: str, app_user: str) -> dict[str, str]:
             f"GRANT USAGE ON SCHEMA {schema} TO {app_user};\n"
         ),
         "01_ledger.sql": (
-            HEADER + f"-- Run as the schema owner.\n"
+            HEADER + f"-- Run as the schema owner. Re-run after code changes: tables are created when missing,\n"
+            f"-- then CREATE OR REPLACE refreshes the column helper and missing columns are added.\n"
             + _inventory("Creates these ledger tables:", _tables(SCHEMA_SQL))
-            + f"SET search_path TO {schema};\n\n" + _block(ledger)
+            + f"SET search_path TO {schema};\n\n"
+            + _postgres_replace_helpers(schema) + "\n"
+            + _block(ledger)
+            + _ensure_columns(ledger, oracle=False)
         ),
         "02_search_index.sql": (
-            HEADER + _inventory("Creates:", _tables(INDEX_SQL)) + f"SET search_path TO {schema};\n\n" + _block(search)
+            HEADER + "-- Re-runnable. CREATE TABLE IF NOT EXISTS, then add any missing columns.\n"
+            + _inventory("Creates:", _tables(INDEX_SQL)) + f"SET search_path TO {schema};\n\n"
+            + _postgres_replace_helpers(schema) + "\n"
+            + _block(search)
+            + _ensure_columns(search, oracle=False)
         ),
         "03_grants.sql": (
             HEADER + "-- Run as the schema owner after 01/02. Least privilege: DML only, no DDL.\n"
@@ -79,9 +241,7 @@ def oracle(schema: str, app_user: str) -> dict[str, str]:
         out = []
         for statement in _split_statements(script):
             text = translate_ddl(statement, "public")
-            text = re.sub(r"CREATE TABLE IF NOT EXISTS", "CREATE TABLE", text, flags=re.I)
-            text = re.sub(r"CREATE INDEX IF NOT EXISTS", "CREATE INDEX", text, flags=re.I)
-            out.append(text)
+            out.append(_as_if_not_exists(text))
         return out
 
     tables = _tables(SCHEMA_SQL) + _tables(ORACLE_INDEX_SQL)
@@ -94,25 +254,31 @@ def oracle(schema: str, app_user: str) -> dict[str, str]:
                 [
                     f"user/schema {owner} (owns the ledger tables; quota on USERS)",
                     f"user {app} (application login; CREATE SESSION only)",
-                    f"grants to {owner}: CREATE SESSION, CREATE TABLE, CREATE SEQUENCE",
+                    f"grants to {owner}: CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE",
                     f"grant to {app}: CREATE SESSION",
                 ],
             )
             + "\n"
-            f"CREATE USER {owner} IDENTIFIED BY \"<owner-password>\" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;\n"
-            f"GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE TO {owner};\n\n"
-            f"CREATE USER {app} IDENTIFIED BY \"<app-password>\";\n"
+            f"CREATE USER IF NOT EXISTS {owner} IDENTIFIED BY \"<owner-password>\" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;\n"
+            f"GRANT CREATE SESSION, CREATE TABLE, CREATE SEQUENCE, CREATE PROCEDURE TO {owner};\n\n"
+            f"CREATE USER IF NOT EXISTS {app} IDENTIFIED BY \"<app-password>\";\n"
             f"GRANT CREATE SESSION TO {app};\n"
         ),
         "01_ledger.sql": (
-            HEADER + f"-- Run connected as {owner}. Statements have no IF NOT EXISTS (works on 19c and later).\n"
+            HEADER + f"-- Run connected as {owner}. Re-run after code changes: CREATE TABLE IF NOT EXISTS,\n"
+            f"-- then CREATE OR REPLACE PROCEDURE adds any missing columns. Oracle 23ai or later.\n"
             + _inventory("Creates these ledger tables:", [t.upper() for t in _tables(SCHEMA_SQL)])
-            + "\n" + _block(convert(SCHEMA_SQL))
+            + "\n" + _oracle_replace_helpers() + "\n"
+            + _block(convert(SCHEMA_SQL))
+            + _ensure_columns(convert(SCHEMA_SQL), oracle=True)
+            + _oracle_workpaper_widen()
         ),
         "02_search_index.sql": (
-            HEADER + f"-- Run connected as {owner}.\n"
+            HEADER + f"-- Run connected as {owner}. Re-runnable on Oracle 23ai or later.\n"
             + _inventory("Creates:", [t.upper() for t in _tables(ORACLE_INDEX_SQL)])
-            + "\n" + _block(convert(ORACLE_INDEX_SQL))
+            + "\n" + _oracle_replace_helpers() + "\n"
+            + _block(convert(ORACLE_INDEX_SQL))
+            + _ensure_columns(convert(ORACLE_INDEX_SQL), oracle=True)
         ),
         "03_grants.sql": (
             HEADER + f"-- Run connected as {owner} after 01/02. Least privilege: DML only, no DDL.\n"
@@ -124,8 +290,10 @@ def oracle(schema: str, app_user: str) -> dict[str, str]:
             HEADER + f"-- OPTIONAL, Oracle Database 23ai or later only (VECTOR type). Run connected as {owner}\n"
             "-- (or the separate user that holds the regulation vectors).\n"
             + _inventory("Creates:", ["FINCEN_DOCUMENT_VECTORS", f"DML on FINCEN_DOCUMENT_VECTORS for {app}"])
-            + "\n" + VECTOR_DDL.strip() + ";\n"
-            f"GRANT SELECT, INSERT, UPDATE, DELETE ON FINCEN_DOCUMENT_VECTORS TO {app};\n"
+            + "\n" + _oracle_replace_helpers() + "\n"
+            + _as_if_not_exists(VECTOR_DDL.strip()) + ";\n"
+            + _ensure_columns([_as_if_not_exists(VECTOR_DDL.strip())], oracle=True)
+            + f"GRANT SELECT, INSERT, UPDATE, DELETE ON FINCEN_DOCUMENT_VECTORS TO {app};\n"
         ),
     }
 
@@ -139,7 +307,7 @@ def source_files(is_oracle: bool, app_user: str) -> dict[str, str]:
             "Creates:",
             [f"user/schema {o} (quota on USERS)" for o in owners],
         ) + "\n" + "\n".join(
-            f'CREATE USER {o} IDENTIFIED BY "<{o.lower()}-password>" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;' for o in owners) + "\n"
+            f'CREATE USER IF NOT EXISTS {o} IDENTIFIED BY "<{o.lower()}-password>" DEFAULT TABLESPACE USERS QUOTA UNLIMITED ON USERS;' for o in owners) + "\n"
     else:
         schemas = HEADER + "-- Run as a DBA. Skip if the core and reference schemas already exist.\n" + _inventory(
             "Creates:",
@@ -147,6 +315,19 @@ def source_files(is_oracle: bool, app_user: str) -> dict[str, str]:
         ) + "\n" + "\n".join(
             f"CREATE SCHEMA IF NOT EXISTS {o.lower()};" for o in owners) + "\n"
     tables = ctr_source.ddl(is_oracle, "CORE" if is_oracle else "core", "REFERENCE" if is_oracle else "reference")["10_source_tables.sql"]
+    source_statements = []
+    for chunk in tables.split(";"):
+        text = chunk.strip()
+        if "CREATE TABLE" in text.upper():
+            source_statements.append(text[text.upper().index("CREATE TABLE"):])
+    if is_oracle:
+        tables = tables.rstrip() + "\n\n" + _oracle_replace_helpers() + "\n" + _ensure_columns(source_statements, oracle=True)
+    else:
+        tables = (
+            tables.rstrip() + "\n\n"
+            + _postgres_replace_helpers("public") + "\n"
+            + _ensure_columns(source_statements, oracle=False)
+        )
     lines = []
     for (schema, table) in ctr_source.SPEC:
         owner = schema if is_oracle else schema.lower()

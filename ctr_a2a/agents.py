@@ -21,8 +21,19 @@ from ctr_mvp.engine import (
     identify_multi_tin_groups,
     load_designations,
     run_operations,
+    supplemental_aggregation_key,
+    supplemental_candidate_payload,
 )
-from ctr_mvp.guide_ops import apply_amount_adjustments, ensure_default_settings
+from ctr_mvp.guide_ops import (
+    apply_amount_adjustments,
+    ensure_default_settings,
+    dedupe_transactions,
+    identify_common_beneficiary_groups,
+    identify_primary_beneficiary_groups,
+    identify_related_tin_groups,
+    load_related_tin_groups,
+)
+from ctr_logging import get_logger, log_event
 from ctr_rules import DEFAULT_RULES_PATH, RuleRegistry
 from ctr_search import PostgresSearchIndex
 from .state_store import StateStore, utc_now
@@ -45,6 +56,7 @@ class BusinessHandlers:
         batch_id = self._required(request, "batchId")
         ingest_teller_feed(self.store, self.config.data_dir)
         feed = load_teller_feed(self.store, self.config.data_dir)
+        feed["transactions"] = dedupe_transactions(feed["transactions"])
         accounts = {row["account_id"]: row for row in feed["accounts"]}
         designations = load_designations(self.config.data_dir)
         settings = ensure_default_settings(self.store)
@@ -55,12 +67,34 @@ class BusinessHandlers:
             lookback_days=int(settings.get("adjustment_lookback_days") or 30),
         )
         transactions = apply_doep_exemptions(feed["transactions"], accounts, designations)
+        log = get_logger("detection")
+        total_transactions = len(transactions)
+        log_event(
+            log, "detection_started", batch_id=batch_id, stage="DETECTION", status="RUNNING",
+            total_count=total_transactions, processed_count=0, pending_count=total_transactions, failed_count=0,
+        )
+
+        def _log_transaction(
+            transaction_key: str,
+            processed_count: int,
+            total_count: int,
+            pending_count: int,
+            status: str,
+            business_date: str,
+        ) -> None:
+            log_event(
+                log, "transaction_processed", batch_id=batch_id, stage="DETECTION",
+                transaction_key=transaction_key, business_date=business_date, status=status,
+                total_count=total_count, processed_count=processed_count, pending_count=pending_count,
+            )
+
         result = CTRAgent(self.config.data_dir, self.config.rules_path).screen(
             transactions,
             {row["party_id"]: row for row in feed["parties"]},
             accounts,
             {row["branch_id"] for row in feed["branches"]},
             feed["relationships"],
+            progress=_log_transaction,
         )
         by_id = {row["transaction_id"]: row for row in transactions}
         self.store.begin_batch(batch_id, len(transactions))
@@ -69,15 +103,19 @@ class BusinessHandlers:
         issues_by_tx: dict[str, list[Any]] = {}
         for issue in result.validation_issues:
             issues_by_tx.setdefault(issue.transaction_id, []).append(issue)
+        status_rows: list[tuple[str, str, str | None, str | None]] = []
+        error_rows: list[tuple[str, str, str, str, str]] = []
         for transaction in transactions:
             tx_id = transaction.get("transaction_id", "")
             status = result.transaction_statuses.get(tx_id, "INCOMPLETE")
             tx_issues = issues_by_tx.get(tx_id, [])
             error_code = tx_issues[0].code if tx_issues else None
             reason = "; ".join(issue.message for issue in tx_issues) if tx_issues else None
-            self.store.upsert_transaction_status(batch_id, tx_id, status, error_code, reason)
+            status_rows.append((tx_id, status, error_code, reason))
             if status == "INCOMPLETE":
-                self.store.record_error(batch_id, "TRANSACTION", tx_id, error_code or "INCOMPLETE", reason or "Input validation failed")
+                error_rows.append((batch_id, "TRANSACTION", tx_id, error_code or "INCOMPLETE", reason or "Input validation failed"))
+        self.store.upsert_transaction_statuses(batch_id, status_rows)
+        self.store.record_errors(error_rows)
 
         held_keys: set[tuple[str, str]] = set()
         held_dates: set[str] = set()
@@ -103,12 +141,22 @@ class BusinessHandlers:
         held_count = 0
         active_candidate_keys: set[str] = set()
         current_aggregation_keys: set[str] = set()
-        for decision in result.decisions:
+        total_aggregations = len(result.decisions)
+        log_event(
+            log, "aggregation_started", batch_id=batch_id, stage="AGGREGATION", status="RUNNING",
+            total_count=total_aggregations, processed_count=0, pending_count=total_aggregations, failed_count=0,
+        )
+        aggregation_rows: list[dict[str, Any]] = []
+        checkpoint_rows: list[tuple[str, str, str, str]] = []
+        candidate_rows: list[tuple[str, str, str, dict[str, Any]]] = []
+        held_error_rows: list[tuple[str, str, str, str, str]] = []
+        for index, decision in enumerate(result.decisions, start=1):
             agg_key = self._aggregation_key(decision.business_date, decision.applicable_party_id, decision.rule_set_version)
             current_aggregation_keys.add(agg_key)
             is_held = (decision.business_date, decision.applicable_party_id) in held_keys or decision.business_date in held_dates
             state = "HELD_INCOMPLETE_INPUT" if is_held else ("CANDIDATE" if decision.ctr_required else "NOT_REPORTABLE")
-            self.store.upsert_aggregation({
+            transaction_keys = [str(item) for item in decision.transaction_ids]
+            aggregation_rows.append({
                 "batch_id": batch_id,
                 "aggregation_key": agg_key,
                 "business_date": decision.business_date,
@@ -120,19 +168,37 @@ class BusinessHandlers:
                 "rule_set_version": decision.rule_set_version,
                 "error_reason": "At least one transaction in this aggregation is incomplete" if is_held else None,
             })
-            self.store.set_checkpoint(batch_id, "AGGREGATION", agg_key, "COMMITTED")
             if is_held:
                 held_count += 1
-                self.store.record_error(batch_id, "AGGREGATION", agg_key, "AGGREGATION_HELD", "Incomplete related transaction; aggregation held to avoid undercount")
+            log_event(
+                log, "aggregation_processed", batch_id=batch_id, stage="AGGREGATION",
+                ctr_agg_key=agg_key, business_date=decision.business_date,
+                party_id=decision.applicable_party_id, status=state,
+                decision="CTR_REQUIRED" if decision.ctr_required else "NOT_REPORTABLE",
+                count=len(transaction_keys),
+                transaction_key=transaction_keys[0] if transaction_keys else "",
+                total_count=total_aggregations, processed_count=index,
+                pending_count=total_aggregations - index, failed_count=held_count,
+            )
+            checkpoint_rows.append((batch_id, "AGGREGATION", agg_key, "COMMITTED"))
+            if is_held:
+                held_error_rows.append((batch_id, "AGGREGATION", agg_key, "AGGREGATION_HELD", "Incomplete related transaction; aggregation held to avoid undercount"))
                 continue
             if not decision.ctr_required:
                 continue
             payload = _decision_to_dict(decision)
+            party = next((row for row in feed["parties"] if row.get("party_id") == decision.applicable_party_id), {})
+            payload["tin"] = party.get("tin", "")
+            payload["tinType"] = party.get("tin_type", "")
             candidate_id = self._stable_id("CAND", batch_id, agg_key)
-            self.store.upsert_candidate(candidate_id, batch_id, agg_key, payload)
+            candidate_rows.append((candidate_id, batch_id, agg_key, payload))
             active_candidate_keys.add(agg_key)
             cases.append({"candidateId": candidate_id, **payload})
             reportable_transaction_ids.update(decision.transaction_ids)
+        self.store.upsert_aggregations(aggregation_rows)
+        self.store.set_checkpoints(checkpoint_rows)
+        self.store.record_errors(held_error_rows)
+        self.store.upsert_candidates(candidate_rows)
 
         threshold = RuleRegistry(self.config.rules_path).for_date(
             date.fromisoformat(transactions[0]["business_date"])
@@ -148,55 +214,80 @@ class BusinessHandlers:
             multi_tin = identify_multi_tin_groups(
                 transactions, accounts, parties, threshold, incomplete_ids
             )
+            related_tin = identify_related_tin_groups(
+                transactions,
+                accounts,
+                parties,
+                load_related_tin_groups(self.config.data_dir),
+                threshold,
+                incomplete_ids,
+            )
             conductor = identify_conductor_groups(
                 transactions, accounts, threshold, reportable_transaction_ids, incomplete_ids
             )
-            for group in multi_tin + conductor:
+            primary_beneficiary = identify_primary_beneficiary_groups(
+                transactions, accounts, feed["relationships"], threshold, incomplete_ids
+            )
+            common_beneficiary = identify_common_beneficiary_groups(
+                transactions,
+                accounts,
+                feed["relationships"],
+                threshold,
+                include_secondary=str(settings.get("include_secondary_beneficiary") or "Y").upper() == "Y",
+                incomplete_ids=incomplete_ids,
+            )
+            extra_aggregations: list[dict[str, Any]] = []
+            extra_candidates: list[tuple[str, str, str, dict[str, Any]]] = []
+            extra_held_errors: list[tuple[str, str, str, str, str]] = []
+            covered_by_party: dict[tuple[str, str], set[str]] = {}
+            for decision in result.decisions:
+                if decision.ctr_required:
+                    covered_by_party.setdefault(
+                        (decision.business_date, decision.applicable_party_id), set()
+                    ).update(decision.transaction_ids)
+            primary_reportable_ids = set(reportable_transaction_ids)
+            party_by_id = {row.get("party_id", ""): row for row in parties}
+            rule_version = result.decisions[0].rule_set_version if result.decisions else "CTR-POC-1.0.0"
+            for group in multi_tin + related_tin + conductor + primary_beneficiary + common_beneficiary:
+                agg_key = supplemental_aggregation_key(group, rule_version)
+                exceeded = group["cashIn"] > threshold or group["cashOut"] > threshold
+                if group.get("incomplete") and exceeded:
+                    if (group["businessDate"], group["applicablePartyId"]) in held_keys:
+                        continue
+                    current_aggregation_keys.add(agg_key)
+                    extra_aggregations.append({
+                        "batch_id": batch_id,
+                        "aggregation_key": agg_key,
+                        "business_date": group["businessDate"],
+                        "applicable_party_id": group["applicablePartyId"],
+                        "status": "HELD_INCOMPLETE_INPUT",
+                        "cash_in": group["cashIn"],
+                        "cash_out": group["cashOut"],
+                        "transaction_ids": group["transactionIds"],
+                        "rule_set_version": rule_version,
+                        "error_reason": "Incomplete related transaction; aggregation held to avoid undercount",
+                    })
+                    extra_held_errors.append((
+                        batch_id, "AGGREGATION", agg_key, "AGGREGATION_HELD",
+                        "Incomplete related transaction; aggregation held to avoid undercount",
+                    ))
+                    held_count += 1
+                    continue
                 if not group.get("ctrRequired"):
                     continue
-                rule_version = result.decisions[0].rule_set_version if result.decisions else "CTR-POC-1.0.0"
-                agg_key = (
-                    f"{group['businessDate']}|{group['aggregationKind']}|"
-                    f"{group.get('tin') or group['applicablePartyId']}|{rule_version}"
-                )
-                reasons = []
-                if group["cashIn"] > threshold:
-                    reasons.append(f"{group['aggregationKind']}_CASH_IN_THRESHOLD_EXCEEDED")
-                if group["cashOut"] > threshold:
-                    reasons.append(f"{group['aggregationKind']}_CASH_OUT_THRESHOLD_EXCEEDED")
-                payload = {
-                    "caseId": None,
-                    "businessDate": group["businessDate"],
-                    "ruleSetVersion": rule_version,
-                    "applicablePartyId": group["applicablePartyId"],
-                    "ctrRequired": True,
-                    "triggerReasons": reasons,
-                    "totalCashIn": float(group["cashIn"]),
-                    "totalCashOut": float(group["cashOut"]),
-                    "transactionIds": group["transactionIds"],
-                    "parties": [
-                        {
-                            "partyId": party_id,
-                            "role": (
-                                ("2b" if group["aggregationKind"] == "CONDUCTOR" and any(
-                                    other != group["applicablePartyId"] for other in group.get("partyIds") or []
-                                ) else "2a")
-                                if party_id == group["applicablePartyId"]
-                                else "2c"
-                            ),
-                            "cashIn": float(group["cashIn"]),
-                            "cashOut": float(group["cashOut"]),
-                            "transactionIds": group["transactionIds"],
-                        }
-                        for party_id in group.get("partyIds") or [group["applicablePartyId"]]
-                    ],
-                    "validationStatus": "PENDING",
-                    "filingStatus": "NOT_SUBMITTED",
-                    "aggregationKind": group["aggregationKind"],
-                    "partyIds": group.get("partyIds") or [group["applicablePartyId"]],
-                }
+                tx_ids = set(group["transactionIds"])
+                if group.get("aggregationKind") in {"COMMON_BENEFICIARY", "PRIMARY_BENEFICIARY"} and tx_ids <= primary_reportable_ids:
+                    continue
+                covered = covered_by_party.get((group["businessDate"], group["applicablePartyId"]), set())
+                if tx_ids <= covered:
+                    continue
+                payload = supplemental_candidate_payload(group, rule_version, threshold)
+                party = party_by_id.get(group["applicablePartyId"], {})
+                if not payload.get("tin"):
+                    payload["tin"] = party.get("tin", "")
+                    payload["tinType"] = party.get("tin_type", "")
                 current_aggregation_keys.add(agg_key)
-                self.store.upsert_aggregation({
+                extra_aggregations.append({
                     "batch_id": batch_id,
                     "aggregation_key": agg_key,
                     "business_date": group["businessDate"],
@@ -209,10 +300,17 @@ class BusinessHandlers:
                     "error_reason": None,
                 })
                 candidate_id = self._stable_id("CAND", batch_id, agg_key)
-                self.store.upsert_candidate(candidate_id, batch_id, agg_key, payload)
+                extra_candidates.append((candidate_id, batch_id, agg_key, payload))
                 active_candidate_keys.add(agg_key)
                 cases.append({"candidateId": candidate_id, **payload})
                 reportable_transaction_ids.update(group["transactionIds"])
+                covered_by_party.setdefault(
+                    (group["businessDate"], group["applicablePartyId"]), set()
+                ).update(group["transactionIds"])
+            self.store.upsert_aggregations(extra_aggregations)
+            self.store.upsert_candidates(extra_candidates)
+            if extra_held_errors:
+                self.store.record_errors(extra_held_errors)
 
         superseded_count = self.store.supersede_candidates_not_in(batch_id, active_candidate_keys)
         self.store.supersede_aggregations_not_in(batch_id, current_aggregation_keys)
@@ -228,6 +326,11 @@ class BusinessHandlers:
         batch_status = "COMPLETED_WITH_ERRORS" if incomplete_count or held_count else "DETECTION_COMPLETED"
         self.store.set_batch_status(batch_id, batch_status)
         self.store.set_checkpoint(batch_id, "DETECTION", "COMPLETE", "COMMITTED")
+        log_event(
+            log, "detection_finished", batch_id=batch_id, stage="DETECTION", status=batch_status,
+            total_count=len(transactions), processed_count=evaluated_count,
+            pending_count=held_count, failed_count=incomplete_count, count=len(cases),
+        )
         return {
             "batchId": batch_id,
             "agent": "DETECTION_AGGREGATION",
@@ -275,6 +378,12 @@ class BusinessHandlers:
         existing = 0
         failed = 0
         pending_review = 0
+        log = get_logger("alerts")
+        total_candidates = len(candidates)
+        log_event(
+            log, "alert_creation_started", batch_id=batch_id, stage="ALERT", status="RUNNING",
+            total_count=total_candidates, processed_count=0, pending_count=total_candidates, failed_count=0,
+        )
         fail_candidate_ids = set(request.get("failCandidateIds", []))
         feed = load_teller_feed(self.store, self.config.data_dir)
         if not feed["parties"]:
@@ -282,7 +391,10 @@ class BusinessHandlers:
             feed = load_teller_feed(self.store, self.config.data_dir)
         party_records = {row["party_id"]: row for row in feed["parties"]}
         rule_registry = RuleRegistry(self.config.rules_path)
-        for candidate in candidates:
+        search_index = PostgresSearchIndex(self.store)
+        indexed_alerts: list[dict[str, Any]] = []
+        alert_checkpoints: list[tuple[str, str, str, str]] = []
+        for index, candidate in enumerate(candidates, start=1):
             candidate_id = candidate["candidate_id"]
             alert_id = self._stable_id("ALERT", candidate_id)
             try:
@@ -310,7 +422,7 @@ class BusinessHandlers:
                     completeness_status,
                     missing_fields,
                 ):
-                    PostgresSearchIndex(self.store).index_alert({
+                    indexed_alerts.append({
                         "alertId": alert_id, "batchId": batch_id, "status": alert_status,
                         "missingFields": missing_fields, "payload": payload,
                     })
@@ -339,24 +451,56 @@ class BusinessHandlers:
                     "Validation hold" if missing_fields else "In Process",
                     completeness_status,
                     self.config.data_dir,
+                    feed=feed,
                 )
                 self.store.update_candidate_status(
                     candidate_id,
                     "MANUAL_REVIEW" if missing_fields else "ALERT_CREATED",
                 )
-                self.store.set_checkpoint(
+                alert_checkpoints.append((
                     batch_id,
                     "ALERT",
                     candidate_id,
                     "MANUAL_REVIEW" if missing_fields else "COMMITTED",
+                ))
+                transaction_keys = [str(item) for item in payload.get("transactionIds") or []]
+                log_event(
+                    log, "alert_processed", batch_id=batch_id, stage="ALERT",
+                    candidate_id=candidate_id, alert_id=alert_id,
+                    business_date=str(payload.get("businessDate") or ""),
+                    party_id=str(payload.get("applicablePartyId") or ""),
+                    status=alert_status, total_count=total_candidates,
+                    processed_count=index, pending_count=total_candidates - index,
+                    failed_count=failed, count=len(transaction_keys),
+                    transaction_key=transaction_keys[0] if transaction_keys else "",
                 )
+                for transaction_key in transaction_keys:
+                    log_event(
+                        log, "alert_transaction_linked", batch_id=batch_id, stage="ALERT",
+                        candidate_id=candidate_id, alert_id=alert_id, transaction_key=transaction_key,
+                        total_count=total_candidates, processed_count=index,
+                        pending_count=total_candidates - index, status=alert_status,
+                    )
             except Exception as error:
                 failed += 1
                 self.store.update_candidate_status(candidate_id, "ALERT_FAILED")
                 self.store.set_checkpoint(batch_id, "ALERT", candidate_id, "RETRY_PENDING")
                 self.store.record_error(batch_id, "ALERT", candidate_id, "ALERT_CREATION_FAILED", str(error))
+                log_event(
+                    log, "alert_failed", batch_id=batch_id, stage="ALERT",
+                    candidate_id=candidate_id, alert_id=alert_id, status="ALERT_FAILED",
+                    error_code=type(error).__name__, total_count=total_candidates,
+                    processed_count=index, pending_count=total_candidates - index, failed_count=failed,
+                )
+        search_index.index_alerts(indexed_alerts)
+        self.store.set_checkpoints(alert_checkpoints)
         batch_status = "COMPLETED_WITH_ERRORS" if failed else "COMPLETED"
         self.store.set_checkpoint(batch_id, "ALERT", "BATCH", batch_status)
+        log_event(
+            log, "alert_creation_finished", batch_id=batch_id, stage="ALERT", status=batch_status,
+            total_count=total_candidates, processed_count=total_candidates - failed,
+            pending_count=pending_review, failed_count=failed, count=created,
+        )
         return {
             "batchId": batch_id,
             "agent": "ALERT_CREATION",

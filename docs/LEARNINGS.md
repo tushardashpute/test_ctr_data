@@ -28,7 +28,7 @@ Cash-in and cash-out are counted separately and never netted. The rule is exact,
 - **Here:** PostgreSQL (default) or Oracle via `CTR_DB_BACKEND`; `ctr_oracle.py` translates the SQL (`ON CONFLICT` to `MERGE`, `LIMIT` to `FETCH FIRST`, types, identities).
 - **Oracle lessons:** empty string is NULL; identity columns need `CREATE SEQUENCE`; Free needs connection pooling; `SYSTEM` cannot hold `VECTOR` columns.
 - **Bank lessons:** all settings are environment variables; tables come from generated, reviewed DDL (`deploy/ddl`, drift-tested); the application login has DML rights only (`CTR_DB_AUTO_DDL=false`, `CTR_DB_SCHEMA`).
-- **Input:** the bank's CORE/REFERENCE tables feed the engine through an extract (`ctr_source.py`), so the engine did not change.
+- **Input:** ETL loads CORE/REFERENCE, including `CORE.TRANSACTIONS`. The daily process (`ctr_daily.py`) extracts those tables and runs detection, aggregation, consolidation and alert distribution in Python. Java stays on CTRX XML. Oracle bulk load/extract of 5 lakh and 10 lakh CORE transactions finished in well under a minute each, with the daily extract reading only the requested business date.
 
 ## 5. Official XML, XSD and acknowledgements
 - XSD validation proves the file is well formed, not that FinCEN accepts it. The acknowledgement is simulated.

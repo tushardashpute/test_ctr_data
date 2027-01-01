@@ -5,7 +5,27 @@
 --   FINCEN_DOCUMENT_VECTORS
 --   DML on FINCEN_DOCUMENT_VECTORS for CTR_APP
 
-CREATE TABLE FINCEN_DOCUMENT_VECTORS (
+-- CREATE OR REPLACE keeps this helper current when the scripts are re-run.
+CREATE OR REPLACE PROCEDURE ctr_ensure_column (
+    p_owner IN VARCHAR2,
+    p_table IN VARCHAR2,
+    p_column IN VARCHAR2,
+    p_definition IN VARCHAR2
+) AS
+    n NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO n
+      FROM all_tab_columns
+     WHERE owner = UPPER(p_owner)
+       AND table_name = UPPER(p_table)
+       AND column_name = UPPER(p_column);
+    IF n = 0 THEN
+        EXECUTE IMMEDIATE 'ALTER TABLE ' || p_owner || '.' || p_table || ' ADD (' || p_column || ' ' || p_definition || ')';
+    END IF;
+END;
+/
+
+CREATE TABLE IF NOT EXISTS FINCEN_DOCUMENT_VECTORS (
     CHUNK_ID      VARCHAR2(200) PRIMARY KEY,
     DOCUMENT_ID   VARCHAR2(200) NOT NULL,
     TITLE         VARCHAR2(500),
@@ -17,4 +37,24 @@ CREATE TABLE FINCEN_DOCUMENT_VECTORS (
     EMBEDDING     VECTOR(384, FLOAT32) NOT NULL,
     CREATED_AT    TIMESTAMP DEFAULT SYSTIMESTAMP
 );
+
+-- Add columns introduced by later code changes. Existing data is kept.
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'DOCUMENT_ID', 'VARCHAR2(200)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'TITLE', 'VARCHAR2(500)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'VERSION', 'VARCHAR2(200)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'SOURCE_URL', 'VARCHAR2(1000)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'LOCATOR', 'VARCHAR2(200)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'DOCUMENT_HASH', 'VARCHAR2(64)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'CHUNK_TEXT', 'CLOB'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'EMBEDDING', 'VECTOR(384, FLOAT32)'); END;
+/
+BEGIN ctr_ensure_column(USER, 'FINCEN_DOCUMENT_VECTORS', 'CREATED_AT', 'TIMESTAMP DEFAULT SYSTIMESTAMP'); END;
+/
 GRANT SELECT, INSERT, UPDATE, DELETE ON FINCEN_DOCUMENT_VECTORS TO CTR_APP;

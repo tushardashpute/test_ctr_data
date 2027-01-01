@@ -35,7 +35,7 @@ environment; the application code and tests are the same.
 | | PostgreSQL (default) | Oracle |
 |---|---|---|
 | Select with | nothing (default) or `CTR_DB_BACKEND=postgres` | `CTR_DB_BACKEND=oracle` |
-| Settings | `CTR_DATABASE_URL` (optional) | `CTR_ORACLE_DSN`, `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` |
+| Settings | `CTR_DATABASE_URL` (optional) | `CTR_ORACLE_DSN`, `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD`, `CTR_ORACLE_CLIENT_LIB` (Instant Client thick mode) |
 | Alert search | PostgreSQL full-text (GIN index) | `LIKE` on a normalised document (fine to a few hundred thousand alerts; use Oracle Text or a search service beyond that) |
 | Tests | 146 passed, 1 skipped | Walked through by hand from a fresh clone on Oracle 26ai Free (batch, UI, source extract). The automated suite on Oracle is not yet a reliable check: some UI tests use the default PostgreSQL ledger |
 
@@ -52,6 +52,7 @@ $env:CTR_DB_BACKEND = "oracle"
 $env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
 $env:CTR_ORACLE_USER = "ctr_app"
 $env:CTR_ORACLE_PASSWORD = "<app-password>"
+$env:CTR_ORACLE_CLIENT_LIB = "$env:LOCALAPPDATA\Oracle\instantclient_23_26"
 $env:CTR_DB_SCHEMA = "CTR"
 $env:CTR_DB_AUTO_DDL = "false"
 $env:CTR_ORACLE_POOL_MAX = "2"
@@ -63,6 +64,7 @@ macOS/Linux:
 
 ```bash
 export CTR_DB_BACKEND=oracle CTR_ORACLE_DSN=localhost:1521/FREEPDB1 CTR_ORACLE_USER=ctr_app CTR_ORACLE_PASSWORD="$APP_PWD"
+export CTR_ORACLE_CLIENT_LIB="$HOME/oracle/instantclient_23_26"
 export CTR_DB_SCHEMA=CTR CTR_DB_AUTO_DDL=false CTR_ORACLE_POOL_MAX=2
 .venv/bin/python -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval
 .venv/bin/streamlit run ctr_ui/app.py
@@ -285,6 +287,7 @@ air-gapped bank.
 | Reconcile a batch | `.venv/bin/python ctr_reconciliation.py --batch-id MVP-1 --expected data/mvp_spec/expected_mvp_summary.json` |
 | Traceability report | `.venv/bin/python ctr_registry.py` |
 | Benchmark | `.venv/bin/python benchmark.py --runs 5 --warmups 1` (configs defined in README) |
+| Run the daily CTR process from ETL tables | `.venv/bin/python -m ctr_daily --env-file config/env/uat.env --batch-id BANK-2026-12-21 --business-date 2026-12-21` |
 | Extract the bank source tables to CSV | `.venv/bin/python ctr_source.py --env-file config/env/uat.env --extract data/extract --business-date 2026-12-21` |
 | Regenerate the DDL scripts after a schema change | `.venv/bin/python deploy/generate_ddl.py` (a test fails if they drift) |
 | Retake the UI screenshots | `.venv/bin/python tools/capture_screenshots.py` (UI running; needs Playwright and Chrome) |
@@ -318,7 +321,7 @@ docker compose -f deploy/docker-compose.postgres.yml down
 ### Rules of the road
 1. **Deterministic first.** Eligibility is decided by rules, never by an LLM or by retrieval. RAG explains and cites.
 2. **Threshold is strictly greater than $10,000**; cash-in and cash-out are never netted.
-3. **No PII anywhere.** Logs go through `ctr_logging.py` (field allowlist). Do not add fields to the allowlist casually.
+3. **No PII anywhere.** Logs go through `ctr_logging.py` (field allowlist). Detection, aggregation, and alert agents write transaction keys plus total/processed/pending counts to `logs/`. Do not add fields to the allowlist casually.
 4. **No secrets in the repo.** Passwords, tokens, keys and `CTR_SDTM_*` come from the environment or the bank vault. If one is
    committed, rotate it; deleting the commit is not enough.
 5. **Tests with every change.** A new rule needs a test that fails without it. Keep the suite green on a clean database.
@@ -368,6 +371,7 @@ reviewed by someone else; the pipeline (when enabled) is green.
 | `ModuleNotFoundError: ctr_ui` | Run commands from the repo root with `.venv/bin/python` |
 | UI shows "no ledger / no batches" | Process a batch (step 6) |
 | `ORA-01017 invalid credential` | Wrong password, or the Oracle volume was created with an earlier `ORACLE_PWD`. `down -v` and start again |
+| `Oracle thick mode needs Instant Client` / `DPI-1047` | Install Instant Client Basic and set `CTR_ORACLE_CLIENT_LIB` |
 | Oracle ledger tables missing after login as `ctr_app` | Set `CTR_DB_SCHEMA=CTR`. `CTR_APP` starts in its own empty schema |
 | `ORA-43853 VECTOR type cannot be used in ... SYSTEM` | You connected as `SYSTEM`. Use the `ctr_rag` user (8.2) |
 | `ORA-01031 insufficient privileges` on CREATE TABLE | Missing grant. Re-run 8.2 |

@@ -16,6 +16,7 @@ set in the real environment overrides the file, so a secret manager or CI can su
 | `CTR_DB_REQUIRE_ENV` | `false` | `true` = refuse to start if `CTR_DATABASE_URL` is not set (use in the bank so the dev default is never used) |
 | `CTR_ORACLE_DSN` | – | Oracle `host:port/service` (or TNS alias) |
 | `CTR_ORACLE_USER`, `CTR_ORACLE_PASSWORD` | – | Oracle login (the application user) |
+| `CTR_ORACLE_CLIENT_LIB` | auto-detect | Instant Client directory for python-oracledb **thick** mode. Required if Instant Client is not in a standard location |
 | `CTR_ORACLE_POOL_MAX` | `6` | connections per process |
 | `CTR_DB_SCHEMA` | login's own schema | existing schema/owner holding the tables. PostgreSQL: `search_path` is set to it. Oracle: `ALTER SESSION SET CURRENT_SCHEMA`. Required for Oracle when the login is `CTR_APP` and the tables are owned by `CTR` |
 | `CTR_DB_AUTO_DDL` | `true` | `false` = the application never runs DDL; it only checks that the tables exist and tells you which are missing. Use with the scripts in `deploy/ddl/` |
@@ -27,10 +28,24 @@ set in the real environment overrides the file, so a secret manager or CI can su
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CTR_SOURCE_CORE_SCHEMA` | `CORE` | schema holding PARTY, ACCOUNT, BRANCH, PARTY_ADDRESS, PARTY_ACCOUNT_RELATIONS, CASH_TRANSACTION |
+| `CTR_SOURCE_CORE_SCHEMA` | `CORE` | schema holding PARTY, ACCOUNT, BRANCH, PARTY_ADDRESS, PARTY_ACCOUNT_RELATIONS, TRANSACTIONS |
+| `CTR_SOURCE_LOAD_USER` | – | login that may write CORE/REFERENCE for `--load-demo`; the application login is read-only |
+| `CTR_SOURCE_LOAD_PASSWORD` | – | password for `CTR_SOURCE_LOAD_USER` |
 | `CTR_SOURCE_REFERENCE_SCHEMA` | `REFERENCE` | schema holding TRANSACTION_TYPE, TRANSACTION_TYPE_MAPPING |
 
 They are read with the same database login (`python ctr_source.py --extract ...`). See [SOURCE_TABLES.md](SOURCE_TABLES.md).
+The bank already owns these ETL tables. Do not recreate them. Grant `SELECT` to the application login.
+
+## Microsoft Graph RFI email
+
+| Variable | Meaning |
+|---|---|
+| `CTR_GRAPH_TENANT_ID` | Microsoft Entra tenant |
+| `CTR_GRAPH_CLIENT_ID` | app registration client id (supplied at application time) |
+| `CTR_GRAPH_CLIENT_SECRET` | app registration client secret (supplied at application time; never commit) |
+| `CTR_GRAPH_SENDER` | mailbox that sends the RFI |
+
+The app uses client credentials against Microsoft Graph `sendMail`. The app registration needs application permission `Mail.Send` on that mailbox. Until these four values are set, Send RFI stores the row locally and does not send mail.
 
 ## API, front end and XML engine
 
@@ -58,12 +73,13 @@ They are read with the same database login (`python ctr_source.py --extract ...`
 1. DBA runs `deploy/ddl/<backend>/00_*` (skip the schema/owner part if the bank already has one) and creates the application login.
    Oracle `00` creates users `CTR` and `CTR_APP`.
 2. Schema owner runs `01_ledger`, `02_search_index`, `03_grants` (Oracle 23ai+ only: `04_vector_store`).
-   The top of each script lists the tables or grants it creates. Optional source tables are `09`, `10`, `11`.
+   The top of each script lists the tables or grants it creates. Re-run `01_ledger` after code changes so notes, attachments, and RFI/Graph columns stay current. Optional source tables are `09`, `10`, `11`.
 3. Set, for the application only (the app login has DML rights but cannot change tables):
 
 ```
 CTR_DB_BACKEND=oracle            # or postgres
 CTR_ORACLE_DSN=...  CTR_ORACLE_USER=...  CTR_ORACLE_PASSWORD=...     # or CTR_DATABASE_URL=...
+CTR_ORACLE_CLIENT_LIB=...            # Instant Client folder; Oracle uses thick mode
 CTR_DB_SCHEMA=<owner schema>
 CTR_DB_AUTO_DDL=false
 CTR_UI_SEED_DEMO_USERS=false
@@ -71,7 +87,7 @@ CTR_DB_REQUIRE_ENV=true          # PostgreSQL
 ```
 
 The scripts are generated from the code (`python deploy/generate_ddl.py --schema <name> --app-user <login>`), and a test
-fails if the committed scripts drift from the code. Oracle scripts have no `IF NOT EXISTS`, so they also run on 19c.
+fails if the committed scripts drift from the code. Scripts are re-runnable: `CREATE OR REPLACE` for helpers, `CREATE TABLE IF NOT EXISTS` for tables, then missing columns are added. Oracle scripts need 23ai or later.
 The default names are schema `ctr` and application user `ctr_app`; use the generator flags to change them.
 
 Verified: the scripts were applied on Oracle AI Database 26ai Free and on PostgreSQL 17, and a full batch was run with the

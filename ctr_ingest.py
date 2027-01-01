@@ -58,6 +58,19 @@ def _read_csv(path: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+BULK_CHUNK = 2000
+LOADED_COPY_COLUMNS = {
+    "loaded_customer": ("feed_id", *CUSTOMER_COLUMNS),
+    "loaded_customer_place": ("feed_id", *CUSTOMER_PLACE_COLUMNS),
+    "loaded_deposit_account": ("feed_id", *DEPOSIT_ACCOUNT_COLUMNS),
+    "loaded_account_holder": ("feed_id", *ACCOUNT_HOLDER_COLUMNS),
+    "loaded_branch_office": ("feed_id", *BRANCH_OFFICE_COLUMNS),
+    "loaded_activity_code": ("feed_id", *ACTIVITY_CODE_COLUMNS),
+    "loaded_activity_code_map": ("feed_id", *ACTIVITY_CODE_MAP_COLUMNS),
+    "loaded_cash_activity": ("feed_id", *CASH_ACTIVITY_COLUMNS),
+}
+
+
 def _insert(db: Any, table: str, feed_id: str, row: dict[str, str], extra: dict[str, str] | None = None) -> None:
     payload = {"feed_id": feed_id, **row, **(extra or {})}
     columns = list(payload)
@@ -66,6 +79,16 @@ def _insert(db: Any, table: str, feed_id: str, row: dict[str, str], extra: dict[
         f"INSERT INTO {table}({','.join(columns)}) VALUES({placeholders})",
         tuple(payload[column] for column in columns),
     )
+
+
+def _insert_many(db: Any, table: str, feed_id: str, rows: list[dict[str, str]], columns: tuple[str, ...]) -> None:
+    if not rows:
+        return
+    payload_columns = ("feed_id", *columns)
+    sql = f"INSERT INTO {table}({','.join(payload_columns)}) VALUES({','.join('?' for _ in payload_columns)})"
+    params = [tuple([feed_id, *[row.get(column, "") for column in columns]]) for row in rows]
+    for start in range(0, len(params), BULK_CHUNK):
+        db.executemany(sql, params[start:start + BULK_CHUNK])
 
 
 def _store_row(row: dict[str, str], columns: tuple[str, ...]) -> dict[str, str]:
@@ -133,22 +156,14 @@ def persist_source_extract(store: Any, data_dir: str | Path) -> str:
     with store.connect() as db:
         for table in LOADED_TABLES:
             db.execute(f"DELETE FROM {table} WHERE feed_id=?", (feed_id,))
-        for row in extract["parties"]:
-            _insert(db, "loaded_customer", feed_id, _store_row(row, CUSTOMER_COLUMNS))
-        for row in extract["addresses"]:
-            _insert(db, "loaded_customer_place", feed_id, _store_row(row, CUSTOMER_PLACE_COLUMNS))
-        for row in extract["accounts"]:
-            _insert(db, "loaded_deposit_account", feed_id, _store_row(row, DEPOSIT_ACCOUNT_COLUMNS))
-        for row in extract["relationships"]:
-            _insert(db, "loaded_account_holder", feed_id, _store_row(row, ACCOUNT_HOLDER_COLUMNS))
-        for row in extract["branches"]:
-            _insert(db, "loaded_branch_office", feed_id, _store_row(row, BRANCH_OFFICE_COLUMNS))
-        for row in extract["transactionTypes"]:
-            _insert(db, "loaded_activity_code", feed_id, _store_row(row, ACTIVITY_CODE_COLUMNS))
-        for row in extract["transactionTypeMaps"]:
-            _insert(db, "loaded_activity_code_map", feed_id, _store_row(row, ACTIVITY_CODE_MAP_COLUMNS))
-        for row in extract["transactions"]:
-            _insert(db, "loaded_cash_activity", feed_id, _store_row(row, CASH_ACTIVITY_COLUMNS))
+        _insert_many(db, "loaded_customer", feed_id, [_store_row(row, CUSTOMER_COLUMNS) for row in extract["parties"]], CUSTOMER_COLUMNS)
+        _insert_many(db, "loaded_customer_place", feed_id, [_store_row(row, CUSTOMER_PLACE_COLUMNS) for row in extract["addresses"]], CUSTOMER_PLACE_COLUMNS)
+        _insert_many(db, "loaded_deposit_account", feed_id, [_store_row(row, DEPOSIT_ACCOUNT_COLUMNS) for row in extract["accounts"]], DEPOSIT_ACCOUNT_COLUMNS)
+        _insert_many(db, "loaded_account_holder", feed_id, [_store_row(row, ACCOUNT_HOLDER_COLUMNS) for row in extract["relationships"]], ACCOUNT_HOLDER_COLUMNS)
+        _insert_many(db, "loaded_branch_office", feed_id, [_store_row(row, BRANCH_OFFICE_COLUMNS) for row in extract["branches"]], BRANCH_OFFICE_COLUMNS)
+        _insert_many(db, "loaded_activity_code", feed_id, [_store_row(row, ACTIVITY_CODE_COLUMNS) for row in extract["transactionTypes"]], ACTIVITY_CODE_COLUMNS)
+        _insert_many(db, "loaded_activity_code_map", feed_id, [_store_row(row, ACTIVITY_CODE_MAP_COLUMNS) for row in extract["transactionTypeMaps"]], ACTIVITY_CODE_MAP_COLUMNS)
+        _insert_many(db, "loaded_cash_activity", feed_id, [_store_row(row, CASH_ACTIVITY_COLUMNS) for row in extract["transactions"]], CASH_ACTIVITY_COLUMNS)
     return feed_id
 
 
@@ -169,16 +184,12 @@ def ingest_teller_feed(store: Any, data_dir: str | Path) -> str:
         for table in TELLER_TABLES:
             db.execute(f"DELETE FROM {table} WHERE feed_id=?", (feed_id,))
         for source, target in copies:
-            rows = db.execute(f"SELECT * FROM {source} WHERE feed_id=?", (feed_id,)).fetchall()
-            for row in rows:
-                payload = {key: value for key, value in dict(row).items()}
-                payload["ingested_at"] = now
-                columns = list(payload)
-                placeholders = ",".join("?" for _ in columns)
-                db.execute(
-                    f"INSERT INTO {target}({','.join(columns)}) VALUES({placeholders})",
-                    tuple(payload[column] for column in columns),
-                )
+            columns = LOADED_COPY_COLUMNS[source]
+            column_sql = ",".join(columns)
+            db.execute(
+                f"INSERT INTO {target}({column_sql},ingested_at) SELECT {column_sql},? FROM {source} WHERE feed_id=?",
+                (now, feed_id),
+            )
     return feed_id
 
 
@@ -316,12 +327,22 @@ def persist_ctr_filing(
     completeness_status: str,
     data_dir: str | Path,
     bsa_id: str = "",
+    feed: dict[str, Any] | None = None,
 ) -> None:
-    feed = load_teller_feed(store, data_dir)
-    activity_by_id = {row["transaction_id"]: row for row in feed["transactions"]}
-    customer_by_id = {row["party_id"]: row for row in feed["parties"]}
-    account_by_id = {row["account_id"]: row for row in feed["accounts"]}
-    branch_by_id = {row["branch_id"]: row for row in feed["branches"]}
+    feed = feed or load_teller_feed(store, data_dir)
+    maps = feed.get("_filing_maps")
+    if maps is None:
+        maps = {
+            "activity": {row["transaction_id"]: row for row in feed["transactions"]},
+            "customer": {row["party_id"]: row for row in feed["parties"]},
+            "account": {row["account_id"]: row for row in feed["accounts"]},
+            "branch": {row["branch_id"]: row for row in feed["branches"]},
+        }
+        feed["_filing_maps"] = maps
+    activity_by_id = maps["activity"]
+    customer_by_id = maps["customer"]
+    account_by_id = maps["account"]
+    branch_by_id = maps["branch"]
     account_ids = sorted({
         activity_by_id[activity_id]["account_id"]
         for activity_id in payload.get("transactionIds") or []
@@ -356,60 +377,70 @@ def persist_ctr_filing(
         db.execute("DELETE FROM filing_cash_total WHERE alert_id=?", (alert_id,))
         db.execute("DELETE FROM filing_activity_role WHERE alert_id=?", (alert_id,))
         db.execute("DELETE FROM filing_other_name WHERE alert_id=?", (alert_id,))
+        involved_rows = []
+        other_name_rows = []
         for person in payload.get("parties") or []:
             customer = customer_by_id.get(person.get("partyId", ""), {})
-            db.execute(
+            involved_rows.append((
+                alert_id, person.get("partyId", ""), person.get("role", ""),
+                str(person.get("cashIn", 0)), str(person.get("cashOut", 0)),
+                customer.get("given_name", ""), customer.get("family_name", ""),
+                customer.get("tax_id", ""), customer.get("birth_or_formed_on", ""),
+                customer.get("occupation_text", ""), customer.get("email_address", ""),
+                customer.get("phone_number", ""),
+            ))
+            display_name = customer.get("display_name", "")
+            if display_name:
+                other_name_rows.append((alert_id, person.get("partyId", ""), display_name, "DISPLAY"))
+            if str(customer.get("customer_kind", "")).lower() in {"entity", "organization", "business"} and display_name:
+                other_name_rows.append((alert_id, person.get("partyId", ""), display_name, "TRADE"))
+        if involved_rows:
+            db.executemany(
                 """INSERT INTO filing_involved_customer(
                        alert_id, customer_id, involvement_role, cash_in_total, cash_out_total,
                        given_name, family_name, tax_id, birth_or_formed_on, occupation_text,
                        email_address, phone_number)
                    VALUES(?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (
-                    alert_id, person.get("partyId", ""), person.get("role", ""),
-                    str(person.get("cashIn", 0)), str(person.get("cashOut", 0)),
-                    customer.get("given_name", ""), customer.get("family_name", ""),
-                    customer.get("tax_id", ""), customer.get("birth_or_formed_on", ""),
-                    customer.get("occupation_text", ""), customer.get("email_address", ""),
-                    customer.get("phone_number", ""),
-                ),
+                involved_rows,
             )
-            display_name = customer.get("display_name", "")
-            if display_name:
-                db.execute(
-                    "INSERT INTO filing_other_name(alert_id, customer_id, other_name, name_kind) VALUES(?,?,?,?)",
-                    (alert_id, person.get("partyId", ""), display_name, "DISPLAY"),
-                )
-            if str(customer.get("customer_kind", "")).lower() in {"entity", "organization", "business"} and display_name:
-                db.execute(
-                    "INSERT INTO filing_other_name(alert_id, customer_id, other_name, name_kind) VALUES(?,?,?,?)",
-                    (alert_id, person.get("partyId", ""), display_name, "TRADE"),
-                )
+        if other_name_rows:
+            db.executemany(
+                "INSERT INTO filing_other_name(alert_id, customer_id, other_name, name_kind) VALUES(?,?,?,?)",
+                list(dict.fromkeys(other_name_rows)),
+            )
+        account_rows = []
         for account_id in account_ids:
             account = account_by_id.get(account_id, {})
-            db.execute(
+            account_rows.append((
+                alert_id, account_id, account.get("deposit_account_number", ""),
+                account.get("opened_on", ""), account.get("iolta_flag", ""),
+            ))
+        if account_rows:
+            db.executemany(
                 """INSERT INTO filing_packet_account(
                        alert_id, deposit_account_id, deposit_account_number, opened_on, iolta_flag)
                    VALUES(?,?,?,?,?)""",
-                (
-                    alert_id, account_id, account.get("deposit_account_number", ""),
-                    account.get("opened_on", ""), account.get("iolta_flag", ""),
-                ),
+                account_rows,
             )
+        branch_rows = []
         for branch_id in branch_ids:
             branch = branch_by_id.get(branch_id, {})
-            db.execute(
+            branch_rows.append((
+                alert_id, branch_id, branch.get("branch_tax_id", ""),
+                branch.get("institution_identifier", ""), branch.get("regulator_code", ""),
+            ))
+        if branch_rows:
+            db.executemany(
                 """INSERT INTO filing_packet_branch(
                        alert_id, branch_office_id, branch_tax_id, institution_identifier, regulator_code)
                    VALUES(?,?,?,?,?)""",
-                (
-                    alert_id, branch_id, branch.get("branch_tax_id", ""),
-                    branch.get("institution_identifier", ""), branch.get("regulator_code", ""),
-                ),
+                branch_rows,
             )
         db.execute(
             "INSERT INTO filing_cash_total(alert_id, instrument_kind, cash_in_total, cash_out_total) VALUES(?,?,?,?)",
             (alert_id, "CASH", str(payload.get("totalCashIn", 0)), str(payload.get("totalCashOut", 0))),
         )
+        role_rows = []
         for activity_id in payload.get("transactionIds") or []:
             activity = activity_by_id.get(activity_id)
             if not activity:
@@ -419,21 +450,17 @@ def persist_ctr_filing(
             subject = payload.get("applicablePartyId", "")
             if conductor:
                 role = "2a" if conductor == subject or not beneficiary else "2b"
-                db.execute(
-                    """INSERT INTO filing_activity_role(
-                           alert_id, activity_id, customer_id, involvement_role)
-                       VALUES(?,?,?,?)
-                       ON CONFLICT DO NOTHING""",
-                    (alert_id, activity_id, conductor, role),
-                )
+                role_rows.append((alert_id, activity_id, conductor, role))
             if beneficiary:
-                db.execute(
-                    """INSERT INTO filing_activity_role(
-                           alert_id, activity_id, customer_id, involvement_role)
-                       VALUES(?,?,?,?)
-                       ON CONFLICT DO NOTHING""",
-                    (alert_id, activity_id, beneficiary, "2c"),
-                )
+                role_rows.append((alert_id, activity_id, beneficiary, "2c"))
+        if role_rows:
+            db.executemany(
+                """INSERT INTO filing_activity_role(
+                       alert_id, activity_id, customer_id, involvement_role)
+                   VALUES(?,?,?,?)
+                   ON CONFLICT DO NOTHING""",
+                role_rows,
+            )
 
 
 def _stringify(row: dict[str, Any]) -> dict[str, str]:

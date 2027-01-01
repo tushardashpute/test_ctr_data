@@ -1,6 +1,6 @@
 # CTR Filing Operations UI
 
-This is a separate Streamlit UI for the CTR workflow ledger. Alerts appear in a table first, across all business dates, with a global search and date filter. The table starts in Alert ID order. Every displayed column can be sorted ascending or descending from Sort table by, Order, or a column header. Click a row to open that alert on the same page and see the filing packet used for e-file generation: header identifiers, validations and acknowledgements, persons involved, financial institution and branch, transactions, and amount and type of transactions. Then change the filing step from the UI. The UI tracks filing work on the alert ID.
+This is a separate Streamlit UI for the CTR workflow ledger. Alerts appear in a table first, across all business dates, with a global search and date filter. The table starts in Alert ID order. Every displayed column can be sorted ascending or descending from the table column headers. Click a row to open that alert on the same page and see the filing packet used for e-file generation: header identifiers, validations and acknowledgements, persons involved, financial institution and branch, transactions, and amount and type of transactions. Then change the filing step from the UI. The UI tracks filing work on the alert ID.
 
 Filing steps for a CTR are Validation hold, In Process, Ready for QA, QA In Process, Ready for E-File, IRS, and ACK (older ledgers may still hold "CTR created", "Ready to e-file" or "FinCEN accepted"; the UI maps them). Moving to Ready for E-File stops if that alert still has party, account, relationship, branch, transaction, or FinCEN Item 2a/2b/2c/2d validations. Analyst and admin can use **Edit alert** to correct those fields, save, and recheck the alert.
 
@@ -44,6 +44,7 @@ $env:CTR_DB_BACKEND = "oracle"
 $env:CTR_ORACLE_DSN = "localhost:1521/FREEPDB1"
 $env:CTR_ORACLE_USER = "ctr_app"
 $env:CTR_ORACLE_PASSWORD = "<app-password>"
+$env:CTR_ORACLE_CLIENT_LIB = "$env:LOCALAPPDATA\Oracle\instantclient_23_26"
 $env:CTR_DB_SCHEMA = "CTR"
 $env:CTR_DB_AUTO_DDL = "false"
 $env:CTR_ORACLE_POOL_MAX = "2"

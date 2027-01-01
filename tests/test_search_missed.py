@@ -16,7 +16,9 @@ def test_index_and_prefix_search():
     try:
         assert "ALERT-TESTSEARCH1" in index.search("zz9")
         assert "ALERT-TESTSEARCH1" in index.search("alert testsea")
-        assert "ALERT-TESTSEARCH1" in index.search("2099-01-02 tx-zz")
+        assert "ALERT-TESTSEARCH1" in index.search("tx-zz")
+        assert index.search("2099-01-02") == []
+        assert "ALERT-TESTSEARCH1" not in index.search("2099-01-02")
         assert index.search("nomatchxyz") == []
         assert index.search("   ") == []
     finally:

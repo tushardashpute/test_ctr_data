@@ -15,8 +15,11 @@ from ctr_mvp.engine import (
     MIL_MIN,
     MIL_TYPES,
     MvpError,
+    _applicable_party,
     _eligible_cash,
+    _is_cash_out,
     _money,
+    _normalize_tin,
     _retention_until,
     _stable_id,
     _upsert_retention,
@@ -116,41 +119,40 @@ def identify_related_tin_groups(
     incomplete_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     party_by_id = {row.get("party_id", ""): row for row in parties}
-    membership: dict[tuple[str, str], str] = {}
-    end_dates: dict[str, str] = {}
+    membership: dict[tuple[str, str], list[tuple[str, str]]] = {}
     for row in groups:
-        membership[(row.get("tin", "").strip(), row.get("tin_type", "").strip().upper())] = row.get("group_id", "")
-        if row.get("end_date"):
-            end_dates[row.get("group_id", "")] = row["end_date"]
+        tin_key = (_normalize_tin(row.get("tin", "")), str(row.get("tin_type", "")).strip().upper())
+        membership.setdefault(tin_key, []).append((row.get("group_id", ""), str(row.get("end_date") or "").strip()))
     buckets: dict[tuple[str, str], dict[str, Any]] = {}
     for row in transactions:
         if not _eligible_cash(row):
             continue
-        account = accounts.get(row.get("account_id", ""), {})
-        party_id = (row.get("on_behalf_of_party_id") or "").strip() or account.get("primary_owner_party_id", "")
+        party_id = _applicable_party(row, accounts)
         party = party_by_id.get(party_id, {})
-        group_id = membership.get((str(party.get("tin", "")).strip(), str(party.get("tin_type", "")).strip().upper()), "")
-        if not group_id:
-            continue
+        tin_key = (_normalize_tin(party.get("tin", "")), str(party.get("tin_type", "")).strip().upper())
         business_date = row.get("business_date", "")
-        end_date = end_dates.get(group_id, "")
-        if end_date and business_date > end_date:
-            continue
-        bucket = buckets.setdefault(
-            (business_date, group_id),
-            {"party_ids": set(), "cash_in": Decimal("0.00"), "cash_out": Decimal("0.00"), "transaction_ids": [], "incomplete": False},
-        )
-        bucket["party_ids"].add(party_id)
-        amount = _money(row.get("currency_amount"))
-        if str(row.get("direction", "")).strip().lower() == "cash-out":
-            bucket["cash_out"] += amount
-        else:
-            bucket["cash_in"] += amount
-        bucket["transaction_ids"].append(row.get("transaction_id", ""))
-        if row.get("transaction_id", "") in (incomplete_ids or set()):
-            bucket["incomplete"] = True
+        for group_id, end_date in membership.get(tin_key, []):
+            if not group_id:
+                continue
+            if end_date and business_date > end_date:
+                continue
+            bucket = buckets.setdefault(
+                (business_date, group_id),
+                {"party_ids": set(), "cash_in": Decimal("0.00"), "cash_out": Decimal("0.00"), "transaction_ids": [], "incomplete": False},
+            )
+            bucket["party_ids"].add(party_id)
+            amount = _money(row.get("currency_amount"))
+            if _is_cash_out(row):
+                bucket["cash_out"] += amount
+            else:
+                bucket["cash_in"] += amount
+            bucket["transaction_ids"].append(row.get("transaction_id", ""))
+            if row.get("transaction_id", "") in (incomplete_ids or set()):
+                bucket["incomplete"] = True
     results = []
     for (business_date, group_id), bucket in sorted(buckets.items()):
+        if len(bucket["party_ids"]) < 2:
+            continue
         required = (bucket["cash_in"] > threshold or bucket["cash_out"] > threshold) and not bucket["incomplete"]
         results.append(
             {
@@ -162,6 +164,93 @@ def identify_related_tin_groups(
                 "cashIn": bucket["cash_in"],
                 "cashOut": bucket["cash_out"],
                 "transactionIds": sorted(set(bucket["transaction_ids"])),
+                "incomplete": bool(bucket["incomplete"]),
+                "ctrRequired": required,
+            }
+        )
+    return results
+
+
+def _beneficiary_map(
+    relationships: list[dict[str, str]],
+    accounts: dict[str, dict[str, str]],
+    allowed: set[str],
+) -> dict[str, set[str]]:
+    related: dict[str, set[str]] = {}
+    for row in relationships:
+        relation = str(row.get("relationship_type", "")).strip().upper()
+        if relation in EXCLUDED_BENEFICIARY_RELATIONS:
+            continue
+        if relation in allowed:
+            party_id = (row.get("party_id") or "").strip()
+            if party_id:
+                related.setdefault(row.get("account_id", ""), set()).add(party_id)
+    if "OWNER" in allowed:
+        for account_id, account in accounts.items():
+            primary = (account.get("primary_owner_party_id") or "").strip()
+            if primary:
+                related.setdefault(account_id, set()).add(primary)
+    return related
+
+
+def identify_primary_beneficiary_groups(
+    transactions: list[dict[str, str]],
+    accounts: dict[str, dict[str, str]],
+    relationships: list[dict[str, str]],
+    threshold: Decimal,
+    incomplete_ids: set[str] | None = None,
+) -> list[dict[str, Any]]:
+    related = _beneficiary_map(relationships, accounts, {"PRIMARY_BENEFICIARY"})
+    buckets: dict[tuple[str, str], dict[str, Any]] = {}
+    for row in transactions:
+        if not _eligible_cash(row):
+            continue
+        account_id = row.get("account_id", "")
+        beneficiaries = set(related.get(account_id) or [])
+        if not beneficiaries:
+            continue
+        applicable = _applicable_party(row, accounts)
+        amount = _money(row.get("currency_amount"))
+        cash_out = _is_cash_out(row)
+        for party_id in beneficiaries:
+            if not party_id or party_id == applicable:
+                continue
+            bucket = buckets.setdefault(
+                (row.get("business_date", ""), party_id),
+                {
+                    "cash_in": Decimal("0.00"),
+                    "cash_out": Decimal("0.00"),
+                    "transaction_ids": [],
+                    "incomplete": False,
+                    "party_ids": {party_id},
+                    "account_ids": set(),
+                },
+            )
+            bucket["party_ids"].add(party_id)
+            if applicable:
+                bucket["party_ids"].add(applicable)
+            bucket["account_ids"].add(account_id)
+            if cash_out:
+                bucket["cash_out"] += amount
+            else:
+                bucket["cash_in"] += amount
+            bucket["transaction_ids"].append(row.get("transaction_id", ""))
+            if row.get("transaction_id", "") in (incomplete_ids or set()):
+                bucket["incomplete"] = True
+    results = []
+    for (business_date, party_id), bucket in sorted(buckets.items()):
+        tx_ids = sorted(set(bucket["transaction_ids"]))
+        required = (bucket["cash_in"] > threshold or bucket["cash_out"] > threshold) and not bucket["incomplete"]
+        results.append(
+            {
+                "aggregationKind": "PRIMARY_BENEFICIARY",
+                "businessDate": business_date,
+                "applicablePartyId": party_id,
+                "partyIds": sorted(bucket["party_ids"]),
+                "cashIn": bucket["cash_in"],
+                "cashOut": bucket["cash_out"],
+                "transactionIds": tx_ids,
+                "incomplete": bool(bucket["incomplete"]),
                 "ctrRequired": required,
             }
         )
@@ -176,37 +265,42 @@ def identify_common_beneficiary_groups(
     include_secondary: bool = True,
     incomplete_ids: set[str] | None = None,
 ) -> list[dict[str, Any]]:
-    related: dict[str, set[str]] = {}
-    for row in relationships:
-        relation = str(row.get("relationship_type", "")).strip().upper()
-        if relation in EXCLUDED_BENEFICIARY_RELATIONS:
-            continue
-        if relation in {"OWNER", "PRIMARY_BENEFICIARY"} or (
-            include_secondary and relation in {"SECONDARY_BENEFICIARY", "BENEFICIARY", "COMMON_OWNER"}
-        ):
-            related.setdefault(row.get("account_id", ""), set()).add(row.get("party_id", ""))
+    allowed = {"OWNER", "JOINT_OWNER", "PRIMARY_BENEFICIARY"}
+    if include_secondary:
+        allowed.update({"SECONDARY_BENEFICIARY", "BENEFICIARY", "COMMON_OWNER"})
+    related = _beneficiary_map(relationships, accounts, allowed)
     buckets: dict[tuple[str, str], dict[str, Any]] = {}
     for row in transactions:
         if not _eligible_cash(row):
             continue
         account_id = row.get("account_id", "")
-        account = accounts.get(account_id, {})
         beneficiaries = set(related.get(account_id) or [])
-        primary = account.get("primary_owner_party_id", "")
-        if primary:
-            beneficiaries.add(primary)
         if not beneficiaries:
-            beneficiaries.add(row.get("transaction_id", ""))
+            continue
+        applicable = _applicable_party(row, accounts)
         amount = _money(row.get("currency_amount"))
-        cash_out = str(row.get("direction", "")).strip().lower() == "cash-out"
+        cash_out = _is_cash_out(row)
         for party_id in beneficiaries:
             if not party_id:
                 continue
             bucket = buckets.setdefault(
                 (row.get("business_date", ""), party_id),
-                {"cash_in": Decimal("0.00"), "cash_out": Decimal("0.00"), "transaction_ids": [], "incomplete": False, "party_ids": set()},
+                {
+                    "cash_in": Decimal("0.00"),
+                    "cash_out": Decimal("0.00"),
+                    "transaction_ids": [],
+                    "incomplete": False,
+                    "party_ids": {party_id},
+                    "account_ids": set(),
+                    "foreign_tx": False,
+                },
             )
             bucket["party_ids"].add(party_id)
+            if applicable:
+                bucket["party_ids"].add(applicable)
+            bucket["account_ids"].add(account_id)
+            if applicable != party_id:
+                bucket["foreign_tx"] = True
             if cash_out:
                 bucket["cash_out"] += amount
             else:
@@ -217,7 +311,7 @@ def identify_common_beneficiary_groups(
     results = []
     for (business_date, party_id), bucket in sorted(buckets.items()):
         tx_ids = sorted(set(bucket["transaction_ids"]))
-        if len(tx_ids) < 2:
+        if not bucket["foreign_tx"]:
             continue
         required = (bucket["cash_in"] > threshold or bucket["cash_out"] > threshold) and not bucket["incomplete"]
         results.append(
@@ -229,6 +323,7 @@ def identify_common_beneficiary_groups(
                 "cashIn": bucket["cash_in"],
                 "cashOut": bucket["cash_out"],
                 "transactionIds": tx_ids,
+                "incomplete": bool(bucket["incomplete"]),
                 "ctrRequired": required,
             }
         )
@@ -412,6 +507,7 @@ def sync_typed_alerts(store: StateStore, batch_id: str, data_dir: Path) -> dict[
                 completeness_status=row.get("completeness_status") or "COMPLETE",
                 missing_fields=json.loads(row.get("missing_fields_json") or "[]"),
                 cash_amount=cash,
+                tin=str(payload.get("tin") or ""),
                 bsa_id=row.get("bsa_id") or "",
                 payload=payload,
             )
@@ -668,10 +764,6 @@ def _consolidation_eligible(alert: dict[str, Any]) -> bool:
         return False
     if payload.get("consolidationKind"):
         return False
-    if alert.get("alert_kind") == "CTR":
-        supplemental = {"RELATED_TIN", "COMMON_BENEFICIARY", "MULTI_TIN", "CONDUCTOR"}
-        if payload.get("aggregationKind") not in supplemental and not payload.get("manual"):
-            return False
     return True
 
 
@@ -682,7 +774,8 @@ def _ctr_consolidation_key(alert: dict[str, Any], method: str) -> str:
     if method == "CONDUCTOR_TIN":
         return str(payload.get("conductorTin") or payload.get("tin") or alert.get("tin") or "")
     if method == "COMMON_BENEFICIARY":
-        if payload.get("aggregationKind") not in {"COMMON_BENEFICIARY", "MULTI_TIN", "RELATED_TIN"}:
+        kind = payload.get("aggregationKind")
+        if kind and kind not in {"COMMON_BENEFICIARY", "PRIMARY_BENEFICIARY", "MULTI_TIN", "RELATED_TIN", "CONDUCTOR"}:
             return ""
         return str(payload.get("applicablePartyId") or alert.get("party_id") or "")
     if method == "ALTERNATE_ID":
@@ -711,7 +804,6 @@ def _merge_consolidated_alert(
 ) -> dict[str, Any]:
     source_ids = sorted(item["alert_id"] for item in members)
     consolidated_id = _stable_id(ALERT_ID_PREFIX, "CONSOLIDATED", kind, method, business_date, key)
-    cash = sum((_money(item.get("cash_amount")) for item in members), Decimal("0.00"))
     missing_fields: list[str] = []
     held = False
     for item in members:
@@ -731,6 +823,34 @@ def _merge_consolidated_alert(
                 or []
             )
         }
+    )
+    cash_in = Decimal("0.00")
+    cash_out = Decimal("0.00")
+    found_amount = False
+    if tx_ids:
+        placeholders = ",".join("?" for _ in tx_ids)
+        try:
+            activity_rows = db.execute(
+                f"SELECT activity_id, cash_amount, cash_direction FROM teller_cash_activity WHERE activity_id IN ({placeholders})",
+                tuple(tx_ids),
+            ).fetchall()
+        except Exception:
+            activity_rows = []
+        seen_tx: set[str] = set()
+        for row in activity_rows:
+            tx_id = row["activity_id"]
+            if tx_id in seen_tx:
+                continue
+            seen_tx.add(tx_id)
+            found_amount = True
+            amount = _money(row["cash_amount"])
+            if str(row["cash_direction"] or "").strip().lower() == "cash-out":
+                cash_out += amount
+            else:
+                cash_in += amount
+    cash = max(cash_in, cash_out) if found_amount else max(
+        (_money(item.get("cash_amount")) for item in members),
+        default=Decimal("0.00"),
     )
     payload = {
         "sourceAlertIds": source_ids,

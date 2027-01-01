@@ -1,7 +1,7 @@
 """Database backend switch: PostgreSQL (default) or Oracle, chosen per deployment.
 
     CTR_DB_BACKEND=postgres   (default)   uses ctr_postgres.py, settings: CTR_DATABASE_URL
-    CTR_DB_BACKEND=oracle                 uses ctr_oracle.py,   settings: CTR_ORACLE_DSN / _USER / _PASSWORD
+    CTR_DB_BACKEND=oracle                 uses ctr_oracle.py,   settings: CTR_ORACLE_DSN / _USER / _PASSWORD / _CLIENT_LIB (thick mode)
 
 Application code talks to ``connect(schema)`` and ``CompatConnection`` only, with ``?`` placeholders and the
 PostgreSQL-flavoured SQL already in the code base; the Oracle adapter translates that SQL.
@@ -46,15 +46,31 @@ def connect(schema: str = "public"):
     return ctr_postgres.connect(schema)
 
 
+_ENSURED: dict[tuple[str, ...], str] = {}
+
+
 def ensure_database() -> str:
     """Make sure the configured database is reachable; returns a description (never a password)."""
+    key = (
+        backend(),
+        os.environ.get("CTR_DATABASE_URL", ""),
+        os.environ.get("CTR_ORACLE_DSN", ""),
+        os.environ.get("CTR_ORACLE_USER", ""),
+        os.environ.get("CTR_DB_SCHEMA", ""),
+    )
+    cached = _ENSURED.get(key)
+    if cached:
+        return cached
     if is_oracle():
         import ctr_oracle
 
-        return ctr_oracle.ensure_oracle()
-    import ctr_postgres
+        description = ctr_oracle.ensure_oracle()
+    else:
+        import ctr_postgres
 
-    return ctr_postgres.ensure_postgres()
+        description = ctr_postgres.ensure_postgres()
+    _ENSURED[key] = description
+    return description
 
 
 def _flag(name: str, default: str) -> bool:

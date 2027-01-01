@@ -7,6 +7,7 @@ import os
 import secrets
 import sys
 from pathlib import Path
+from urllib.parse import urlencode
 
 # `streamlit run ctr_ui/app.py` puts only ctr_ui/ on sys.path; the packages
 # (ctr_ui, ctr_a2a, ctr_mvp) and root modules live one level up.
@@ -54,8 +55,13 @@ def _rerun_after_write() -> None:
 
 
 @st.cache_data(show_spinner=False)
-def _cached_operations_view(ledger_path: str, nonce: int) -> dict:
-    return load_operations_view(Path(ledger_path))
+def _cached_operations_view(ledger_path: str, nonce: int, rebuild: bool) -> dict:
+    path = Path(ledger_path)
+    if rebuild:
+        from ctr_ui.alert_workflow import refresh_alert_holds
+
+        refresh_alert_holds(path)
+    return load_operations_view(path, refresh_holds=False, sync_typed=rebuild)
 
 
 @st.cache_data(show_spinner=False)
@@ -116,6 +122,8 @@ st.markdown(
       }
       .field-missing {color:#b91c1c; font-weight:700;}
       a.item-id-link {color:#0b57d0; font-weight:650; text-decoration:underline;}
+      a.queue-sort-link {color:#0b3a5b; font-weight:700; text-decoration:none;}
+      a.queue-sort-link:hover {text-decoration:underline;}
       .queue-table-wrap {overflow-x:auto; max-width:100%; border:1px solid #c5d0da; margin: 0.35rem 0 0.8rem 0;}
       table.queue-table {border-collapse:collapse; width:100%; min-width:980px; background:#fff;}
       table.queue-table th, table.queue-table td {border:1px solid #d9e2ec; padding:0.38rem 0.5rem; font-size:0.82rem; white-space:nowrap; text-align:left;}
@@ -425,7 +433,8 @@ if ledger is None:
     st.code("py -3.14 -m ctr_a2a.orchestrator --batch-id CTR-UI-MULTIDATE --data data/ui_multidate --simulate-approval")
     st.stop()
 
-view = _cached_operations_view(str(ledger), _ui_data_nonce())
+rebuild_queue = bool(st.session_state.pop("ui_rebuild_queue", False))
+view = _cached_operations_view(str(ledger), _ui_data_nonce(), rebuild_queue)
 if not view["alerts"] and not view["batches"]:
     st.info("The ledger exists, but no batches have been processed yet.")
     st.stop()
@@ -441,7 +450,7 @@ with st.container(border=True):
             typed_query = st.text_input(
                 "Search all CTR, MIL, and DOEP alerts",
                 value=st.session_state.get("global_alert_query", ""),
-                placeholder="Alert ID, party, date, amount, TIN, transaction",
+                placeholder="Alert ID, party, amount, TIN, transaction",
                 key=search_input_key,
                 label_visibility="collapsed",
             )
@@ -455,7 +464,9 @@ with st.container(border=True):
         st.session_state["global_alert_query"] = ""
         st.session_state["global_search_nonce"] = search_nonce + 1
         st.rerun()
-    alert_query = str(st.session_state.get("global_alert_query") or "").strip()
+    from ctr_search import without_dates
+
+    alert_query = without_dates(str(st.session_state.get("global_alert_query") or "").strip())
     st.caption("Search runs across CTR, MIL, and DOEP. Filters below then narrow the matching alerts.")
 
 VIEW_LABELS = {
@@ -500,6 +511,9 @@ with filter_right:
     st.caption(f"Filter the queue, then click a {VIEW_LABELS.get(alert_view, alert_view)} Item ID hyperlink to open notes, attachments, and RFI on this page.")
 
 
+_SEARCH_INDEX_READY: set[str] = set()
+
+
 @st.cache_data(show_spinner=False, ttl=30)
 def _search_ids(ledger_path: str, query: str, alert_count: int) -> frozenset[str] | None:
     """Alert ids matching the full-text index; None if the index is unavailable (caller falls back)."""
@@ -508,8 +522,9 @@ def _search_ids(ledger_path: str, query: str, alert_count: int) -> frozenset[str
         from ctr_search import PostgresSearchIndex
 
         index = PostgresSearchIndex(StateStore(ledger_path))
-        if index.count() < alert_count:  # alerts created before the index existed
+        if ledger_path not in _SEARCH_INDEX_READY:
             index.reindex_all()
+            _SEARCH_INDEX_READY.add(ledger_path)
         return frozenset(index.search(query))
     except Exception:  # noqa: BLE001 - search must never break the queue
         return None
@@ -530,7 +545,6 @@ def _matches_alert(row: dict, date_value: str, query: str) -> bool:
                 "Display ID",
                 "Party",
                 "Person name",
-                "Business date",
                 "TIN",
                 "Person TIN",
                 "Instrument",
@@ -542,7 +556,6 @@ def _matches_alert(row: dict, date_value: str, query: str) -> bool:
                 "Owner",
                 "Has notes",
                 "Report aggregator key",
-                "Last adjustment date",
             )
         ).lower()
         if _indexed_ids is not None and row.get("Alert type", "CTR") == "CTR":
@@ -1151,7 +1164,7 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
     with rfi_tab:
         messages = detail.get("rfiMessages") or []
         _render_workpaper_table(
-            ["When", "Direction", "From", "To", "Subject", "In reply to", "Message"],
+            ["When", "Direction", "From", "To", "Subject", "Status", "In reply to", "Message"],
             [
                 [
                     item.get("created_at"),
@@ -1159,6 +1172,7 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
                     item.get("from_address"),
                     item.get("to_address"),
                     item.get("subject"),
+                    item.get("send_status") or "",
                     item.get("in_reply_to_message_id"),
                     item.get("body_text"),
                 ]
@@ -1191,7 +1205,11 @@ def _render_alert_workpaper(ledger, detail: dict, role: str) -> None:
             ],
             "No incoming RFI is stored on this alert.",
         )
-        st.caption("RFI rows are stored on this local alert workpaper.")
+        from ctr_graph import graph_configured
+        if graph_configured():
+            st.caption("Outbound RFI email is sent through Microsoft Graph and stored on this alert.")
+        else:
+            st.caption("RFI rows are stored on this local alert workpaper until Microsoft Graph is configured.")
 
 
 def _ack_error_frame(errors: list[dict]) -> pd.DataFrame:
@@ -1457,6 +1475,7 @@ def _render_queue_toolbar(ledger, rows: list[dict], role: str) -> None:
                 st.rerun()
     with refresh_col:
         if st.button("Refresh", key="queue_refresh", width="stretch", wrap=True):
+            st.session_state["ui_rebuild_queue"] = True
             _rerun_after_write()
     with action_col:
         action = st.selectbox(
@@ -1484,6 +1503,37 @@ def _item_id_href(item_id: str) -> str:
     return f"/?sid={sid}&view={view}&alert={item_id}"
 
 
+def _queue_sort_state(alert_view: str, queue_columns: list[str]) -> tuple[str, bool]:
+    default_sort = "Item ID" if "Item ID" in queue_columns else queue_columns[0]
+    sort_by = str(
+        st.query_params.get("sort")
+        or st.session_state.get(f"alert_table_sort_{alert_view}")
+        or default_sort
+    )
+    if sort_by not in queue_columns:
+        sort_by = default_sort
+    order = str(
+        st.query_params.get("order")
+        or st.session_state.get(f"alert_table_order_{alert_view}")
+        or "asc"
+    ).lower()
+    ascending = order not in {"desc", "descending"}
+    st.session_state[f"alert_table_sort_{alert_view}"] = sort_by
+    st.session_state[f"alert_table_order_{alert_view}"] = "asc" if ascending else "desc"
+    return sort_by, ascending
+
+
+def _queue_sort_href(column: str, current_sort: str, ascending: bool) -> str:
+    next_asc = (not ascending) if column == current_sort else True
+    query = {
+        "sid": _ui_sid(),
+        "view": str(st.session_state.get("alert_view") or "CTR"),
+        "sort": column,
+        "order": "asc" if next_asc else "desc",
+    }
+    return "/?" + urlencode(query)
+
+
 def _queue_column_label(column: str) -> str:
     return QUEUE_COLUMN_LABELS.get(column, column)
 
@@ -1506,8 +1556,24 @@ def _format_queue_value(column: str, value: object) -> str:
     return str(value)
 
 
-def _render_queue_html_table(rows: list[dict], columns: list[str]) -> None:
-    header = "".join(f"<th>{html.escape(_queue_column_label(column))}</th>" for column in columns)
+def _render_queue_html_table(
+    rows: list[dict],
+    columns: list[str],
+    sort_by: str = "Item ID",
+    ascending: bool = True,
+) -> None:
+    headers = []
+    for column in columns:
+        label = _queue_column_label(column)
+        marker = ""
+        if column == sort_by:
+            marker = " ▲" if ascending else " ▼"
+        href = html.escape(_queue_sort_href(column, sort_by, ascending), quote=True)
+        headers.append(
+            f'<th><a class="queue-sort-link" href="{href}" target="_self" '
+            f'title="Sort by {html.escape(label, quote=True)}">{html.escape(label)}{marker}</a></th>'
+        )
+    header = "".join(headers)
     body_rows = []
     for row in rows:
         cells = []
@@ -1841,21 +1907,7 @@ def _render_alert_view(ledger, rows: list[dict], role: str, all_alerts: list[dic
             )
             if column in rows[0]
         ]
-    sort_left, sort_right = st.columns([3, 2])
-    with sort_left:
-        sort_by = st.selectbox(
-            "Sort table by",
-            queue_columns,
-            index=0,
-            key=f"alert_table_sort_{alert_view}",
-        )
-    with sort_right:
-        sort_order = st.segmented_control(
-            "Order",
-            ["Ascending", "Descending"],
-            default="Ascending",
-            key=f"alert_table_order_{alert_view}",
-        ) or "Ascending"
+    sort_by, ascending = _queue_sort_state(alert_view, queue_columns)
     display_rows = []
     for row in rows:
         item = dict(row)
@@ -1863,7 +1915,7 @@ def _render_alert_view(ledger, rows: list[dict], role: str, all_alerts: list[dic
         item["Item ID"] = row.get("Item ID") or ui_alert_id(item["Internal alert ID"])
         item["Alert ID"] = item["Item ID"]
         display_rows.append(item)
-    rows = _sorted_alert_rows(display_rows, sort_by if sort_by != "Alert ID" else "Item ID", sort_order != "Descending")
+    rows = _sorted_alert_rows(display_rows, sort_by if sort_by != "Alert ID" else "Item ID", ascending)
     # Pager sits on top of the table: Previous / Next, page size, and the range being shown.
     all_rows = rows
     total = len(all_rows)
@@ -1903,11 +1955,11 @@ def _render_alert_view(ledger, rows: list[dict], role: str, all_alerts: list[dic
         st.caption(f"Showing {start + 1:,}–{start + len(rows):,} of {total:,} {VIEW_LABELS.get(st.session_state.get('alert_view', 'CTR'), 'CTR')} alerts · page {page} of {page_count}")
 
     st.caption(
-        f"Sorted by {sort_by} ({sort_order.lower()}). "
-        f"Every column can be sorted ascending or descending from Sort table by or Order. "
+        f"Sorted by {_queue_column_label(sort_by)} ({'ascending' if ascending else 'descending'}). "
+        f"Click a column header in the table to sort ascending or descending. "
         f"Click an Item ID hyperlink in the table to open that {VIEW_LABELS.get(st.session_state.get('alert_view', 'CTR'), 'CTR')} alert with notes, attachments, and RFI on this page."
     )
-    _render_queue_html_table(rows, queue_columns)
+    _render_queue_html_table(rows, queue_columns, sort_by, ascending)
     st.info("Click an Item ID hyperlink to open notes, attachments, and RFI on this page.")
 
 

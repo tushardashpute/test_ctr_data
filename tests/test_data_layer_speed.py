@@ -24,3 +24,13 @@ def test_queue_view_can_skip_the_per_alert_hold_refresh(monkeypatch):
     assert seen == []
     data_access.load_operations_view(ledger)
     assert seen == [1]
+
+
+def test_queue_view_can_skip_typed_alert_sync(monkeypatch):
+    ledger = data_access.find_ledger()
+    if ledger is None:
+        return
+    seen = []
+    monkeypatch.setattr("ctr_mvp.guide_ops.sync_typed_alerts", lambda *a, **k: seen.append(1) or {})
+    data_access.load_operations_view(ledger, refresh_holds=False, sync_typed=False)
+    assert seen == []

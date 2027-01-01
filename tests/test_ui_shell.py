@@ -45,7 +45,8 @@ class _QueueTableParser(HTMLParser):
 
     def handle_endtag(self, tag: str) -> None:
         if tag in {"td", "th"} and self.in_cell:
-            self._current.append(self._cell.strip())
+            text = self._cell.strip().replace(" ▲", "").replace(" ▼", "").strip()
+            self._current.append(text)
             self.in_cell = False
         elif tag == "tr" and self.in_table and self._current:
             if self._header_row:
@@ -277,6 +278,7 @@ def test_global_search_runs_before_alert_filters():
     at = _app_for("admin", "Admin123!")
     assert not at.exception
     search = next(t for t in at.text_input if t.label == "Search all CTR, MIL, and DOEP alerts")
+    assert "date" not in str(search.placeholder or "").lower()
     search.set_value("P23A")
     next(b for b in at.button if b.label == "Search").click().run()
     assert not at.exception
@@ -288,23 +290,27 @@ def test_global_search_runs_before_alert_filters():
 def test_alert_table_defaults_to_alert_id_order_and_can_sort_every_column():
     at = _app_for("admin", "Admin123!")
     assert not at.exception
-    sort_box = next(box for box in at.selectbox if box.label == "Sort table by")
-    assert "Item ID" in list(sort_box.options)
-    assert "Party" in list(sort_box.options)
-    assert "Filing status" in list(sort_box.options)
-    assert "Cash in" in list(sort_box.options)
+    assert not any(box.label == "Sort table by" for box in at.selectbox)
+    assert not any(getattr(control, "label", "") == "Order" for control in at.segmented_control)
+    html = _rendered_html(at)
+    assert 'class="queue-sort-link"' in html
+    assert "sort=Party" in html
+    assert "sort=Cash" in html
     alert_ids = [_item_id(item_id) for item_id in _queue_frame(at)["Item ID"]]
     assert alert_ids == sorted(alert_ids)
     assert all(str(item_id).startswith("CTR") for item_id in alert_ids)
-    sort_box.set_value("Party").run()
+    at.query_params["sort"] = "Party"
+    at.query_params["order"] = "asc"
+    at.run()
+    assert not at.exception
     parties = list(_queue_frame(at)["Party"])
     assert parties == sorted(parties)
-    order = next(control for control in at.segmented_control if control.label == "Order")
-    order.set_value("Descending").run()
+    at.query_params["order"] = "desc"
+    at.run()
     parties = list(_queue_frame(at)["Party"])
     assert parties == sorted(parties, reverse=True)
-    cash_box = next(box for box in at.selectbox if box.label == "Sort table by")
-    cash_box.set_value("Cash in").run()
+    at.query_params["sort"] = "Cash in"
+    at.run()
     amounts = [float(str(value).replace("$", "").replace(",", "") or 0) for value in _queue_frame(at)["Cash in"]]
     assert amounts == sorted(amounts, reverse=True)
 

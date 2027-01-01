@@ -235,10 +235,31 @@ def _looks_like_common_carrier(transaction: dict[str, str]) -> bool:
     return any(marker in haystack for marker in CARRIER_MARKERS)
 
 
+_VALIDATION_CACHE: dict[tuple[Any, ...], dict[str, Any]] = {}
+
+
+def _source_stamp(data_dir: Path, rules_path: str | Path) -> tuple[Any, ...]:
+    names = (
+        "parties.csv", "accounts.csv", "branches.csv", "transactions.csv",
+        "relationships.csv", "exemptions.csv", "adjustments.csv",
+    )
+    stamps = []
+    for name in names:
+        path = data_dir / name
+        stamps.append((name, path.stat().st_mtime_ns if path.exists() else 0, path.stat().st_size if path.exists() else 0))
+    rules = Path(rules_path)
+    stamps.append(("rules", str(rules), rules.stat().st_mtime_ns if rules.exists() else 0))
+    return (str(data_dir.resolve()), tuple(stamps))
+
+
 def validate_loaded_data(
     data_dir: Path,
     rules_path: str | Path = DEFAULT_RULES_PATH,
 ) -> dict[str, Any]:
+    stamp = _source_stamp(Path(data_dir), rules_path)
+    cached = _VALIDATION_CACHE.get(stamp)
+    if cached is not None:
+        return cached
     extract = load_source_extract(data_dir)
     parties = extract["parties"]
     accounts = extract["accounts"]
@@ -697,7 +718,7 @@ def validate_loaded_data(
         + grouped["Branch"]
         + grouped["Transaction"]
     )
-    return {
+    result = {
         "dataDir": str(data_dir),
         "loadedCounts": {
             "parties": len(parties),
@@ -728,6 +749,8 @@ def validate_loaded_data(
         "fincenCitation": "FinCEN CTR XML Schema User Guide (1.8 / August 2021), page 108: Item 2a/2b/2c/2d person involved in transaction(s)",
         "consideredColumns": REFERENCE_COLUMNS,
     }
+    _VALIDATION_CACHE[stamp] = result
+    return result
 
 
 def load_source_validation(

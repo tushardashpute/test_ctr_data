@@ -148,8 +148,11 @@ def _typed_alert_row(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_operations_view(db_path: Path, refresh_holds: bool = True) -> dict[str, Any]:
-    """refresh_holds=False skips re-validating every alert (about 35 ms each); the API refreshes on a schedule instead."""
+def load_operations_view(db_path: Path, refresh_holds: bool = True, sync_typed: bool = True) -> dict[str, Any]:
+    """refresh_holds=False skips re-validating every alert; sync_typed=False skips rewriting MIL/DOEP/CTR work items.
+
+    The queue UI uses both skips on ordinary page loads. Refresh, edits, and the API hold timer still rebuild them.
+    """
     from ctr_ui.alert_workflow import refresh_alert_holds
 
     if refresh_holds:
@@ -184,7 +187,8 @@ def load_operations_view(db_path: Path, refresh_holds: bool = True) -> dict[str,
         store = StateStore(db_path)
         latest_batch = batches[0]["batch_id"] if batches else "CTR-UI-MULTIDATE"
         data_dir = find_data_dir(batch_id=latest_batch) or (PROJECT_DIR / "data" / "ui_multidate")
-        sync_typed_alerts(store, latest_batch, Path(data_dir))
+        if sync_typed:
+            sync_typed_alerts(store, latest_batch, Path(data_dir))
         typed = list_ops_alerts(db_path)
         seen_ids = {row["Alert ID"] for row in alerts}
         ops_by_id = {row["alert_id"]: row for row in typed}

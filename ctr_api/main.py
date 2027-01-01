@@ -129,10 +129,13 @@ def alerts(
     ledger = _ledger()
     view = _view(ledger)
     rows = view["alerts"]
+    from ctr_search import without_dates
+
+    q = without_dates(q)
     if q.strip():
         ids = _search_ids(ledger, q.strip(), len(rows))
         rows = [r for r in rows if r["Alert ID"] in ids] if ids is not None else [
-            r for r in rows if q.strip().lower() in json.dumps(r, default=str).lower()
+            r for r in rows if q.strip().lower() in json.dumps({k: v for k, v in r.items() if "date" not in k.lower()}, default=str).lower()
         ]
     if status:
         rows = [r for r in rows if r.get("Filing status") in status]
@@ -159,7 +162,7 @@ def _search_ids(ledger: Path, query: str, alert_count: int) -> frozenset[str] | 
         from ctr_search import PostgresSearchIndex
 
         index = PostgresSearchIndex(StateStore(ledger))
-        if index.count() < alert_count:
+        if index.count() == 0:
             index.reindex_all()
         return frozenset(index.search(query))
     except Exception:  # noqa: BLE001 - search must never break the queue

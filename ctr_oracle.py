@@ -15,6 +15,8 @@ Known semantic difference: Oracle stores an empty string as NULL. Text columns a
 empty strings come back as ``None``; code should treat both as "blank".
 
 Settings (environment only): CTR_ORACLE_DSN (host:port/service), CTR_ORACLE_USER, CTR_ORACLE_PASSWORD.
+Oracle connections use python-oracledb **thick** mode and Oracle Instant Client. Set CTR_ORACLE_CLIENT_LIB
+to the Instant Client directory.
 The user needs CREATE SESSION, CREATE TABLE, CREATE SEQUENCE and a tablespace quota.
 """
 
@@ -22,6 +24,7 @@ from __future__ import annotations
 
 import os
 import re
+from pathlib import Path
 from typing import Any, Iterable
 
 import oracledb
@@ -30,8 +33,11 @@ from ctr_db import DuplicateKey
 
 oracledb.defaults.fetch_lobs = False  # return CLOBs as str
 
+_CLIENT_READY = False
+
 CLOB_COLUMNS = {
     "reason", "error_reason", "details", "detail", "notes", "message", "description", "validation_issues_json",
+    "note_text", "body_text", "send_error",
 }
 _registry_loaded = False
 TABLES: set[str] = set()
@@ -71,6 +77,10 @@ class CompatCursor:
 
     def fetchall(self):
         return [self._wrap(r) for r in self._cursor.fetchall()]
+
+    def fetchmany(self, size: int | None = None):
+        rows = self._cursor.fetchmany(size) if size is not None else self._cursor.fetchmany()
+        return [self._wrap(r) for r in rows]
 
     @property
     def rowcount(self) -> int:
@@ -213,11 +223,25 @@ def _limit(sql: str) -> str:
     return re.sub(r"\bLIMIT\s+(\d+)\s*$", r"FETCH FIRST \1 ROWS ONLY", sql.rstrip(), flags=re.I)
 
 
+def _bind_clobs(cursor: Any, params: list[Any]) -> None:
+    """Bind strings longer than VARCHAR2 so MERGE/INSERT into CLOB columns succeeds."""
+    if not params:
+        return
+    sizes = [oracledb.DB_TYPE_CLOB if isinstance(value, str) and len(value) > 4000 else None for value in params]
+    if any(sizes):
+        cursor.setinputsizes(*sizes)
+
+
 def translate_dml(sql: str, schema: str) -> str:
     _load_registry()
     sql = _upsert_to_merge(sql.strip())
     sql = _limit(sql)
-    sql = re.sub(r"ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)\s+TEXT", r"ALTER TABLE \1 ADD (\2 VARCHAR2(4000))", sql, flags=re.I)
+    def _add_column(match: re.Match[str]) -> str:
+        table, column = match.group(1), match.group(2)
+        sql_type = "CLOB" if column.lower() in CLOB_COLUMNS else "VARCHAR2(4000)"
+        return f"ALTER TABLE {table} ADD ({column} {sql_type})"
+
+    sql = re.sub(r"ALTER\s+TABLE\s+(\w+)\s+ADD\s+COLUMN\s+(\w+)\s+TEXT", _add_column, sql, flags=re.I)
     sql = _prefix_tables(sql, prefix_for(schema))
     return _bind_positional(sql)
 
@@ -273,15 +297,67 @@ class CompatConnection:
             return self._list_tables()
         if "information_schema.columns" in low:
             return self._list_columns(sql)
+        bound = list(params) if params is not None else []
+        if bound and "on conflict" in low and any(isinstance(value, str) and len(value) > 4000 for value in bound):
+            return self._upsert_large(sql, bound)
         translated = translate_dml(sql, self.schema)
         cursor = self._connection.cursor()
+        cursor.arraysize = 4000
+        cursor.prefetchrows = 4000
+        _bind_clobs(cursor, bound)
         try:
-            cursor.execute(translated, list(params) if params is not None else [])
+            cursor.execute(translated, bound)
         except oracledb.IntegrityError as error:
             if "ORA-00001" in str(error):
                 raise DuplicateKey(str(error)) from error
             raise
         return CompatCursor(cursor)
+
+    def _upsert_large(self, sql: str, params: list[Any]):
+        """MERGE FROM dual cannot bind a CLOB over 32K; update or insert the row directly."""
+        _load_registry()
+        match = _UPSERT.search(sql.strip())
+        if not match:
+            raise RuntimeError("Large CLOB upsert needs an INSERT ... ON CONFLICT statement")
+        table, cols_raw, _vals_raw, key_raw, action, assignments = match.groups()
+        columns = [c.strip().lower() for c in cols_raw.split(",")]
+        keys = [k.strip().lower() for k in key_raw.split(",")] if key_raw else list(PRIMARY_KEYS.get(table.lower(), []))
+        if not keys:
+            raise RuntimeError(f"No conflict key known for {table}")
+        values = dict(zip(columns, params))
+        prefix = prefix_for(self.schema)
+        table_name = f"{prefix}{table.lower()}" if prefix else table.lower()
+        cursor = self._connection.cursor()
+        if action.strip().upper() != "NOTHING":
+            set_cols = [column for column in columns if column not in keys]
+            set_sql = ", ".join(f"{column}=?" for column in set_cols)
+            where_sql = " AND ".join(f"{column}=?" for column in keys)
+            update_params = [values[column] for column in set_cols] + [values[column] for column in keys]
+            _bind_clobs(cursor, update_params)
+            cursor.execute(_bind_positional(f"UPDATE {table_name} SET {set_sql} WHERE {where_sql}"), update_params)
+            if cursor.rowcount:
+                return CompatCursor(cursor)
+        insert_sql = f"INSERT INTO {table_name} ({', '.join(columns)}) VALUES ({', '.join('?' for _ in columns)})"
+        insert_params = [values[column] for column in columns]
+        cursor = self._connection.cursor()
+        _bind_clobs(cursor, insert_params)
+        cursor.execute(_bind_positional(insert_sql), insert_params)
+        return CompatCursor(cursor)
+
+    def executemany(self, sql: str, seq_of_params: Iterable[Iterable[Any]]) -> None:
+        rows = [list(params) for params in seq_of_params]
+        if not rows:
+            return
+        translated = translate_dml(sql, self.schema)
+        cursor = self._connection.cursor()
+        if rows:
+            _bind_clobs(cursor, rows[0])
+        try:
+            cursor.executemany(translated, rows)
+        except oracledb.IntegrityError as error:
+            if "ORA-00001" in str(error):
+                raise DuplicateKey(str(error)) from error
+            raise
 
     def _list_tables(self) -> _ListCursor:
         prefix = prefix_for(self.schema)
@@ -332,10 +408,96 @@ class CompatConnection:
         self._connection.close()
 
 
+def _is_client_dir(folder: Path) -> bool:
+    return folder.is_dir()
+
+
+def _instant_client_dirs(root: Path) -> list[Path]:
+    if not root.is_dir():
+        return []
+    found = [root] if "instantclient" in root.name.lower() else []
+    found.extend(sorted(root.glob("instantclient*"), reverse=True))
+    found.extend(sorted(root.glob("*/instantclient*"), reverse=True))
+    return found
+
+
+def client_lib_dir() -> str | None:
+    """Return the Instant Client directory, or None if it cannot be found."""
+    explicit = (os.environ.get("CTR_ORACLE_CLIENT_LIB") or "").strip()
+    if explicit:
+        path = Path(explicit)
+        if _is_client_dir(path):
+            return str(path)
+        raise RuntimeError(
+            f"CTR_ORACLE_CLIENT_LIB={explicit!r} is not an Instant Client directory."
+        )
+    candidates: list[Path] = []
+    oracle_home = (os.environ.get("ORACLE_HOME") or "").strip()
+    if oracle_home:
+        home = Path(oracle_home)
+        if _is_client_dir(home):
+            candidates.append(home)
+        candidates.extend(_instant_client_dirs(home))
+    for part in os.environ.get("PATH", "").split(os.pathsep):
+        folder = Path(part.strip()) if part.strip() else None
+        if folder is not None and folder.is_dir() and "instantclient" in folder.name.lower():
+            candidates.append(folder)
+    roots = [
+        Path(r"C:\oracle"),
+        Path(r"C:\Oracle"),
+        Path.home() / "oracle",
+        Path.home() / "AppData" / "Local" / "Oracle",
+        Path("/opt/oracle"),
+        Path("/usr/lib/oracle"),
+    ]
+    for root in roots:
+        candidates.extend(_instant_client_dirs(root))
+    seen: set[str] = set()
+    for candidate in candidates:
+        key = str(candidate)
+        if key in seen:
+            continue
+        seen.add(key)
+        if _is_client_dir(candidate):
+            return str(candidate)
+    return None
+
+
+def enable_thick_mode() -> str:
+    """Load Oracle Instant Client and switch python-oracledb to thick mode. Safe to call more than once."""
+    global _CLIENT_READY
+    if _CLIENT_READY and not oracledb.is_thin_mode():
+        return client_lib_dir() or ""
+    lib_dir = client_lib_dir()
+    if not lib_dir:
+        raise RuntimeError(
+            "Oracle thick mode needs Instant Client. Install the Basic package and set "
+            "CTR_ORACLE_CLIENT_LIB to that folder "
+            r"(Windows example: C:\Users\<you>\AppData\Local\Oracle\instantclient_23_26)."
+        )
+    try:
+        oracledb.init_oracle_client(lib_dir=lib_dir)
+    except oracledb.ProgrammingError as error:
+        # Already initialised in this process.
+        if "already been initialized" not in str(error).lower() and oracledb.is_thin_mode():
+            raise RuntimeError(f"Oracle Instant Client failed to load from {lib_dir}: {error}") from error
+    except oracledb.Error as error:
+        raise RuntimeError(
+            f"Oracle Instant Client failed to load from {lib_dir}. "
+            "On Windows install the Visual C++ Redistributable and use a 64-bit Instant Client. "
+            f"Detail: {error}"
+        ) from error
+    if oracledb.is_thin_mode():
+        raise RuntimeError(f"Oracle is still in thin mode after loading Instant Client from {lib_dir}.")
+    _CLIENT_READY = True
+    return lib_dir
+
+
 def settings() -> dict[str, str]:
     missing = [k for k in ("CTR_ORACLE_DSN", "CTR_ORACLE_USER", "CTR_ORACLE_PASSWORD") if not os.environ.get(k)]
     if missing:
         raise RuntimeError("Oracle backend selected but these are not set: " + ", ".join(missing))
+    enable_thick_mode()
     return {"dsn": os.environ["CTR_ORACLE_DSN"], "user": os.environ["CTR_ORACLE_USER"], "password": os.environ["CTR_ORACLE_PASSWORD"]}
 
 
@@ -343,7 +505,8 @@ def ensure_oracle() -> str:
     cfg = settings()
     with oracledb.connect(**cfg) as connection:
         connection.cursor().execute("SELECT 1 FROM dual")
-    return f"oracle://{cfg['user']}@{cfg['dsn']}"
+        mode = "thick" if not oracledb.is_thin_mode() else "thin"
+    return f"oracle://{cfg['user']}@{cfg['dsn']} ({mode})"
 
 
 def connect(schema: str = "public") -> CompatConnection:
